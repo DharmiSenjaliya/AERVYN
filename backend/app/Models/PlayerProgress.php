@@ -13,6 +13,7 @@ class PlayerProgress extends Model
 
     protected $fillable = [
         'user_id',
+        'save_slot',
         'world_id',
         'current_mission',
         'current_step',
@@ -30,6 +31,7 @@ class PlayerProgress extends Model
     protected function casts(): array
     {
         return [
+            'save_slot' => 'integer',
             'completed_objectives' => 'array',
             'inventory' => 'array',
             'story_journal' => 'array',

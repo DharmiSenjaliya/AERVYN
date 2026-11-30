@@ -78,11 +78,16 @@ Route::middleware('auth:sanctum')->group(function () {
     // Game Engine State & Progress Persistence
     Route::prefix('game')->group(function () {
         Route::get('/state', [GameController::class, 'getState']);
+        Route::get('/slots', [GameController::class, 'getSaveSlots']);
+        Route::post('/slots/{slot}/copy', [GameController::class, 'copySaveSlot']);
+        Route::delete('/slots/{slot}', [GameController::class, 'deleteSaveSlot']);
         Route::get('/campaign-summary', [GameController::class, 'getCampaignSummary']);
         Route::post('/save', [GameController::class, 'saveProgress']);
         Route::post('/checkpoint', [GameController::class, 'reachCheckpoint']);
         Route::post('/complete-world', [GameController::class, 'completeWorld']);
         Route::post('/reset', [GameController::class, 'resetRun']);
+        Route::post('/session/heartbeat', [GameController::class, 'sessionHeartbeat']);
+        Route::get('/session/recover', [GameController::class, 'recoverSession']);
     });
 
     // Player Dashboard, Profile, Achievements & Leaderboard

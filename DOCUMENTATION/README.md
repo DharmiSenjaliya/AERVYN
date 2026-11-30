@@ -78,6 +78,24 @@ Welcome to the official technical, commercial, and operational documentation rep
 ### 5. Interactive Buyer Demo Room & Sales Operations
 26. [BUYER DEMO ROOM OPERATIONS MANUAL](BUYER_DEMO_ROOM_GUIDE.md)
     - Architecture and operational walkthrough for `/buyer-demo`, public explorer mode, private token validation, and embedded feature showcases.
+27. [GUIDED PRODUCT WALKTHROUGH SCRIPT](GUIDED_PRODUCT_TOUR.md)
+    - 16-chapter slide deck script for pitch meetings, keyboard navigation, and live presentation pacing.
+28. [PRIVATE DEMO ACCESS & TOKEN SECURITY](PRIVATE_DEMO_ACCESS.md)
+    - Token generation, expiry windows, usage limits, revocation, and automated sanitization.
+29. [DEMO SECURITY & SANDBOX ARCHITECTURE](DEMO_SECURITY.md)
+    - Multi-layered defense: sandbox isolation, read-only demo mutations, CSRF protection, and rate limiting.
+30. [EXECUTIVE PRESENTATION GUIDE](BUYER_PRESENTATION_GUIDE.md)
+    - Live sales pitch playbook, key talking points, objection handling, and pricing discussions.
+31. [DEMO TESTING & VALIDATION REPORT](DEMO_TESTING_REPORT.md)
+    - Test coverage metrics, 71 passing tests (827 assertions), and Vite production build logs.
+
+---
+
+### 6. Game Launcher, Cloud Persistence & Session Recovery
+32. [PREMIUM GAME LAUNCHER & SESSION MANAGEMENT GUIDE](GAME_LAUNCHER_GUIDE.md)
+    - Dedicated `/launcher` portal, player journey orchestration, 3-slot cloud save architecture, safe overwrite protection, crash session recovery, and in-game pause/settings system.
+33. [CLOUD SAVE & PERSISTENCE SPECIFICATION](CLOUD_SAVE_SPECIFICATION.md)
+    - Database schemas for multi-slot `player_progress` and telemetry-enhanced `game_sessions`, heartbeat ping protocols, offline sync pools, and recovery endpoints.
 27. [16-SECTION GUIDED PRODUCT TOUR SPECIFICATION](GUIDED_PRODUCT_TOUR.md)
     - Sequential walkthrough catalog, hotkeys (ArrowRight, ArrowLeft, Escape), fullscreen presentation mode, and reduced motion accessibility.
 28. [PRIVATE BUYER DEMO ACCESS & LINK MANAGEMENT](PRIVATE_DEMO_ACCESS.md)

@@ -368,6 +368,12 @@ export default function LandingPage() {
               marginBottom: '2rem'
             }}
           >
+            <Link to="/launcher" onClick={() => { playPortal(); playClick(); }}>
+              <Button variant="cyan" size="lg" icon={Play} style={{ background: 'linear-gradient(135deg, #168CFF, var(--color-cyan))', fontWeight: 800 }}>
+                GAME LAUNCHER
+              </Button>
+            </Link>
+
             <Link to="/buyer-demo" onClick={() => { playPortal(); playClick(); }}>
               <Button variant="cyan" size="lg" icon={Sparkles} style={{ background: 'linear-gradient(135deg, var(--color-cyan), #7047ff)' }}>
                 BUYER DEMO ROOM

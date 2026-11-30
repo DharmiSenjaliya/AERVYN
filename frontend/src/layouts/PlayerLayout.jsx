@@ -52,6 +52,7 @@ export default function PlayerLayout() {
   const xpPercent = Math.min(100, Math.round(((profile.xp || 0) / (profile.next_level_xp || 1000)) * 100));
 
   const navItems = [
+    { label: 'Game Launcher', path: '/launcher', icon: Play },
     { label: 'Dashboard', path: '/player/dashboard', icon: Compass },
     { label: 'Profile', path: '/player/profile', icon: User },
     { label: 'Achievements', path: '/player/achievements', icon: Award },
@@ -179,9 +180,9 @@ export default function PlayerLayout() {
 
           {/* Quick Play CTA & User Menu */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-            <Link to="/play" onClick={playClick}>
+            <Link to="/launcher" onClick={playClick}>
               <Button variant="cyan" size="sm" icon={Play}>
-                Resume 3D Game
+                Launch Game
               </Button>
             </Link>
 

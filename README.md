@@ -6,8 +6,8 @@
 
   **Version 1.0.0 — Commercial Master Release**
 
-  [![PHPUnit Tests](https://img.shields.io/badge/PHPUnit-59%2F59%20Passing%20(1161%20assertions)-brightgreen.svg)]()
-  [![Vite Build](https://img.shields.io/badge/Vite%20Build-0%20Errors%20(1.28s)-cyan.svg)]()
+  [![PHPUnit Tests](https://img.shields.io/badge/PHPUnit-77%2F77%20Passing%20(1131%20assertions)-brightgreen.svg)]()
+  [![Vite Build](https://img.shields.io/badge/Vite%20Build-0%20Errors%20(1.83s)-cyan.svg)]()
   [![Laravel](https://img.shields.io/badge/Laravel-12.x-red.svg)]()
   [![React](https://img.shields.io/badge/React-19.x-blue.svg)]()
   [![Three.js](https://img.shields.io/badge/Three.js-R187-black.svg)]()
@@ -29,6 +29,7 @@ Built on a unified **React 19 + Three.js (React Three Fiber) + Laravel 12** arch
 - An isolated **Buyer Demo Mode** (`/demo`) and **Demo Completion Screen** (`/demo/complete`) with real-time zero-PII conversion funnel telemetry (`/api/demo/telemetry`) allowing prospective buyers to evaluate gameplay responsiveness in under 3 minutes.
 - A **Lead Management CRM** (`/admin/inquiries`) in the admin panel featuring priority triage (`low`, `medium`, `high`, `urgent`), budget tracking, preferred contact scheduling, follow-up calendar notes, and safe CSV export.
 - A **Product Marketing Content CMS** (`/admin/product-content`) allowing administrators to update landing page copy, hero taglines, package descriptions, and sales contact channels live without code modifications.
+- A **Premium Game Launcher Hub** (`/launcher`) unifying player authentication, 3-slot cloud saves, session crash recovery, and world replay.
 - A controlled **White-Label & Reskin Architecture** with dedicated Admin UI (`/admin/branding`) supporting buyer branding, logo/favicon uploads, CSS theme colors, and safe reset to default AERVYN identity.
 - A fully playable **Single-Player Story Campaign** spanning 4 distinct temporal worlds and Dual Narrative Endings that functions independently offline from a gameplay flow perspective.
 - A premium **Player Gaming Dashboard** with level progression, XP gauges, achievements, inventory tracking, and personal lore journals.

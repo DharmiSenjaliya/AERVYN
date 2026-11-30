@@ -140,21 +140,21 @@ export default function DashboardPage() {
             <Button
               variant="primary"
               size="large"
-              onClick={() => handleLaunchGame(campaign.current_world_id)}
+              onClick={() => navigate('/launcher')}
               style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', boxShadow: '0 0 25px rgba(0, 240, 255, 0.35)' }}
             >
               <Play size={20} fill="currentColor" />
-              Continue Game
+              Game Launcher
             </Button>
 
             <Button
               variant="secondary"
               size="large"
-              onClick={() => handleLaunchGame('world_1')}
+              onClick={() => handleLaunchGame(campaign.current_world_id)}
               style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
             >
               <RotateCcw size={18} />
-              New Game / World 1
+              Quick Resume
             </Button>
           </div>
         </div>

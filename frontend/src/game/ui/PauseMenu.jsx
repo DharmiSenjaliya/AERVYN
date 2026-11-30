@@ -1,17 +1,58 @@
 import React, { useState } from 'react';
-import { Play, RotateCcw, Sliders, Home, Compass, BookOpen } from 'lucide-react';
+import {
+  Play,
+  Save,
+  RotateCcw,
+  Sliders,
+  Keyboard,
+  BookOpen,
+  Backpack,
+  Home,
+  AlertTriangle,
+  CheckCircle2,
+  Loader2
+} from 'lucide-react';
 import Logo from '../../components/common/Logo';
 import Button from '../../components/common/Button';
+import Badge from '../../components/common/Badge';
+import Modal from '../../components/common/Modal';
 import GameState from '../engine/GameState';
 import AudioSystem from '../systems/AudioSystem';
+import SaveSystem from '../systems/SaveSystem';
 import GameSettings from './GameSettings';
+import ControlsModal from './ControlsModal';
 
 /**
- * Game Pause Screen
- * Displays official AERVYN logo, checkpoint restart, settings, and navigation.
+ * AERVYN: Echoes of Time - Premium Pause Menu
+ * Atmospheric blur, official logo, manual Cloud Save trigger,
+ * Controls, Settings, Journal, Inventory, and Safe Quit confirmation.
  */
 export default function PauseMenu({ onResume = () => {}, onExitToMenu = () => {} }) {
-  const [showSettings, setShowSettings] = useState(false);
+  const [modalMode, setModalMode] = useState(null); // 'settings' | 'controls' | 'quit_confirm'
+  const [saveStatus, setSaveStatus] = useState('idle'); // 'idle' | 'saving' | 'saved'
+  const [saveMessage, setSaveMessage] = useState('');
+
+  const checkpoint = GameState.getState().checkpoint;
+  const activeSlot = SaveSystem.getSlot();
+
+  const handleManualSave = async () => {
+    AudioSystem.playInteract();
+    setSaveStatus('saving');
+    try {
+      const res = await SaveSystem.saveProgress();
+      setSaveStatus('saved');
+      setSaveMessage(`Saved to Slot ${activeSlot} (Cloud)`);
+      setTimeout(() => {
+        setSaveStatus('idle');
+      }, 2500);
+    } catch {
+      setSaveStatus('saved');
+      setSaveMessage('Saved locally (Offline Backup)');
+      setTimeout(() => {
+        setSaveStatus('idle');
+      }, 2500);
+    }
+  };
 
   const handleRestartCheckpoint = () => {
     AudioSystem.playInteract();
@@ -35,19 +76,20 @@ export default function PauseMenu({ onResume = () => {}, onExitToMenu = () => {}
         width: '100vw',
         height: '100vh',
         backgroundColor: 'rgba(8, 11, 24, 0.92)',
-        backdropFilter: 'blur(12px)',
+        backdropFilter: 'blur(14px)',
         zIndex: 500,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '1.5rem'
+        padding: '1.5rem',
+        boxSizing: 'border-box'
       }}
     >
       <div
         className="glass-panel-heavy cyber-border"
         style={{
           width: '100%',
-          maxWidth: '460px',
+          maxWidth: '480px',
           padding: '2.5rem 2rem',
           textAlign: 'center',
           borderColor: 'var(--border-cyan)',
@@ -55,87 +97,204 @@ export default function PauseMenu({ onResume = () => {}, onExitToMenu = () => {}
         }}
       >
         {/* Official Brand Logo */}
-        <div style={{ marginBottom: '1.5rem' }}>
+        <div style={{ marginBottom: '1.25rem' }}>
           <Logo size="md" glow={true} showTagline={true} />
         </div>
 
-        <h2 style={{ fontSize: '1.6rem', color: '#FFFFFF', marginBottom: '0.4rem', letterSpacing: '0.08em' }}>
-          GAME PAUSED
-        </h2>
-        <p style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)', marginBottom: '1.75rem' }}>
-          Continuum suspended at {GameState.getState().checkpoint.name}.
+        <div style={{ display: 'flex', justifyContent: 'center', gap: '0.5rem', marginBottom: '0.4rem' }}>
+          <Badge variant="cyan" size="sm">CONTINUUM SUSPENDED</Badge>
+          <Badge variant="violet" size="sm">SLOT {activeSlot}</Badge>
+        </div>
+
+        <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginBottom: '1.5rem' }}>
+          Anchor: <strong style={{ color: '#FFFFFF' }}>{checkpoint.name}</strong>
         </p>
 
-        {showSettings ? (
-          <div>
-            <GameSettings onClose={() => setShowSettings(false)} />
+        {/* Action Menu List */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          {/* Resume Game */}
+          <Button
+            variant="cyan"
+            fullWidth
+            size="md"
+            icon={Play}
+            onClick={() => {
+              AudioSystem.playInteract();
+              onResume();
+            }}
+          >
+            Resume Game
+          </Button>
+
+          {/* Save Now Button with Live State Feedback */}
+          <Button
+            variant="secondary"
+            fullWidth
+            size="md"
+            icon={saveStatus === 'saving' ? Loader2 : saveStatus === 'saved' ? CheckCircle2 : Save}
+            onClick={handleManualSave}
+            disabled={saveStatus === 'saving'}
+            style={{
+              borderColor: saveStatus === 'saved' ? 'var(--color-green)' : undefined,
+              color: saveStatus === 'saved' ? 'var(--color-green)' : undefined
+            }}
+          >
+            {saveStatus === 'saving'
+              ? 'Saving to Cloud...'
+              : saveStatus === 'saved'
+              ? saveMessage
+              : `Save Now (Slot ${activeSlot})`}
+          </Button>
+
+          {/* Restart from Checkpoint */}
+          <Button
+            variant="secondary"
+            fullWidth
+            size="md"
+            icon={RotateCcw}
+            onClick={handleRestartCheckpoint}
+          >
+            Restart from Checkpoint
+          </Button>
+
+          {/* Controls Modal Trigger */}
+          <Button
+            variant="secondary"
+            fullWidth
+            size="md"
+            icon={Keyboard}
+            onClick={() => {
+              AudioSystem.playInteract();
+              setModalMode('controls');
+            }}
+          >
+            Game Controls & Bindings
+          </Button>
+
+          {/* Game Settings */}
+          <Button
+            variant="secondary"
+            fullWidth
+            size="md"
+            icon={Sliders}
+            onClick={() => {
+              AudioSystem.playInteract();
+              setModalMode('settings');
+            }}
+          >
+            Settings (Audio / Graphics / Controls)
+          </Button>
+
+          {/* Story Journal Trigger */}
+          <Button
+            variant="gold"
+            fullWidth
+            size="md"
+            icon={BookOpen}
+            onClick={() => {
+              AudioSystem.playInteract();
+              window.dispatchEvent(new CustomEvent('aervyn:toggle-journal'));
+            }}
+          >
+            Story Journal & Lore Codex [J]
+          </Button>
+
+          {/* Inventory Trigger */}
+          <Button
+            variant="secondary"
+            fullWidth
+            size="md"
+            icon={Backpack}
+            onClick={() => {
+              AudioSystem.playInteract();
+              window.dispatchEvent(new CustomEvent('aervyn:toggle-inventory'));
+            }}
+          >
+            Inventory & Temporal Items [I]
+          </Button>
+
+          {/* Quit to Launcher */}
+          <Button
+            variant="ghost"
+            fullWidth
+            size="md"
+            icon={Home}
+            onClick={() => {
+              AudioSystem.playInteract();
+              setModalMode('quit_confirm');
+            }}
+            style={{ color: 'var(--color-text-muted)' }}
+          >
+            Quit to Game Launcher
+          </Button>
+        </div>
+      </div>
+
+      {/* Settings Modal */}
+      <Modal
+        isOpen={modalMode === 'settings'}
+        onClose={() => setModalMode(null)}
+        title="GAME SETTINGS"
+        size="lg"
+      >
+        <GameSettings onClose={() => setModalMode(null)} />
+      </Modal>
+
+      {/* Controls Modal */}
+      <ControlsModal
+        isOpen={modalMode === 'controls'}
+        onClose={() => setModalMode(null)}
+      />
+
+      {/* Safe Quit Confirmation Modal */}
+      <Modal
+        isOpen={modalMode === 'quit_confirm'}
+        onClose={() => setModalMode(null)}
+        title="QUIT TO LAUNCHER"
+        size="sm"
+      >
+        <div style={{ textAlign: 'center', padding: '0.5rem 0' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem' }}>
+            <div
+              style={{
+                width: '48px',
+                height: '48px',
+                borderRadius: '50%',
+                background: 'rgba(239, 68, 68, 0.15)',
+                border: '1px solid #EF4444',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#EF4444'
+              }}
+            >
+              <AlertTriangle size={24} />
+            </div>
           </div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-            <Button
-              variant="cyan"
-              fullWidth
-              size="md"
-              icon={Play}
-              onClick={() => {
-                AudioSystem.playInteract();
-                onResume();
-              }}
-            >
-              Resume Game
+          <h4 style={{ fontSize: '1.1rem', color: '#FFFFFF', marginBottom: '0.5rem' }}>
+            Exit Active Continuum?
+          </h4>
+          <p style={{ fontSize: '0.82rem', color: 'var(--color-text-secondary)', lineHeight: 1.5, marginBottom: '1.5rem' }}>
+            Your progress up to checkpoint <strong>"{checkpoint.name}"</strong> in <strong>Slot {activeSlot}</strong> is securely recorded.
+            Unsaved steps taken since will resume from the checkpoint.
+          </p>
+          <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center' }}>
+            <Button variant="secondary" size="md" onClick={() => setModalMode(null)}>
+              Cancel
             </Button>
-
             <Button
-              variant="secondary"
-              fullWidth
+              variant="danger"
               size="md"
-              icon={RotateCcw}
-              onClick={handleRestartCheckpoint}
-            >
-              Restart from Checkpoint
-            </Button>
-
-            <Button
-              variant="gold"
-              fullWidth
-              size="md"
-              icon={BookOpen}
               onClick={() => {
-                AudioSystem.playInteract();
-                window.dispatchEvent(new CustomEvent('aervyn:toggle-journal'));
-              }}
-            >
-              Story Journal [J]
-            </Button>
-
-            <Button
-              variant="secondary"
-              fullWidth
-              size="md"
-              icon={Sliders}
-              onClick={() => {
-                AudioSystem.playInteract();
-                setShowSettings(true);
-              }}
-            >
-              Game Settings
-            </Button>
-
-            <Button
-              variant="ghost"
-              fullWidth
-              size="md"
-              icon={Home}
-              onClick={() => {
-                AudioSystem.playInteract();
+                setModalMode(null);
                 onExitToMenu();
               }}
             >
-              Return to Main Menu
+              Quit to Launcher
             </Button>
           </div>
-        )}
-      </div>
+        </div>
+      </Modal>
     </div>
   );
 }

@@ -1,27 +1,93 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Trophy, CheckCircle2, Zap, Clock, ArrowRight, RotateCcw } from 'lucide-react';
+import {
+  Trophy,
+  CheckCircle2,
+  Zap,
+  Clock,
+  ArrowRight,
+  RotateCcw,
+  Sparkles,
+  Home
+} from 'lucide-react';
 import Logo from '../../components/common/Logo';
 import Button from '../../components/common/Button';
-import Card from '../../components/common/Card';
 import Badge from '../../components/common/Badge';
 import GameState from '../engine/GameState';
 import AudioSystem from '../systems/AudioSystem';
+import SaveSystem from '../systems/SaveSystem';
 
 /**
- * World 1 Victory & Timeline Restoration Screen
- * Features official AERVYN logo, XP rewards banner, mission telemetry, and navigation.
+ * AERVYN: Echoes of Time - World Victory & Restoration Screen
+ * Chapter completion telemetry, XP granted, Next Chapter trigger, and Return to Launcher.
  */
 export default function VictoryScreen({ worldId = 'world_1', onFreeRoam = () => {} }) {
   const navigate = useNavigate();
   const state = GameState.getState();
   const activeWorld = worldId || state.worldId;
-  const isWorld3 = activeWorld === 'world_3';
-  const isWorld2 = activeWorld === 'world_2';
 
-  const handleDashboard = () => {
+  const worldMeta = {
+    world_1: {
+      title: 'World 1 Restored',
+      badge: 'Past — 1240 AD Restored',
+      heading: 'TIMELINE PORTAL AWAKENED!',
+      description: 'You have mastered the Chrono Keystone, collected the ancient fragments, aligned the dials, and unlocked the gateway through time.',
+      xp: 500,
+      itemLabel: 'Keystone Fragments',
+      itemCount: '3 / 3',
+      nextWorld: 'world_2',
+      nextLabel: 'Proceed to World 2: The Broken Present'
+    },
+    world_2: {
+      title: 'World 2 Restored',
+      badge: 'Present — 2026 AD Restored',
+      heading: 'CENTRAL TIME CORE REPAIRED!',
+      description: 'You have stabilized the Broken Present metropolis, recovered all 3 Quantum Cores, synchronized the zero-point phase matrix, and awakened the next timeline gateway.',
+      xp: 750,
+      itemLabel: 'Quantum Cores',
+      itemCount: '3 / 3',
+      nextWorld: 'world_3',
+      nextLabel: 'Proceed to World 3: The Fractured Future'
+    },
+    world_3: {
+      title: 'World 3 Restored',
+      badge: 'Future — 3140 AD Restored',
+      heading: 'THE CHRONARCH DEFEATED!',
+      description: 'You have shattered the Chronarch’s temporal stasis field, reclaimed all three Chrono Shards, and stabilized the Master Timeline Engine at the End of Time.',
+      xp: 1000,
+      itemLabel: 'Chrono Shards',
+      itemCount: '3 / 3',
+      nextWorld: 'world_final',
+      nextLabel: 'Proceed to Final Chapter: The Last Timeline'
+    },
+    world_final: {
+      title: 'Campaign Complete',
+      badge: 'Zero Horizon Sealed',
+      heading: 'ETERNITY HARMONIZED!',
+      description: 'You have harmonized the Primordial Chrono Core and sealed the sovereign fate of all timelines across eternity.',
+      xp: 1500,
+      itemLabel: 'Epoch Keystones',
+      itemCount: '3 / 3',
+      nextWorld: null,
+      nextLabel: 'View Campaign Grand Finale'
+    }
+  };
+
+  const meta = worldMeta[activeWorld] || worldMeta.world_1;
+
+  const handleNextChapter = () => {
+    AudioSystem.playPortalActivate();
+    if (meta.nextWorld) {
+      GameState.setWorld(meta.nextWorld);
+      GameState.setScene('playing');
+    } else {
+      navigate('/launcher');
+    }
+  };
+
+  const handleReturnToLauncher = () => {
     AudioSystem.playInteract();
-    navigate('/player/dashboard');
+    GameState.setScene('menu');
   };
 
   return (
@@ -58,8 +124,8 @@ export default function VictoryScreen({ worldId = 'world_1', onFreeRoam = () => 
           <Logo size="md" glow={true} showTagline={false} />
         </div>
 
-        <Badge variant={isWorld3 ? 'gold' : isWorld2 ? 'purple' : 'gold'} size="md" pulse={true} style={{ marginBottom: '0.75rem' }}>
-          {isWorld3 ? 'World 3 Restored' : isWorld2 ? 'World 2 Restored' : 'World 1 Restored'}
+        <Badge variant="gold" size="md" pulse={true} style={{ marginBottom: '0.75rem' }}>
+          {meta.badge}
         </Badge>
 
         <h1
@@ -70,19 +136,11 @@ export default function VictoryScreen({ worldId = 'world_1', onFreeRoam = () => 
             letterSpacing: '0.04em'
           }}
         >
-          {isWorld3
-            ? 'THE CHRONARCH DEFEATED!'
-            : isWorld2
-            ? 'CENTRAL TIME CORE REPAIRED!'
-            : 'TIMELINE PORTAL AWAKENED!'}
+          {meta.heading}
         </h1>
 
-        <p style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)', marginBottom: '1.75rem', lineHeight: 1.5 }}>
-          {isWorld3
-            ? 'You have shattered the Chronarch’s temporal stasis field, reclaimed all three Chrono Shards, and stabilized the Master Timeline Engine at the End of Time.'
-            : isWorld2
-            ? 'You have stabilized the Broken Present metropolis, recovered all 3 Quantum Cores, synchronized the zero-point phase matrix, and awakened the next timeline gateway.'
-            : 'You have mastered the Chrono Keystone, collected the three ancient fragments, aligned the dials, and unlocked the gateway through time.'}
+        <p style={{ fontSize: '0.88rem', color: 'var(--color-text-secondary)', marginBottom: '1.75rem', lineHeight: 1.5 }}>
+          {meta.description}
         </p>
 
         {/* Stats Summary Grid */}
@@ -97,36 +155,48 @@ export default function VictoryScreen({ worldId = 'world_1', onFreeRoam = () => 
           <div style={{ background: 'rgba(255, 255, 255, 0.04)', padding: '0.85rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)' }}>
             <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>XP Awarded</div>
             <div style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--color-gold)', marginTop: '2px' }}>
-              {isWorld3 ? '+1000' : isWorld2 ? '+750' : '+500'}
+              +{meta.xp}
             </div>
           </div>
 
           <div style={{ background: 'rgba(255, 255, 255, 0.04)', padding: '0.85rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)' }}>
             <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>
-              {isWorld3 ? 'Chrono Shards' : isWorld2 ? 'Quantum Cores' : 'Fragments'}
+              {meta.itemLabel}
             </div>
-            <div style={{ fontSize: '1.3rem', fontWeight: 800, color: isWorld3 ? 'var(--color-gold)' : isWorld2 ? '#C084FC' : 'var(--color-cyan)', marginTop: '2px' }}>
-              3 / 3
+            <div style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--color-cyan)', marginTop: '2px' }}>
+              {meta.itemCount}
             </div>
           </div>
 
           <div style={{ background: 'rgba(255, 255, 255, 0.04)', padding: '0.85rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)' }}>
-            <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>Continuum</div>
-            <div style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--color-success)', marginTop: '2px' }}>100%</div>
+            <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>Timeline State</div>
+            <div style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--color-success)', marginTop: '2px' }}>RESTORED</div>
           </div>
         </div>
 
         {/* Action Buttons */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          {meta.nextWorld && (
+            <Button
+              variant="cyan"
+              fullWidth
+              size="lg"
+              icon={ArrowRight}
+              onClick={handleNextChapter}
+              style={{ fontWeight: 800 }}
+            >
+              {meta.nextLabel}
+            </Button>
+          )}
+
           <Button
-            variant={isWorld3 ? 'gold' : isWorld2 ? 'purple' : 'gold'}
+            variant="gold"
             fullWidth
-            size="lg"
-            icon={ArrowRight}
-            onClick={handleDashboard}
-            style={{ fontWeight: 800 }}
+            size="md"
+            icon={Home}
+            onClick={handleReturnToLauncher}
           >
-            Return to Player Dashboard
+            Return to Game Launcher
           </Button>
 
           <Button
@@ -136,7 +206,7 @@ export default function VictoryScreen({ worldId = 'world_1', onFreeRoam = () => 
             icon={RotateCcw}
             onClick={onFreeRoam}
           >
-            Explore {isWorld3 ? 'World 3' : isWorld2 ? 'World 2' : 'World 1'} in Free Roam
+            Explore in Free Roam
           </Button>
         </div>
       </div>

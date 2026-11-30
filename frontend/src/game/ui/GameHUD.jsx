@@ -9,7 +9,11 @@ import {
   VolumeX,
   Backpack,
   Compass,
-  BookOpen
+  BookOpen,
+  Cloud,
+  CloudOff,
+  Check,
+  Loader2
 } from 'lucide-react';
 import GameState from '../engine/GameState';
 import AudioSystem from '../systems/AudioSystem';
@@ -127,11 +131,67 @@ export default function GameHUD({ onPause = () => {}, isMobile = false }) {
             </div>
           </div>
 
-          {/* Current Timeline World Name */}
-          <div className="glass-panel hide-mobile" style={{ padding: '0.4rem 1rem' }}>
-            <Badge variant="cyan" size="sm" pulse={true}>
-              {worldName}
-            </Badge>
+          {/* Current Timeline World Name & Unobtrusive Cloud Save Status Indicator */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+            <div className="glass-panel hide-mobile" style={{ padding: '0.4rem 1rem' }}>
+              <Badge variant="cyan" size="sm" pulse={true}>
+                {worldName}
+              </Badge>
+            </div>
+
+            {hudState.saveStatus === 'saving' && (
+              <div
+                className="glass-panel animate-pulse"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '0.4rem 0.75rem',
+                  fontSize: '0.72rem',
+                  color: 'var(--color-cyan)',
+                  border: '1px solid rgba(0, 217, 255, 0.4)'
+                }}
+              >
+                <Loader2 size={13} className="animate-spin" />
+                <span>Saving...</span>
+              </div>
+            )}
+
+            {hudState.saveStatus === 'saved' && (
+              <div
+                className="glass-panel"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '0.4rem 0.75rem',
+                  fontSize: '0.72rem',
+                  color: '#10B981',
+                  border: '1px solid rgba(16, 185, 129, 0.4)'
+                }}
+              >
+                <Check size={13} />
+                <span>Cloud Saved (Slot {hudState.saveSlot || 1})</span>
+              </div>
+            )}
+
+            {hudState.saveStatus === 'offline_delayed' && (
+              <div
+                className="glass-panel"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '0.4rem 0.75rem',
+                  fontSize: '0.72rem',
+                  color: '#F59E0B',
+                  border: '1px solid rgba(245, 158, 11, 0.4)'
+                }}
+              >
+                <CloudOff size={13} />
+                <span>Save Delayed (Local)</span>
+              </div>
+            )}
           </div>
 
           {/* Top Right Controls: Inventory, Journal, Audio & Pause */}

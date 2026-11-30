@@ -194,6 +194,9 @@ class GameStateManager {
       interactionPrompt: null,
       playtimeSeconds: 0,
       damageFlash: false,
+      saveSlot: 1,
+      saveStatus: 'idle', // 'idle' | 'saving' | 'saved' | 'offline_delayed'
+      lastSavedTime: null,
 
       settings: {
         musicVolume: 0.5,
@@ -600,6 +603,18 @@ class GameStateManager {
       campaignCompleted: false,
       activeDialogue: null,
       interactionPrompt: null
+    });
+  }
+
+  setSaveSlot(slot) {
+    this.setState({ saveSlot: Math.max(1, Math.min(3, parseInt(slot, 10) || 1)) });
+  }
+
+  setSaveStatus(status, details = {}) {
+    this.setState({
+      saveStatus: status,
+      lastSavedTime: status === 'saved' ? Date.now() : this.state.lastSavedTime,
+      ...details
     });
   }
 }

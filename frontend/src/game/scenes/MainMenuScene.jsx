@@ -20,6 +20,7 @@ import Button from '../../components/common/Button';
 import Modal from '../../components/common/Modal';
 import GameSettings from '../ui/GameSettings';
 import StoryJournalModal from '../ui/StoryJournalModal';
+import WorldSelectModal from '../ui/WorldSelectModal';
 import GameState from '../engine/GameState';
 import AudioSystem from '../systems/AudioSystem';
 import SaveSystem from '../systems/SaveSystem';
@@ -116,12 +117,46 @@ export default function MainMenuScene({ onStartGame = () => {}, onContinueGame =
         }}
       >
         {/* Official Brand Logo */}
-        <div style={{ marginBottom: '1.75rem' }}>
+        <div style={{ marginBottom: '1rem' }}>
           <Logo size="lg" glow={true} showTagline={true} />
         </div>
 
-        {/* 8 Menu Actions */}
+        <div style={{ display: 'flex', justifyContent: 'center', gap: '6px', marginBottom: '1.25rem' }}>
+          <span
+            style={{
+              padding: '0.2rem 0.65rem',
+              borderRadius: '4px',
+              background: 'rgba(0, 217, 255, 0.08)',
+              border: '1px solid rgba(0, 217, 255, 0.3)',
+              fontSize: '0.72rem',
+              color: 'var(--color-cyan)',
+              fontWeight: 700,
+              letterSpacing: '0.05em'
+            }}
+          >
+            ACTIVE CLOUD SLOT {SaveSystem.getSlot()}
+          </span>
+        </div>
+
+        {/* Menu Actions */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+          <Button
+            variant="cyan"
+            fullWidth
+            size="sm"
+            icon={Sparkles}
+            onClick={() => {
+              AudioSystem.playInteract();
+              navigate('/launcher');
+            }}
+            style={{
+              background: 'linear-gradient(135deg, rgba(22, 140, 255, 0.25), rgba(0, 217, 255, 0.18))',
+              borderColor: 'var(--border-cyan)'
+            }}
+          >
+            Open Premium Game Launcher
+          </Button>
+
           <Button
             variant="cyan"
             fullWidth
@@ -216,143 +251,12 @@ export default function MainMenuScene({ onStartGame = () => {}, onContinueGame =
       </div>
 
       {/* --- MODALS --- */}
-      {/* 1. Worlds Modal */}
-      <Modal
+      {/* 1. Worlds Select Modal */}
+      <WorldSelectModal
         isOpen={modalOpen === 'worlds'}
         onClose={() => setModalOpen(null)}
-        title="Timeline World Matrix"
-        maxWidth="520px"
-      >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.95rem' }}>
-          {/* World 1 Card */}
-          <div
-            style={{
-              padding: '1rem',
-              background: 'rgba(22, 140, 255, 0.12)',
-              border: '1px solid var(--border-cyan)',
-              borderRadius: 'var(--radius-sm)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.4rem'
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#FFFFFF' }}>World 1: The Lost Kingdom</div>
-              <span style={{ fontSize: '0.72rem', color: 'var(--color-cyan)', fontWeight: 700 }}>PAST ERA</span>
-            </div>
-            <p style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)', margin: 0, lineHeight: 1.4 }}>
-              Ancient castle courtyard, stone pathways, 3 energy fragments, alignment puzzle, and time portal dais.
-            </p>
-            <div style={{ marginTop: '0.4rem' }}>
-              <Button
-                variant="cyan"
-                size="sm"
-                fullWidth
-                icon={Play}
-                onClick={() => handleSelectWorld('world_1')}
-              >
-                Launch World 1 (Past)
-              </Button>
-            </div>
-          </div>
-
-          {/* World 2 Card */}
-          <div
-            style={{
-              padding: '1rem',
-              background: 'rgba(112, 71, 255, 0.14)',
-              border: '1px solid var(--border-purple)',
-              borderRadius: 'var(--radius-sm)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.4rem'
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#FFFFFF' }}>World 2: The Broken Present</div>
-              <span style={{ fontSize: '0.72rem', color: 'var(--color-purple)', fontWeight: 700 }}>PRESENT ERA (2026)</span>
-            </div>
-            <p style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)', margin: 0, lineHeight: 1.4 }}>
-              Destroyed futuristic city, cracked highways, 3 Quantum Cores, underground research lab, and the Central Time Core.
-            </p>
-            <div style={{ marginTop: '0.4rem' }}>
-              <Button
-                variant="purple"
-                size="sm"
-                fullWidth
-                icon={Play}
-                onClick={() => handleSelectWorld('world_2')}
-              >
-                Launch World 2 (Present)
-              </Button>
-            </div>
-          </div>
-
-          {/* World 3 Card */}
-          <div
-            style={{
-              padding: '1rem',
-              background: 'rgba(245, 185, 66, 0.14)',
-              border: '1px solid var(--border-gold)',
-              borderRadius: 'var(--radius-sm)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.4rem'
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#FFFFFF' }}>World 3: The Fractured Future</div>
-              <span style={{ fontSize: '0.72rem', color: 'var(--color-gold)', fontWeight: 700 }}>FUTURE ERA (3140)</span>
-            </div>
-            <p style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)', margin: 0, lineHeight: 1.4 }}>
-              Floating islands over the void, broken sky bridges, 3 Chrono Shards, Time Labyrinth, and The Chronarch boss encounter.
-            </p>
-            <div style={{ marginTop: '0.4rem' }}>
-              <Button
-                variant="gold"
-                size="sm"
-                fullWidth
-                icon={Play}
-                onClick={() => handleSelectWorld('world_3')}
-              >
-                Launch World 3 (Future)
-              </Button>
-            </div>
-          </div>
-
-          {/* World 4 Card (The Last Timeline) */}
-          <div
-            style={{
-              padding: '1rem',
-              background: 'rgba(56, 189, 248, 0.14)',
-              border: '1px solid var(--border-cyan)',
-              borderRadius: 'var(--radius-sm)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.4rem'
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#FFFFFF' }}>World 4: The Last Timeline</div>
-              <span style={{ fontSize: '0.72rem', color: '#38BDF8', fontWeight: 700 }}>THE ZERO HORIZON</span>
-            </div>
-            <p style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)', margin: 0, lineHeight: 1.4 }}>
-              Celestial singularity nexus outside time. Solve the Continuum Synchronization Matrix, commune with the Primordial Core, and choose the destiny of reality.
-            </p>
-            <div style={{ marginTop: '0.4rem' }}>
-              <Button
-                variant="cyan"
-                size="sm"
-                fullWidth
-                icon={Play}
-                onClick={() => handleSelectWorld('world_final')}
-              >
-                Launch World 4 (Zero Horizon)
-              </Button>
-            </div>
-          </div>
-        </div>
-      </Modal>
+        onSelectWorld={handleSelectWorld}
+      />
 
       {/* 2. Missions Modal */}
       <Modal

@@ -60,6 +60,7 @@ import AdminProductContentPage from '../pages/admin/AdminProductContentPage';
 
 // 3D Game Engine View
 import GameView from '../pages/game/GameView';
+import GameLauncherPage from '../pages/launcher/GameLauncherPage';
 
 // Context
 import { useAuth } from '../context/AuthContext';
@@ -188,6 +189,16 @@ export default function AppRoutes() {
         <Route path="profile" element={<AdminSettingsPage />} />
         <Route path="change-password" element={<AdminSettingsPage />} />
       </Route>
+
+      {/* Dedicated Premium Game Launcher */}
+      <Route
+        path="/launcher"
+        element={
+          <ProtectedRoute>
+            <GameLauncherPage />
+          </ProtectedRoute>
+        }
+      />
 
       {/* 5. Playable 3D Game Full-Screen Canvas */}
       <Route path="/play" element={<GameLayout />}>

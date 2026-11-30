@@ -5,63 +5,123 @@ namespace App\Http\Controllers;
 use App\Models\PlayerProgress;
 use App\Models\GameSession;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class GameController extends Controller
 {
     /**
-     * Get or create player progress for active world
+     * World metadata mapping helper
+     */
+    protected function getWorldMetadata(string $worldId): array
+    {
+        $metadata = [
+            'world_1' => [
+                'title' => 'World 1: The Lost Kingdom',
+                'era' => 'Past — 1240 AD',
+                'default_mission' => 'Awakening the Keystone',
+                'default_checkpoint' => 'start_courtyard',
+                'default_pos' => ['x' => 0, 'y' => 1, 'z' => 6],
+                'min_step' => 9,
+                'max_step' => 10,
+                'xp_reward' => 500,
+                'restore_message' => 'World 1: The Lost Kingdom restored! Timeline portal stabilized.'
+            ],
+            'world_2' => [
+                'title' => 'World 2: The Broken Present',
+                'era' => 'Present — 2026 AD',
+                'default_mission' => 'The Broken Present',
+                'default_checkpoint' => 'highway_overlook',
+                'default_pos' => ['x' => 0, 'y' => 1, 'z' => 12],
+                'min_step' => 6,
+                'max_step' => 7,
+                'xp_reward' => 750,
+                'restore_message' => 'World 2: The Broken Present restored! Central Time Core repaired.'
+            ],
+            'world_3' => [
+                'title' => 'World 3: The Fractured Future',
+                'era' => 'Future — 3140 AD',
+                'default_mission' => 'Arrival at the End of Time',
+                'default_checkpoint' => 'world_3_arrival',
+                'default_pos' => ['x' => 0, 'y' => 2, 'z' => 24],
+                'min_step' => 6,
+                'max_step' => 7,
+                'xp_reward' => 1000,
+                'restore_message' => 'World 3: The Fractured Future restored! The Chronarch defeated and Timeline Engine stabilized.'
+            ],
+            'world_final' => [
+                'title' => 'Final Chapter: The Last Timeline',
+                'era' => 'Zero Horizon — Year Zero',
+                'default_mission' => 'The Last Timeline',
+                'default_checkpoint' => 'zero_horizon_arrival',
+                'default_pos' => ['x' => 0, 'y' => 2, 'z' => 20],
+                'min_step' => 3,
+                'max_step' => 4,
+                'xp_reward' => 1500,
+                'restore_message' => 'The Last Timeline sealed! Campaign completed with chosen temporal destiny.'
+            ],
+        ];
+
+        return $metadata[$worldId] ?? $metadata['world_1'];
+    }
+
+    /**
+     * Get or create player progress for active world and save slot
      */
     public function getState(Request $request)
     {
         $user = $request->user();
         $worldId = $request->query('world', 'world_1');
-
-        $defaultMission = 'Awakening the Keystone';
-        $defaultCheckpoint = 'start_courtyard';
-        $defaultPos = ['x' => 0, 'y' => 1, 'z' => 6];
-
-        if ($worldId === 'world_2') {
-            $defaultMission = 'The Broken Present';
-            $defaultCheckpoint = 'highway_overlook';
-            $defaultPos = ['x' => 0, 'y' => 1, 'z' => 12];
-        } elseif ($worldId === 'world_3') {
-            $defaultMission = 'Arrival at the End of Time';
-            $defaultCheckpoint = 'world_3_arrival';
-            $defaultPos = ['x' => 0, 'y' => 2, 'z' => 24];
-        } elseif ($worldId === 'world_final') {
-            $defaultMission = 'The Last Timeline';
-            $defaultCheckpoint = 'zero_horizon_arrival';
-            $defaultPos = ['x' => 0, 'y' => 2, 'z' => 20];
+        $slot = (int) ($request->query('slot') ?? $request->query('save_slot') ?? 1);
+        if ($slot < 1 || $slot > 3) {
+            $slot = 1;
         }
 
+        $meta = $this->getWorldMetadata($worldId);
+
         $progress = PlayerProgress::firstOrCreate(
-            ['user_id' => $user->id, 'world_id' => $worldId],
             [
-                'current_mission' => $defaultMission,
+                'user_id' => $user->id,
+                'world_id' => $worldId,
+                'save_slot' => $slot,
+            ],
+            [
+                'current_mission' => $meta['default_mission'],
                 'current_step' => 1,
                 'completed_objectives' => [],
                 'inventory' => [],
-                'checkpoint_id' => $defaultCheckpoint,
-                'checkpoint_position' => $defaultPos,
+                'checkpoint_id' => $meta['default_checkpoint'],
+                'checkpoint_position' => $meta['default_pos'],
                 'is_completed' => false,
                 'playtime_seconds' => 0,
             ]
         );
 
-        // Open or locate active game session
+        // Open or locate active game session for this slot and world
         $session = GameSession::firstOrCreate(
-            ['user_id' => $user->id, 'world_id' => $worldId, 'completed' => false],
             [
+                'user_id' => $user->id,
+                'world_id' => $worldId,
+                'save_slot' => $slot,
+                'completed' => false,
+            ],
+            [
+                'session_token' => Str::random(32),
+                'current_checkpoint' => $progress->checkpoint_id ?? $meta['default_checkpoint'],
                 'started_at' => now(),
+                'last_active_at' => now(),
                 'duration_seconds' => 0,
                 'xp_earned' => 0,
             ]
         );
 
+        $session->update(['last_active_at' => now()]);
+
         return response()->json([
             'status' => 'success',
             'progress' => $progress,
+            'save_slot' => $slot,
             'session_id' => $session->id,
+            'session_token' => $session->session_token,
             'user' => [
                 'name' => $user->name,
                 'level' => $user->level,
@@ -79,6 +139,7 @@ class GameController extends Controller
 
         $validated = $request->validate([
             'world_id' => 'sometimes|string',
+            'save_slot' => 'sometimes|integer|min:1|max:3',
             'current_step' => 'sometimes|integer|min:1|max:10',
             'completed_objectives' => 'sometimes|array',
             'inventory' => 'sometimes|array',
@@ -91,12 +152,28 @@ class GameController extends Controller
         ]);
 
         $worldId = $validated['world_id'] ?? 'world_1';
+        $slot = (int) ($validated['save_slot'] ?? $request->input('slot') ?? 1);
+        if ($slot < 1 || $slot > 3) {
+            $slot = 1;
+        }
+
         $progress = PlayerProgress::where('user_id', $user->id)
             ->where('world_id', $worldId)
+            ->where('save_slot', $slot)
             ->first();
 
         if (! $progress) {
-            $progress = new PlayerProgress(['user_id' => $user->id, 'world_id' => $worldId]);
+            $meta = $this->getWorldMetadata($worldId);
+            $progress = new PlayerProgress([
+                'user_id' => $user->id,
+                'world_id' => $worldId,
+                'save_slot' => $slot,
+                'current_mission' => $meta['default_mission'],
+                'current_step' => 1,
+                'checkpoint_id' => $meta['default_checkpoint'],
+                'checkpoint_position' => $meta['default_pos'],
+                'playtime_seconds' => 0,
+            ]);
         }
 
         if (isset($validated['current_step'])) {
@@ -136,11 +213,24 @@ class GameController extends Controller
         if (!empty($validated['playtime_increment'])) {
             $progress->playtime_seconds += $validated['playtime_increment'];
 
-            // Also update active session duration
+            // Also update active session duration and heartbeat
             GameSession::where('user_id', $user->id)
                 ->where('world_id', $worldId)
+                ->where('save_slot', $slot)
                 ->where('completed', false)
-                ->increment('duration_seconds', $validated['playtime_increment']);
+                ->increment('duration_seconds', $validated['playtime_increment'], [
+                    'last_active_at' => now(),
+                    'current_checkpoint' => $progress->checkpoint_id,
+                ]);
+        } else {
+            GameSession::where('user_id', $user->id)
+                ->where('world_id', $worldId)
+                ->where('save_slot', $slot)
+                ->where('completed', false)
+                ->update([
+                    'last_active_at' => now(),
+                    'current_checkpoint' => $progress->checkpoint_id,
+                ]);
         }
 
         $progress->save();
@@ -149,9 +239,11 @@ class GameController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Temporal progress saved to database.',
+            'message' => 'Temporal progress saved to cloud.',
+            'save_slot' => $slot,
             'progress' => $progress,
             'new_achievements' => $newAchievements,
+            'saved_at' => now()->toIso8601String(),
         ]);
     }
 
@@ -164,13 +256,19 @@ class GameController extends Controller
             'checkpoint_id' => 'required|string',
             'position' => 'required|array',
             'world_id' => 'sometimes|string',
+            'save_slot' => 'sometimes|integer|min:1|max:3',
         ]);
 
         $user = $request->user();
         $worldId = $validated['world_id'] ?? 'world_1';
+        $slot = (int) ($validated['save_slot'] ?? $request->input('slot') ?? 1);
+        if ($slot < 1 || $slot > 3) {
+            $slot = 1;
+        }
 
         $progress = PlayerProgress::where('user_id', $user->id)
             ->where('world_id', $worldId)
+            ->where('save_slot', $slot)
             ->first();
 
         if ($progress) {
@@ -179,9 +277,19 @@ class GameController extends Controller
             $progress->save();
         }
 
+        GameSession::where('user_id', $user->id)
+            ->where('world_id', $worldId)
+            ->where('save_slot', $slot)
+            ->where('completed', false)
+            ->update([
+                'current_checkpoint' => $validated['checkpoint_id'],
+                'last_active_at' => now(),
+            ]);
+
         return response()->json([
             'status' => 'success',
             'message' => "Checkpoint '{$validated['checkpoint_id']}' recorded.",
+            'save_slot' => $slot,
         ]);
     }
 
@@ -192,26 +300,31 @@ class GameController extends Controller
     {
         $user = $request->user();
         $worldId = $request->input('world_id', 'world_1');
+        $slot = (int) ($request->input('save_slot') ?? $request->input('slot') ?? 1);
+        if ($slot < 1 || $slot > 3) {
+            $slot = 1;
+        }
 
         $progress = PlayerProgress::where('user_id', $user->id)
             ->where('world_id', $worldId)
+            ->where('save_slot', $slot)
             ->first();
 
         if (! $progress) {
             return response()->json(['status' => 'error', 'message' => 'Progress record not found.'], 404);
         }
 
+        $meta = $this->getWorldMetadata($worldId);
+
         // Server-side validation: must have completed core timeline step before victory
-        $minStep = ($worldId === 'world_1') ? 9 : (($worldId === 'world_final') ? 3 : 6);
-        if ($progress->current_step < $minStep) {
+        if ($progress->current_step < $meta['min_step']) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Cannot complete world before fulfilling core timeline objectives.',
             ], 422);
         }
 
-        $maxStep = ($worldId === 'world_1') ? 10 : (($worldId === 'world_final') ? 4 : 7);
-        $progress->current_step = $maxStep;
+        $progress->current_step = $meta['max_step'];
         $progress->is_completed = true;
 
         if ($worldId === 'world_final') {
@@ -223,20 +336,14 @@ class GameController extends Controller
 
         $progress->save();
 
-        // Award XP and calculate ascension level based on world difficulty
-        $xpRewards = [
-            'world_1' => 500,
-            'world_2' => 750,
-            'world_3' => 1000,
-            'world_final' => 1500,
-        ];
-        $xpReward = $xpRewards[$worldId] ?? 500;
+        $xpReward = $meta['xp_reward'];
         \App\Services\PlayerProgressionService::awardXp($user, $xpReward, "World Completed: {$worldId}");
         $newAchievements = \App\Services\AchievementService::syncForUser($user);
 
         // Complete session
         $session = GameSession::where('user_id', $user->id)
             ->where('world_id', $worldId)
+            ->where('save_slot', $slot)
             ->where('completed', false)
             ->latest()
             ->first();
@@ -244,26 +351,20 @@ class GameController extends Controller
         if ($session) {
             $session->completed = true;
             $session->ended_at = now();
+            $session->last_active_at = now();
             $session->xp_earned = $xpReward;
             $session->save();
         }
 
-        $messages = [
-            'world_1' => 'World 1: The Lost Kingdom restored! Timeline portal stabilized.',
-            'world_2' => 'World 2: The Broken Present restored! Central Time Core repaired.',
-            'world_3' => 'World 3: The Fractured Future restored! The Chronarch defeated and Timeline Engine stabilized.',
-            'world_final' => 'The Last Timeline sealed! Campaign completed with chosen temporal destiny.',
-        ];
-        $msg = $messages[$worldId] ?? 'Timeline successfully restored!';
-
         return response()->json([
             'status' => 'success',
-            'message' => $msg,
+            'message' => $meta['restore_message'],
             'xp_awarded' => $xpReward,
             'new_level' => $user->level,
             'total_xp' => $user->xp,
             'new_achievements' => $newAchievements,
             'progress' => $progress,
+            'save_slot' => $slot,
         ]);
     }
 
@@ -274,31 +375,24 @@ class GameController extends Controller
     {
         $user = $request->user();
         $worldId = $request->input('world_id', 'world_1');
+        $slot = (int) ($request->input('save_slot') ?? $request->input('slot') ?? 1);
+        if ($slot < 1 || $slot > 3) {
+            $slot = 1;
+        }
 
         $progress = PlayerProgress::where('user_id', $user->id)
             ->where('world_id', $worldId)
+            ->where('save_slot', $slot)
             ->first();
 
-        $defaultCp = 'start_courtyard';
-        $defaultPos = ['x' => 0, 'y' => 1, 'z' => 6];
-
-        if ($worldId === 'world_2') {
-            $defaultCp = 'highway_overlook';
-            $defaultPos = ['x' => 0, 'y' => 1, 'z' => 12];
-        } elseif ($worldId === 'world_3') {
-            $defaultCp = 'world_3_arrival';
-            $defaultPos = ['x' => 0, 'y' => 2, 'z' => 24];
-        } elseif ($worldId === 'world_final') {
-            $defaultCp = 'zero_horizon_arrival';
-            $defaultPos = ['x' => 0, 'y' => 2, 'z' => 20];
-        }
+        $meta = $this->getWorldMetadata($worldId);
 
         if ($progress) {
             $progress->current_step = 1;
             $progress->completed_objectives = [];
             $progress->inventory = [];
-            $progress->checkpoint_id = $defaultCp;
-            $progress->checkpoint_position = $defaultPos;
+            $progress->checkpoint_id = $meta['default_checkpoint'];
+            $progress->checkpoint_position = $meta['default_pos'];
             $progress->is_completed = false;
             $progress->save();
         }
@@ -307,16 +401,24 @@ class GameController extends Controller
             'status' => 'success',
             'message' => 'Timeline run reset to start checkpoint.',
             'progress' => $progress,
+            'save_slot' => $slot,
         ]);
     }
 
     /**
-     * Get aggregate campaign completion summary across all worlds
+     * Get aggregate campaign completion summary across all worlds for a given slot
      */
     public function getCampaignSummary(Request $request)
     {
         $user = $request->user();
-        $progressRecords = PlayerProgress::where('user_id', $user->id)->get();
+        $slot = (int) ($request->query('slot') ?? $request->query('save_slot') ?? 1);
+        if ($slot < 1 || $slot > 3) {
+            $slot = 1;
+        }
+
+        $progressRecords = PlayerProgress::where('user_id', $user->id)
+            ->where('save_slot', $slot)
+            ->get();
 
         $worldsCompleted = $progressRecords->where('is_completed', true)->pluck('world_id')->values();
         $totalPlaytime = $progressRecords->sum('playtime_seconds');
@@ -325,7 +427,7 @@ class GameController extends Controller
         $endingSelected = $finalProgress?->ending_selected;
         $campaignCompleted = (bool) ($finalProgress?->campaign_completed || ($finalProgress?->is_completed ?? false));
 
-        // Aggregate journal entries across all worlds
+        // Aggregate journal entries across all worlds in this slot
         $journalEntries = [];
         foreach ($progressRecords as $p) {
             if (!empty($p->story_journal) && is_array($p->story_journal)) {
@@ -338,6 +440,7 @@ class GameController extends Controller
 
         return response()->json([
             'status' => 'success',
+            'save_slot' => $slot,
             'summary' => [
                 'user' => [
                     'name' => $user->name,
@@ -353,6 +456,275 @@ class GameController extends Controller
                 'completion_percentage' => $completionPercentage,
                 'story_journal_count' => count($journalEntries),
                 'story_journal' => $journalEntries,
+            ],
+        ]);
+    }
+
+    /**
+     * Get save slots status (Slot 1, Slot 2, Slot 3)
+     */
+    public function getSaveSlots(Request $request)
+    {
+        $user = $request->user();
+        $allProgress = PlayerProgress::where('user_id', $user->id)->get();
+
+        $slots = [];
+        $worldOrder = ['world_1', 'world_2', 'world_3', 'world_final'];
+
+        for ($i = 1; $i <= 3; $i++) {
+            $slotRecords = $allProgress->where('save_slot', $i);
+            $hasSave = false;
+            $totalPlaytime = $slotRecords->sum('playtime_seconds');
+            $completedWorlds = $slotRecords->where('is_completed', true)->pluck('world_id')->toArray();
+            $latestRecord = $slotRecords->sortByDesc('updated_at')->first();
+
+            // Check if there is meaningful progress in this slot
+            if ($slotRecords->isNotEmpty()) {
+                foreach ($slotRecords as $rec) {
+                    if ($rec->playtime_seconds > 0 || $rec->current_step > 1 || !empty($rec->completed_objectives) || $rec->is_completed) {
+                        $hasSave = true;
+                        break;
+                    }
+                }
+            }
+
+            // Determine active/highest world
+            $activeWorld = 'world_1';
+            if ($hasSave && $latestRecord) {
+                $activeWorld = $latestRecord->world_id;
+            }
+
+            $activeMeta = $this->getWorldMetadata($activeWorld);
+            $activeRecord = $slotRecords->where('world_id', $activeWorld)->first();
+
+            $campaignCompleted = (bool) ($slotRecords->where('world_id', 'world_final')->first()?->campaign_completed ?? false);
+            $endingSelected = $slotRecords->where('world_id', 'world_final')->first()?->ending_selected;
+            $completionPercentage = $hasSave
+                ? min(100, (int) round((count($completedWorlds) / 4) * 80 + ($campaignCompleted ? 20 : 0)))
+                : 0;
+
+            // Build per-world unlock states
+            $worldsStatus = [];
+            $unlocked = true;
+            foreach ($worldOrder as $idx => $wKey) {
+                $wRec = $slotRecords->where('world_id', $wKey)->first();
+                $wMeta = $this->getWorldMetadata($wKey);
+                $isDone = (bool) ($wRec?->is_completed ?? false);
+
+                $worldsStatus[] = [
+                    'world_id' => $wKey,
+                    'title' => $wMeta['title'],
+                    'era' => $wMeta['era'],
+                    'unlocked' => $unlocked,
+                    'is_completed' => $isDone,
+                    'current_step' => $wRec?->current_step ?? 1,
+                    'playtime_seconds' => $wRec?->playtime_seconds ?? 0,
+                    'checkpoint' => $wRec?->checkpoint_id ?? $wMeta['default_checkpoint'],
+                ];
+
+                // Next world unlocks if current is completed (World 1 is always unlocked)
+                $unlocked = $isDone;
+            }
+
+            $slots[] = [
+                'slot_number' => $i,
+                'has_save' => $hasSave,
+                'active_world' => $activeWorld,
+                'active_world_title' => $activeMeta['title'],
+                'current_mission' => $activeRecord?->current_mission ?? $activeMeta['default_mission'],
+                'current_checkpoint' => $activeRecord?->checkpoint_id ?? $activeMeta['default_checkpoint'],
+                'total_playtime_seconds' => $totalPlaytime,
+                'total_playtime_formatted' => sprintf('%dh %02dm', floor($totalPlaytime / 3600), floor(($totalPlaytime % 3600) / 60)),
+                'completion_percentage' => $completionPercentage,
+                'campaign_completed' => $campaignCompleted,
+                'ending_selected' => $endingSelected,
+                'last_saved_at' => $latestRecord?->updated_at?->toIso8601String(),
+                'worlds' => $worldsStatus,
+            ];
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'slots' => $slots,
+            'active_slot' => 1,
+        ]);
+    }
+
+    /**
+     * Copy a save slot to another target slot
+     */
+    public function copySaveSlot(Request $request, int $sourceSlot)
+    {
+        $user = $request->user();
+        $targetSlot = (int) $request->input('target_slot');
+
+        if ($sourceSlot < 1 || $sourceSlot > 3 || $targetSlot < 1 || $targetSlot > 3 || $sourceSlot === $targetSlot) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Invalid source or destination save slot selection.',
+            ], 422);
+        }
+
+        $sourceRecords = PlayerProgress::where('user_id', $user->id)
+            ->where('save_slot', $sourceSlot)
+            ->get();
+
+        if ($sourceRecords->isEmpty()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => "Source save slot {$sourceSlot} has no existing campaign records to duplicate.",
+            ], 404);
+        }
+
+        // Delete existing destination slot records
+        PlayerProgress::where('user_id', $user->id)
+            ->where('save_slot', $targetSlot)
+            ->delete();
+
+        // Duplicate each record
+        foreach ($sourceRecords as $src) {
+            $clone = $src->replicate();
+            $clone->save_slot = $targetSlot;
+            $clone->save();
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "Save slot {$sourceSlot} successfully cloned into slot {$targetSlot}.",
+            'target_slot' => $targetSlot,
+        ]);
+    }
+
+    /**
+     * Reset / Delete a save slot
+     */
+    public function deleteSaveSlot(Request $request, int $slot)
+    {
+        $user = $request->user();
+
+        if ($slot < 1 || $slot > 3) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Invalid save slot selection.',
+            ], 422);
+        }
+
+        PlayerProgress::where('user_id', $user->id)
+            ->where('save_slot', $slot)
+            ->delete();
+
+        GameSession::where('user_id', $user->id)
+            ->where('save_slot', $slot)
+            ->update(['completed' => true, 'ended_at' => now()]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "Save slot {$slot} has been safely initialized.",
+            'slot_number' => $slot,
+        ]);
+    }
+
+    /**
+     * Session heartbeat & telemetry ping
+     */
+    public function sessionHeartbeat(Request $request)
+    {
+        $user = $request->user();
+        $slot = (int) ($request->input('save_slot') ?? 1);
+        $worldId = $request->input('world_id', 'world_1');
+        $checkpoint = $request->input('checkpoint_id');
+        $increment = (int) ($request->input('playtime_increment') ?? 0);
+        $deviceInfo = $request->input('device_info');
+
+        $session = GameSession::where('user_id', $user->id)
+            ->where('world_id', $worldId)
+            ->where('save_slot', $slot)
+            ->where('completed', false)
+            ->latest()
+            ->first();
+
+        if (! $session) {
+            $session = GameSession::create([
+                'user_id' => $user->id,
+                'world_id' => $worldId,
+                'save_slot' => $slot,
+                'session_token' => Str::random(32),
+                'started_at' => now(),
+                'last_active_at' => now(),
+                'duration_seconds' => 0,
+                'current_checkpoint' => $checkpoint,
+                'device_info' => $deviceInfo,
+            ]);
+        } else {
+            $session->last_active_at = now();
+            if ($checkpoint) {
+                $session->current_checkpoint = $checkpoint;
+            }
+            if ($increment > 0) {
+                $session->duration_seconds += $increment;
+            }
+            if ($deviceInfo) {
+                $session->device_info = $deviceInfo;
+            }
+            $session->save();
+        }
+
+        if ($increment > 0) {
+            PlayerProgress::where('user_id', $user->id)
+                ->where('world_id', $worldId)
+                ->where('save_slot', $slot)
+                ->increment('playtime_seconds', $increment);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'server_time' => now()->toIso8601String(),
+            'session_id' => $session->id,
+        ]);
+    }
+
+    /**
+     * Session crash / recovery discovery
+     */
+    public function recoverSession(Request $request)
+    {
+        $user = $request->user();
+
+        // Check for latest session that was active recently and not cleanly ended
+        $session = GameSession::where('user_id', $user->id)
+            ->where('completed', false)
+            ->whereNotNull('last_active_at')
+            ->latest('last_active_at')
+            ->first();
+
+        if (! $session) {
+            return response()->json([
+                'status' => 'success',
+                'has_recoverable_session' => false,
+            ]);
+        }
+
+        $slot = $session->save_slot ?? 1;
+        $progress = PlayerProgress::where('user_id', $user->id)
+            ->where('world_id', $session->world_id)
+            ->where('save_slot', $slot)
+            ->first();
+
+        $meta = $this->getWorldMetadata($session->world_id);
+
+        return response()->json([
+            'status' => 'success',
+            'has_recoverable_session' => true,
+            'recovery' => [
+                'session_id' => $session->id,
+                'save_slot' => $slot,
+                'world_id' => $session->world_id,
+                'world_title' => $meta['title'],
+                'current_mission' => $progress?->current_mission ?? $meta['default_mission'],
+                'current_checkpoint' => $session->current_checkpoint ?? $progress?->checkpoint_id ?? $meta['default_checkpoint'],
+                'current_step' => $progress?->current_step ?? 1,
+                'playtime_seconds' => $progress?->playtime_seconds ?? $session->duration_seconds,
+                'last_active_at' => $session->last_active_at?->toIso8601String(),
             ],
         ]);
     }

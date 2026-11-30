@@ -1,7 +1,7 @@
 /**
- * AERVYN: Echoes of Time - Game Save & Persistence System
- * Synchronizes player checkpoint, inventory, mission objectives, and playtime
- * with Laravel Sanctum API backend and localStorage fallback.
+ * AERVYN: Echoes of Time - Advanced Game Save & Persistence System
+ * Multi-slot Cloud Save (Slots 1, 2, 3), offline local queueing,
+ * auto-reconnect synchronization, and session recovery telemetry.
  */
 
 import api from '../../services/api';
@@ -10,22 +10,71 @@ import GameState from '../engine/GameState';
 class SaveSystemManager {
   constructor() {
     this.autoSaveInterval = null;
+    this.heartbeatInterval = null;
     this.lastSavedTimestamp = Date.now();
+    this.activeSlot = (() => {
+      try {
+        const stored = localStorage.getItem('aervyn_active_save_slot');
+        const parsed = parseInt(stored, 10);
+        return parsed >= 1 && parsed <= 3 ? parsed : 1;
+      } catch {
+        return 1;
+      }
+    })();
+
+    // Listen to network status for auto-syncing offline cached saves
+    if (typeof window !== 'undefined') {
+      window.addEventListener('online', () => {
+        this.flushOfflineQueue();
+      });
+    }
   }
 
-  // Hydrate game progress from Laravel API or localStorage
-  async loadProgress(worldId = null) {
+  // Active Save Slot Getter and Setter
+  getSlot() {
+    return this.activeSlot;
+  }
+
+  setSlot(slot) {
+    const s = Math.max(1, Math.min(3, parseInt(slot, 10) || 1));
+    this.activeSlot = s;
     try {
-      const activeWorld = worldId || GameState.getState().worldId || 'world_1';
-      const res = await api.get(`/game/state?world=${activeWorld}`);
+      localStorage.setItem('aervyn_active_save_slot', s.toString());
+    } catch {}
+    GameState.setSaveSlot(s);
+    return s;
+  }
+
+  // Emit reactive save status events to HUD and Launcher
+  notifySaveStatus(status, details = {}) {
+    GameState.setSaveStatus(status, details);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('aervyn:save-status', {
+          detail: { status, slot: this.activeSlot, timestamp: Date.now(), ...details }
+        })
+      );
+    }
+  }
+
+  // Hydrate game progress from Laravel API or localStorage fallback
+  async loadProgress(worldId = null, slot = null) {
+    const targetSlot = slot ? this.setSlot(slot) : this.activeSlot;
+    const activeWorld = worldId || GameState.getState().worldId || 'world_1';
+
+    try {
+      const res = await api.get(`/game/state?world=${activeWorld}&slot=${targetSlot}`);
       if (res.data?.progress) {
         const p = res.data.progress;
         GameState.setState({
+          saveSlot: targetSlot,
           mission: {
             ...GameState.getState().mission,
             currentStep: p.current_step || 1,
             completedObjectives: p.completed_objectives || [],
-            currentObjective: GameState.getState().mission.stepDescriptions[p.current_step || 1]
+            currentObjective:
+              GameState.getState().mission.stepDescriptions[p.current_step || 1] ||
+              GameState.getState().mission.currentObjective
           },
           inventory: {
             ...GameState.getState().inventory,
@@ -37,35 +86,55 @@ class SaveSystemManager {
           checkpoint: {
             id: p.checkpoint_id || 'courtyard_start',
             name: 'Last Saved Checkpoint',
-            position: p.checkpoint_position ? [p.checkpoint_position.x, p.checkpoint_position.y, p.checkpoint_position.z] : [0, 1, 6]
+            position: p.checkpoint_position
+              ? [p.checkpoint_position.x, p.checkpoint_position.y, p.checkpoint_position.z]
+              : [0, 1, 6]
           },
           playtimeSeconds: p.playtime_seconds || 0,
           endingSelected: p.ending_selected || null,
           campaignCompleted: !!p.campaign_completed,
           storyJournal: p.story_journal || GameState.getState().storyJournal
         });
+
+        this.notifySaveStatus('saved', { cloud: true });
         return res.data;
       }
     } catch (err) {
-      console.warn('API sync unavailable; loading from local storage cache:', err.message);
-      const cached = localStorage.getItem('aervyn_game_save_world_1');
+      console.warn(`Cloud save sync unavailable for Slot ${targetSlot}. Loading local backup:`, err.message);
+
+      // Local storage fallback for this slot & world
+      const cached =
+        localStorage.getItem(`aervyn_game_save_slot_${targetSlot}_${activeWorld}`) ||
+        localStorage.getItem(`aervyn_game_save_${activeWorld}`);
+
       if (cached) {
         try {
           const parsed = JSON.parse(cached);
-          GameState.setState(parsed);
-        } catch {}
+          GameState.setState({
+            ...parsed,
+            saveSlot: targetSlot
+          });
+          this.notifySaveStatus('offline_delayed', { cloud: false, message: 'Loaded from local cache' });
+          return { status: 'offline', progress: parsed };
+        } catch (e) {
+          console.error('Failed to parse cached save data:', e);
+        }
       }
     }
   }
 
-  // Persist current state to Laravel backend
-  async saveProgress() {
+  // Persist current state to Laravel backend or offline queue
+  async saveProgress(customPayload = null) {
     const state = GameState.getState();
-    const elapsedSeconds = Math.round((Date.now() - this.lastSavedTimestamp) / 1000);
+    const elapsedSeconds = Math.max(0, Math.round((Date.now() - this.lastSavedTimestamp) / 1000));
     this.lastSavedTimestamp = Date.now();
+    const slot = this.activeSlot;
 
-    const payload = {
+    this.notifySaveStatus('saving');
+
+    const payload = customPayload || {
       world_id: state.worldId,
+      save_slot: slot,
       current_step: state.mission.currentStep,
       completed_objectives: state.mission.completedObjectives,
       inventory: state.inventory.items,
@@ -81,71 +150,211 @@ class SaveSystemManager {
       campaign_completed: state.campaignCompleted
     };
 
-    // Always backup to localStorage
-    localStorage.setItem(`aervyn_game_save_${state.worldId}`, JSON.stringify({
+    // Always backup locally to slot-specific key and active world key
+    const localSnapshot = {
       mission: state.mission,
       inventory: state.inventory,
       checkpoint: state.checkpoint,
-      playtimeSeconds: state.playtimeSeconds + elapsedSeconds,
+      playtimeSeconds: (state.playtimeSeconds || 0) + elapsedSeconds,
       endingSelected: state.endingSelected,
       campaignCompleted: state.campaignCompleted,
-      storyJournal: state.storyJournal
-    }));
+      storyJournal: state.storyJournal,
+      savedAt: new Date().toISOString()
+    };
+
+    try {
+      localStorage.setItem(`aervyn_game_save_slot_${slot}_${state.worldId}`, JSON.stringify(localSnapshot));
+      localStorage.setItem(`aervyn_game_save_${state.worldId}`, JSON.stringify(localSnapshot));
+    } catch (storageErr) {
+      console.warn('LocalStorage quota warning:', storageErr);
+    }
 
     try {
       const res = await api.post('/game/save', payload);
+      this.notifySaveStatus('saved', { cloud: true });
       return res.data;
     } catch (err) {
-      console.warn('Backend auto-save notice (cached locally):', err.message);
+      console.warn('Backend save failed; queued into offline sync pool:', err.message);
+      this.enqueueOfflineSave(payload);
+      this.notifySaveStatus('offline_delayed', {
+        cloud: false,
+        message: 'Save cached locally. Will sync when back online.'
+      });
+      return { status: 'cached_locally', payload };
     }
   }
 
   // Save specific checkpoint reached
   async recordCheckpoint(checkpointId, name, position) {
     GameState.setCheckpoint(checkpointId, name, position);
+    const slot = this.activeSlot;
+    const worldId = GameState.getState().worldId || 'world_1';
 
     try {
       await api.post('/game/checkpoint', {
-        world_id: 'world_1',
+        world_id: worldId,
+        save_slot: slot,
         checkpoint_id: checkpointId,
         position: { x: position[0], y: position[1], z: position[2] }
       });
+      this.notifySaveStatus('saved', { cloud: true });
     } catch (err) {
-      // Local fallback
+      this.notifySaveStatus('offline_delayed', { cloud: false });
     }
   }
 
-  // Complete World 1 & trigger backend rewards
+  // Complete World & trigger backend rewards
   async completeWorld() {
+    const slot = this.activeSlot;
+    const worldId = GameState.getState().worldId || 'world_1';
+
     try {
       const res = await api.post('/game/complete-world', {
-        world_id: 'world_1'
+        world_id: worldId,
+        save_slot: slot
       });
+      this.notifySaveStatus('saved', { cloud: true });
       return res.data;
     } catch (err) {
       console.warn('Complete world offline fallback:', err.message);
       return {
         status: 'success',
         xp_awarded: 500,
-        message: 'World 1 Restored!'
+        message: 'World Restored (Local Cache)!'
       };
     }
   }
 
-  // Start periodic auto-save
-  startAutoSave(intervalMs = 30000) {
+  // Send periodic session telemetry / heartbeat
+  async sendHeartbeat() {
+    const state = GameState.getState();
+    if (state.currentScene !== 'playing') return;
+
+    try {
+      await api.post('/game/session/heartbeat', {
+        save_slot: this.activeSlot,
+        world_id: state.worldId,
+        checkpoint_id: state.checkpoint.id,
+        playtime_increment: 20
+      });
+    } catch {
+      // Non-blocking telemetry
+    }
+  }
+
+  // Queue save for offline auto-sync
+  enqueueOfflineSave(payload) {
+    try {
+      const rawQueue = localStorage.getItem('aervyn_offline_sync_queue');
+      const queue = rawQueue ? JSON.parse(rawQueue) : [];
+      queue.push({ payload, queuedAt: Date.now() });
+      localStorage.setItem('aervyn_offline_sync_queue', JSON.stringify(queue.slice(-10))); // keep max 10
+    } catch (e) {
+      console.warn('Failed to enqueue offline save:', e);
+    }
+  }
+
+  // Auto-flush queued offline saves once connection is restored
+  async flushOfflineQueue() {
+    try {
+      const rawQueue = localStorage.getItem('aervyn_offline_sync_queue');
+      if (!rawQueue) return;
+      const queue = JSON.parse(rawQueue);
+      if (!Array.isArray(queue) || queue.length === 0) return;
+
+      console.info(`[SaveSystem] Flushing ${queue.length} offline saves to cloud...`);
+      for (const item of queue) {
+        if (item?.payload) {
+          await api.post('/game/save', item.payload);
+        }
+      }
+
+      localStorage.removeItem('aervyn_offline_sync_queue');
+      this.notifySaveStatus('saved', { cloud: true, message: 'All offline saves synchronized!' });
+    } catch (e) {
+      console.warn('Could not flush offline queue yet:', e.message);
+    }
+  }
+
+  // Check if player has an interrupted session to recover
+  async checkRecoverableSession() {
+    try {
+      const res = await api.get('/game/session/recover');
+      return res.data;
+    } catch (e) {
+      return { status: 'error', has_recoverable_session: false };
+    }
+  }
+
+  // Fetch all 3 save slots overview
+  async fetchSaveSlots() {
+    try {
+      const res = await api.get('/game/slots');
+      return res.data;
+    } catch (e) {
+      console.warn('Failed to fetch save slots from backend; building local summary:', e.message);
+      return {
+        status: 'offline',
+        slots: [1, 2, 3].map((slotNum) => ({
+          slot_number: slotNum,
+          has_save: !!localStorage.getItem(`aervyn_game_save_slot_${slotNum}_world_1`),
+          active_world: 'world_1',
+          active_world_title: 'World 1: The Lost Kingdom',
+          current_mission: 'Awakening the Keystone',
+          current_checkpoint: 'courtyard_start',
+          total_playtime_seconds: 0,
+          total_playtime_formatted: '0h 00m',
+          completion_percentage: 0,
+          campaign_completed: false
+        })),
+        active_slot: this.activeSlot
+      };
+    }
+  }
+
+  // Copy save slot
+  async copySaveSlot(sourceSlot, targetSlot) {
+    const res = await api.post(`/game/slots/${sourceSlot}/copy`, {
+      target_slot: targetSlot
+    });
+    return res.data;
+  }
+
+  // Delete / Reset save slot
+  async deleteSaveSlot(slot) {
+    try {
+      localStorage.removeItem(`aervyn_game_save_slot_${slot}_world_1`);
+      localStorage.removeItem(`aervyn_game_save_slot_${slot}_world_2`);
+      localStorage.removeItem(`aervyn_game_save_slot_${slot}_world_3`);
+      localStorage.removeItem(`aervyn_game_save_slot_${slot}_world_final`);
+    } catch {}
+
+    const res = await api.delete(`/game/slots/${slot}`);
+    return res.data;
+  }
+
+  // Start periodic auto-save and heartbeat telemetry
+  startAutoSave(intervalMs = 25000) {
     this.stopAutoSave();
     this.autoSaveInterval = setInterval(() => {
       if (GameState.getState().currentScene === 'playing') {
         this.saveProgress();
       }
     }, intervalMs);
+
+    this.heartbeatInterval = setInterval(() => {
+      this.sendHeartbeat();
+    }, 20000);
   }
 
   stopAutoSave() {
     if (this.autoSaveInterval) {
       clearInterval(this.autoSaveInterval);
       this.autoSaveInterval = null;
+    }
+    if (this.heartbeatInterval) {
+      clearInterval(this.heartbeatInterval);
+      this.heartbeatInterval = null;
     }
   }
 }
