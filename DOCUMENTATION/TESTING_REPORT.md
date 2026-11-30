@@ -1,12 +1,12 @@
 # AERVYN: ECHOES OF TIME — Quality Assurance & Testing Report
-**Document Version:** 1.4.0 (Audio & UX Experience Release)  
+**Document Version:** 1.5.0 (Replayability, Side Missions, Collectibles, Secrets & New Game+ Release)  
 **Execution Date:** November 30, 2026  
 **Environment:** Windows 11 / PHP 8.2 / MySQL 8.0 / Node.js 20 / Vite 8 / Chromium & Firefox Engines
 
 ---
 
 ## 1. Automated Backend Test Suite Execution (PHPUnit 11)
-The complete backend automated test suite was executed against the local database:
+The complete backend automated test suite was executed against the database:
 
 ```text
    PASS  Tests\Unit\ExampleTest (1 test)
@@ -19,12 +19,13 @@ The complete backend automated test suite was executed against the local databas
    PASS  Tests\Feature\GameApiTest (9 tests)
    PASS  Tests\Feature\MultiSlotCloudSaveTest (9 tests)
    PASS  Tests\Feature\PlayerPortalApiTest (9 tests)
+   PASS  Tests\Feature\SideContentAndReplayabilityTest (9 tests)
    PASS  Tests\Feature\SocialApiTest (15 tests)
    PASS  Tests\Feature\StoryAndDialogueTest (9 tests)
    PASS  Tests\Feature\UserJourneyE2ETest (4 tests)
 
-Tests:    91 passed (1343 assertions)
-Duration: 38.60s
+Tests:    100 passed (1487 assertions)
+Duration: 40.79s
 Status:   100% PASS RATE — ZERO FAILURES, ZERO REGRESSIONS
 ```
 
@@ -38,14 +39,14 @@ Status:   100% PASS RATE — ZERO FAILURES, ZERO REGRESSIONS
 
 vite v8.3.8 building client environment for production...
 transforming...
-✓ 2944 modules transformed.
+✓ 2953 modules transformed.
 rendering chunks...
 computing gzip size...
 dist/index.html                     2.17 kB │ gzip:   0.84 kB
 dist/assets/index-B1Z66WYI.css      4.80 kB │ gzip:   1.64 kB
-dist/assets/index-DWplguVj.js   2,364.70 kB │ gzip: 569.69 kB
+dist/assets/index-L4Hm2vXO.js   2,442.68 kB │ gzip: 583.08 kB
 
-✓ built in 1.71s
+✓ built in 2.05s
 Status: ZERO ERRORS, 100% CLEAN PRODUCTION BUNDLE
 ```
    ✓ player can fetch statistics

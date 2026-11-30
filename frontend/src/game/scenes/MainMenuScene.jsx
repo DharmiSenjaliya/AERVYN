@@ -13,7 +13,9 @@ import {
   VolumeX,
   Sparkles,
   BookOpen,
-  HelpCircle
+  HelpCircle,
+  Flame,
+  Compass
 } from 'lucide-react';
 import Logo from '../../components/common/Logo';
 import Button from '../../components/common/Button';
@@ -216,6 +218,62 @@ export default function MainMenuScene({ onStartGame = () => {}, onContinueGame =
             onClick={() => { AudioSystem.playInteract(); setShowJournal(true); }}
           >
             Story Journal
+          </Button>
+
+          <Button
+            variant="secondary"
+            fullWidth
+            size="sm"
+            icon={Compass}
+            onClick={() => {
+              AudioSystem.playInteract();
+              window.dispatchEvent(new CustomEvent('aervyn:open-collectibles'));
+            }}
+          >
+            Collectibles & Secrets
+          </Button>
+
+          <Button
+            variant="secondary"
+            fullWidth
+            size="sm"
+            icon={Sparkles}
+            onClick={() => {
+              AudioSystem.playInteract();
+              window.dispatchEvent(new CustomEvent('aervyn:open-world-completion'));
+            }}
+          >
+            World Mastery & Completion
+          </Button>
+
+          <Button
+            variant="secondary"
+            fullWidth
+            size="sm"
+            icon={RotateCcw}
+            onClick={() => {
+              AudioSystem.playInteract();
+              window.dispatchEvent(new CustomEvent('aervyn:open-replay'));
+            }}
+          >
+            Replay Protocols & Trials
+          </Button>
+
+          <Button
+            variant="secondary"
+            fullWidth
+            size="sm"
+            icon={Flame}
+            onClick={() => {
+              AudioSystem.playInteract();
+              window.dispatchEvent(new CustomEvent('aervyn:open-ng-plus'));
+            }}
+            style={{
+              borderColor: 'rgba(239, 68, 68, 0.4)',
+              color: '#F87171'
+            }}
+          >
+            New Game+ Protocol
           </Button>
 
           <Button

@@ -40,6 +40,11 @@ use App\Http\Controllers\BuyerDemoController;
 use App\Http\Controllers\Admin\AdminBuyerDemoController;
 use App\Http\Controllers\StoryController;
 use App\Http\Controllers\Admin\AdminStoryController;
+use App\Http\Controllers\SideContentController;
+use App\Http\Controllers\Admin\AdminSideMissionController;
+use App\Http\Controllers\Admin\AdminSecretController;
+use App\Http\Controllers\Admin\AdminChallengeController;
+use App\Http\Controllers\Admin\AdminNGPlusController;
 
 /*
 |--------------------------------------------------------------------------
@@ -100,6 +105,31 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/dialogue-choice', [StoryController::class, 'recordDialogueChoice']);
             Route::post('/lore-unlock', [StoryController::class, 'unlockLore']);
         });
+
+        // Side Missions, Collectibles, Secrets, World Completion, Replay & NG+
+        Route::get('/side-missions', [SideContentController::class, 'getSideMissions']);
+        Route::get('/side-missions/{id}', [SideContentController::class, 'getSideMissionDetails']);
+        Route::post('/side-missions/{id}/start', [SideContentController::class, 'startSideMission']);
+        Route::post('/side-missions/{id}/objective', [SideContentController::class, 'updateObjective']);
+        Route::post('/side-missions/{id}/complete', [SideContentController::class, 'completeSideMission']);
+
+        Route::get('/collectibles', [SideContentController::class, 'getCollectibles']);
+        Route::post('/collectibles/{id}/collect', [SideContentController::class, 'collectCollectible']);
+
+        Route::get('/secrets', [SideContentController::class, 'getSecrets']);
+        Route::post('/secrets/{id}/discover', [SideContentController::class, 'discoverSecret']);
+
+        Route::get('/world-completion', [SideContentController::class, 'getWorldCompletionSummary']);
+
+        Route::get('/replay/summary', [SideContentController::class, 'getReplaySummary']);
+        Route::post('/replay/mission', [SideContentController::class, 'startMissionReplay']);
+        Route::post('/replay/boss', [SideContentController::class, 'startBossReplay']);
+
+        Route::get('/challenges', [SideContentController::class, 'getChallenges']);
+        Route::post('/challenges/{id}/submit', [SideContentController::class, 'submitChallenge']);
+
+        Route::get('/ng-plus/status', [SideContentController::class, 'getNGPlusStatus']);
+        Route::post('/ng-plus/start', [SideContentController::class, 'startNGPlus']);
     });
 
     // Player Dashboard, Profile, Achievements & Leaderboard
@@ -252,5 +282,29 @@ Route::middleware('auth:sanctum')->group(function () {
         // 18. Story, Dialogue Trees & Cinematic Management
         Route::get('/story/overview', [AdminStoryController::class, 'overview']);
         Route::post('/story/validate-content', [AdminStoryController::class, 'validateContent']);
+
+        // 19. Side Missions Management
+        Route::get('/side-missions', [AdminSideMissionController::class, 'index']);
+        Route::get('/side-missions/{id}', [AdminSideMissionController::class, 'show']);
+        Route::post('/side-missions', [AdminSideMissionController::class, 'store']);
+        Route::put('/side-missions/{id}', [AdminSideMissionController::class, 'update']);
+        Route::delete('/side-missions/{id}', [AdminSideMissionController::class, 'destroy']);
+
+        // 20. Secrets Management
+        Route::get('/secrets', [AdminSecretController::class, 'index']);
+        Route::get('/secrets/{id}', [AdminSecretController::class, 'show']);
+        Route::post('/secrets', [AdminSecretController::class, 'store']);
+        Route::put('/secrets/{id}', [AdminSecretController::class, 'update']);
+        Route::delete('/secrets/{id}', [AdminSecretController::class, 'destroy']);
+
+        // 21. Challenges Management
+        Route::get('/challenges', [AdminChallengeController::class, 'index']);
+        Route::get('/challenges/{id}', [AdminChallengeController::class, 'show']);
+        Route::post('/challenges', [AdminChallengeController::class, 'store']);
+        Route::put('/challenges/{id}', [AdminChallengeController::class, 'update']);
+        Route::delete('/challenges/{id}', [AdminChallengeController::class, 'destroy']);
+
+        // 22. New Game+ Profiles
+        Route::get('/ng-plus', [AdminNGPlusController::class, 'index']);
     });
 });

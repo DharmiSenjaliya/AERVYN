@@ -17,10 +17,16 @@ import CutsceneOverlay from '../ui/CutsceneOverlay';
 import StoryJournalModal from '../ui/StoryJournalModal';
 import FinalDecisionModal from '../ui/FinalDecisionModal';
 import CampaignEndingScreen from '../ui/CampaignEndingScreen';
+import SideMissionTracker from '../ui/SideMissionTracker';
+import CollectibleTrackerModal from '../ui/CollectibleTrackerModal';
+import WorldCompletionModal from '../ui/WorldCompletionModal';
+import ReplayMenuModal from '../ui/ReplayMenuModal';
+import NewGamePlusModal from '../ui/NewGamePlusModal';
 import TemporalScreenEffects from '../vfx/TemporalScreenEffects';
 import NotificationSystem from '../ui/NotificationSystem';
 import SaveSystem from '../systems/SaveSystem';
 import StoryManager from '../story/StoryManager';
+import SideMissionManager from '../systems/SideMissionManager';
 
 /**
  * AERVYN 3D Game Engine - Multi-World Scene & State Orchestrator
@@ -36,11 +42,16 @@ export default function GameEngine() {
   const [showIntro, setShowIntro] = useState(false);
   const [showFinalDecision, setShowFinalDecision] = useState(false);
   const [showStoryJournal, setShowStoryJournal] = useState(false);
+  const [showCollectibleTracker, setShowCollectibleTracker] = useState(false);
+  const [showWorldCompletion, setShowWorldCompletion] = useState(false);
+  const [showReplayMenu, setShowReplayMenu] = useState(false);
+  const [showNGPlusModal, setShowNGPlusModal] = useState(false);
   const [campaignEndingActive, setCampaignEndingActive] = useState(false);
 
   useEffect(() => {
-    // 0. Initialize StoryManager
+    // 0. Initialize Managers
     StoryManager.init();
+    SideMissionManager.init();
 
     // 1. Detect touch device / viewport width
     const checkMobile = () => {
@@ -53,17 +64,40 @@ export default function GameEngine() {
     // 2. Initialize desktop keyboard/mouse listeners
     DesktopControls.init();
 
-    // 3. Campaign Events Listeners
+    // 3. Campaign & Replayability Events Listeners
     const handleOpenDecision = () => setShowFinalDecision(true);
     const handleToggleJournal = () => setShowStoryJournal((prev) => !prev);
+    const handleOpenCollectibles = () => setShowCollectibleTracker(true);
+    const handleOpenWorldCompletion = () => setShowWorldCompletion(true);
+    const handleOpenReplay = () => setShowReplayMenu(true);
+    const handleOpenNGPlus = () => setShowNGPlusModal(true);
+
     const handleKeyDown = (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+
       if ((e.key === 'j' || e.key === 'J') && !e.ctrlKey && !e.metaKey) {
         setShowStoryJournal((prev) => !prev);
+      }
+      if ((e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey) {
+        setShowCollectibleTracker((prev) => !prev);
+      }
+      if ((e.key === 'm' || e.key === 'M') && !e.ctrlKey && !e.metaKey) {
+        setShowWorldCompletion((prev) => !prev);
+      }
+      if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey) {
+        const scene = GameState.getState().currentScene;
+        if (scene === 'paused' || scene === 'menu') {
+          setShowReplayMenu((prev) => !prev);
+        }
       }
     };
 
     window.addEventListener('OPEN_FINAL_DECISION_MODAL', handleOpenDecision);
     window.addEventListener('aervyn:toggle-journal', handleToggleJournal);
+    window.addEventListener('aervyn:open-collectibles', handleOpenCollectibles);
+    window.addEventListener('aervyn:open-world-completion', handleOpenWorldCompletion);
+    window.addEventListener('aervyn:open-replay', handleOpenReplay);
+    window.addEventListener('aervyn:open-ng-plus', handleOpenNGPlus);
     window.addEventListener('keydown', handleKeyDown);
 
     // 4. Subscribe to GameState changes
@@ -83,6 +117,10 @@ export default function GameEngine() {
       window.removeEventListener('resize', checkMobile);
       window.removeEventListener('OPEN_FINAL_DECISION_MODAL', handleOpenDecision);
       window.removeEventListener('aervyn:toggle-journal', handleToggleJournal);
+      window.removeEventListener('aervyn:open-collectibles', handleOpenCollectibles);
+      window.removeEventListener('aervyn:open-world-completion', handleOpenWorldCompletion);
+      window.removeEventListener('aervyn:open-replay', handleOpenReplay);
+      window.removeEventListener('aervyn:open-ng-plus', handleOpenNGPlus);
       window.removeEventListener('keydown', handleKeyDown);
       DesktopControls.destroy();
       SaveSystem.stopAutoSave();
@@ -216,10 +254,13 @@ export default function GameEngine() {
 
           {/* Real-Time Gameplay HUD (hidden during intro) */}
           {!showIntro && (
-            <GameHUD
-              onPause={() => GameState.setScene('paused')}
-              isMobile={isMobile}
-            />
+            <>
+              <GameHUD
+                onPause={() => GameState.setScene('paused')}
+                isMobile={isMobile}
+              />
+              <SideMissionTracker isMobile={isMobile} />
+            </>
           )}
 
           {/* Mobile On-Screen Touch Controls (shown on touch/mobile displays) */}
@@ -274,6 +315,34 @@ export default function GameEngine() {
           )}
         </>
       )}
+
+      {/* Collectible & Codex Tracker Modal [C] */}
+      <CollectibleTrackerModal
+        isOpen={showCollectibleTracker}
+        onClose={() => setShowCollectibleTracker(false)}
+      />
+
+      {/* World Mastery & Completion Modal [M] */}
+      <WorldCompletionModal
+        isOpen={showWorldCompletion}
+        onClose={() => setShowWorldCompletion(false)}
+      />
+
+      {/* Replay Protocols & Boss Trials Modal [R] */}
+      <ReplayMenuModal
+        isOpen={showReplayMenu}
+        onClose={() => setShowReplayMenu(false)}
+      />
+
+      {/* New Game+ Initiation Modal */}
+      <NewGamePlusModal
+        isOpen={showNGPlusModal}
+        onClose={() => setShowNGPlusModal(false)}
+        onStarted={() => {
+          setShowNGPlusModal(false);
+          GameState.setScene('playing');
+        }}
+      />
 
       {/* Global In-Game HUD Notifications */}
       <NotificationSystem />

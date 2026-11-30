@@ -135,6 +135,50 @@ class AchievementService
             $eligible[] = 'new_timeline_created';
         }
 
+        // 7. Side Missions, Secrets, Collectibles & NG+
+        $sideMissionsCompleted = \App\Models\PlayerSideMission::where('user_id', $user->id)
+            ->where('status', 'completed')
+            ->pluck('side_mission_id')
+            ->toArray();
+
+        $w1SideTotal = count(array_filter($sideMissionsCompleted, fn($id) => str_starts_with($id, 'sm_w1_')));
+        if ($w1SideTotal >= 3) {
+            $eligible[] = 'complete_the_past';
+        }
+
+        $w2SideTotal = count(array_filter($sideMissionsCompleted, fn($id) => str_starts_with($id, 'sm_w2_')));
+        if ($w2SideTotal >= 3) {
+            $eligible[] = 'repair_the_present';
+        }
+
+        $w3SideTotal = count(array_filter($sideMissionsCompleted, fn($id) => str_starts_with($id, 'sm_w3_')));
+        if ($w3SideTotal >= 3) {
+            $eligible[] = 'witness_the_future';
+        }
+
+        $secretsCount = \App\Models\PlayerSecret::where('user_id', $user->id)->count();
+        if ($secretsCount >= 3) {
+            $eligible[] = 'secret_seeker';
+        }
+
+        $memoriesCount = \App\Models\PlayerCollectible::where('user_id', $user->id)
+            ->where('category', 'memory_fragment')
+            ->count();
+        if ($memoriesCount >= 3) {
+            $eligible[] = 'memory_keeper';
+        }
+
+        $relicsCount = \App\Models\PlayerCollectible::where('user_id', $user->id)
+            ->whereIn('category', ['ancient_relic', 'future_record', 'secret_artifact'])
+            ->count();
+        if ($relicsCount >= 2) {
+            $eligible[] = 'relic_hunter';
+        }
+
+        if (\App\Models\NewGamePlusProfile::where('user_id', $user->id)->exists()) {
+            $eligible[] = 'ng_plus_awakened';
+        }
+
         $newlyUnlocked = [];
         $toUnlock = array_diff(array_unique($eligible), $alreadyUnlocked);
 

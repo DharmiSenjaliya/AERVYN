@@ -18,6 +18,8 @@ import EncounterManager from '../../enemies/EncounterManager';
 import TemporalHazardField from '../../hazards/TemporalHazardField';
 import NPCEntity from '../../npcs/NPCEntity';
 import StoryTrigger from '../../story/StoryTrigger';
+import CollectiblePickup from '../../collectibles/CollectiblePickup';
+import SecretDiscoveryTrigger from '../../environment/SecretDiscoveryTrigger';
 
 /**
  * World 2: The Broken Present - Master 3D Environment Assembler
@@ -122,6 +124,57 @@ export default function BrokenPresent() {
 
       {/* Temporal Anomaly Electric Field */}
       <TemporalAnomalyField position={[-5, 0, -2]} radius={2.8} />
+
+      {/* 13. World 2 Collectibles */}
+      <CollectiblePickup
+        id="col_w2_shard_01"
+        category="chrono_shard"
+        name="Chrono Shard: Ruined Overpass"
+        position={[-8, 3.2, 2]}
+        xpReward={35}
+      />
+      <CollectiblePickup
+        id="col_w2_shard_02"
+        category="chrono_shard"
+        name="Chrono Shard: Sublevel Generator"
+        position={[11, 0.8, -12]}
+        xpReward={35}
+      />
+      <CollectiblePickup
+        id="col_w2_shard_03"
+        category="chrono_shard"
+        name="Chrono Shard: Collapsed Highway"
+        position={[-5, 1.2, -22]}
+        xpReward={35}
+      />
+      <CollectiblePickup
+        id="col_w2_mem_01"
+        category="memory_fragment"
+        name="Memory Fragment: The Evacuation Order"
+        position={[4, 1.0, 9]}
+        xpReward={55}
+      />
+      <CollectiblePickup
+        id="col_w2_relic_01"
+        category="ancient_relic"
+        name="Ancient Relic: Prototype Chrono-Core"
+        position={[-10, 1.2, -15]}
+        xpReward={80}
+      />
+
+      {/* 14. World 2 Environmental Secrets */}
+      <SecretDiscoveryTrigger
+        id="sec_w2_collapsed_bunker"
+        position={[14, 0.5, 3]}
+        radius={3.0}
+        title="Subway Station Alpha"
+      />
+      <SecretDiscoveryTrigger
+        id="sec_w2_vent_duct"
+        position={[-14, 1.0, -18]}
+        radius={3.0}
+        title="Secure Research Vault"
+      />
     </group>
   );
 }

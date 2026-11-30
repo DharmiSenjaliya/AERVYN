@@ -16,6 +16,7 @@ import {
   ChevronRight,
   ShieldAlert,
   Flame,
+  Compass,
   CheckCircle2
 } from 'lucide-react';
 import Card from '../../components/common/Card';
@@ -172,6 +173,38 @@ export default function StatisticsPage() {
           <div>
             <div style={{ fontSize: '0.72rem', color: 'var(--color-text-dim)', textTransform: 'uppercase' }}>Total XP Earned</div>
             <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#ffd700' }}>{stats.total_xp_earned} XP</div>
+          </div>
+        </Card>
+
+        <Card style={{ padding: '1rem', display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+          <div style={{ padding: '0.65rem', borderRadius: '8px', backgroundColor: 'rgba(0, 217, 255, 0.1)', color: '#00D9FF' }}>
+            <Compass size={24} />
+          </div>
+          <div>
+            <div style={{ fontSize: '0.72rem', color: 'var(--color-text-dim)', textTransform: 'uppercase' }}>Side Quests</div>
+            <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'white' }}>{stats.side_missions_completed || 0} / 14</div>
+          </div>
+        </Card>
+
+        <Card style={{ padding: '1rem', display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+          <div style={{ padding: '0.65rem', borderRadius: '8px', backgroundColor: 'rgba(245, 185, 66, 0.1)', color: '#F5B942' }}>
+            <Key size={24} />
+          </div>
+          <div>
+            <div style={{ fontSize: '0.72rem', color: 'var(--color-text-dim)', textTransform: 'uppercase' }}>Secrets Found</div>
+            <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#F5B942' }}>{stats.secrets_discovered || 0} / 8</div>
+          </div>
+        </Card>
+
+        <Card style={{ padding: '1rem', display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+          <div style={{ padding: '0.65rem', borderRadius: '8px', backgroundColor: 'rgba(239, 68, 68, 0.1)', color: '#EF4444' }}>
+            <Flame size={24} />
+          </div>
+          <div>
+            <div style={{ fontSize: '0.72rem', color: 'var(--color-text-dim)', textTransform: 'uppercase' }}>Continuum Mode</div>
+            <div style={{ fontSize: '1.15rem', fontWeight: 800, color: stats.is_ng_plus ? '#EF4444' : '#10B981' }}>
+              {stats.is_ng_plus ? `NG+ Cycle ${stats.ng_plus_cycle}` : 'Standard'}
+            </div>
           </div>
         </Card>
       </div>

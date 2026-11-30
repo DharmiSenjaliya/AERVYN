@@ -80,6 +80,15 @@ class PlayerStatisticsController extends Controller
             }
         }
 
+        $sideMissionsCompleted = \App\Models\PlayerSideMission::where('user_id', $user->id)
+            ->where('status', 'completed')
+            ->count();
+
+        $collectiblesFound = \App\Models\PlayerCollectible::where('user_id', $user->id)->count();
+        $secretsDiscovered = \App\Models\PlayerSecret::where('user_id', $user->id)->count();
+        $challengesCompleted = \App\Models\PlayerChallenge::where('user_id', $user->id)->where('completed', true)->count();
+        $ngPlusProfile = \App\Models\NewGamePlusProfile::where('user_id', $user->id)->first();
+
         // Completion percentage
         $campaignPercent = min(100, $completedWorlds * 25);
         if ($campaignCompleted) {
@@ -116,7 +125,12 @@ class PlayerStatisticsController extends Controller
                 'sessions_count' => $totalSessions,
                 'worlds_completed' => $completedWorlds,
                 'missions_completed' => $completedMissions,
-                'collectibles_discovered' => $totalCollectibles,
+                'side_missions_completed' => $sideMissionsCompleted,
+                'collectibles_discovered' => $collectiblesFound > 0 ? $collectiblesFound : $totalCollectibles,
+                'secrets_discovered' => $secretsDiscovered,
+                'challenges_completed' => $challengesCompleted,
+                'is_ng_plus' => $ngPlusProfile !== null,
+                'ng_plus_cycle' => $ngPlusProfile?->cycle ?? 0,
                 'puzzles_completed' => $puzzlesCompleted,
                 'boss_victories' => $bossVictories,
                 'total_xp_earned' => $user->xp,

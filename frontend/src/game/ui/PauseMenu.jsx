@@ -10,7 +10,10 @@ import {
   Home,
   AlertTriangle,
   CheckCircle2,
-  Loader2
+  Loader2,
+  Sparkles,
+  Globe,
+  Compass
 } from 'lucide-react';
 import Logo from '../../components/common/Logo';
 import Button from '../../components/common/Button';
@@ -155,6 +158,48 @@ export default function PauseMenu({ onResume = () => {}, onExitToMenu = () => {}
             onClick={handleRestartCheckpoint}
           >
             Restart from Checkpoint
+          </Button>
+
+          {/* Collectibles & Secrets Tracker */}
+          <Button
+            variant="secondary"
+            fullWidth
+            size="md"
+            icon={Sparkles}
+            onClick={() => {
+              AudioSystem.playInteract();
+              window.dispatchEvent(new CustomEvent('aervyn:open-collectibles'));
+            }}
+          >
+            Collectibles & Secrets [C]
+          </Button>
+
+          {/* World Mastery & Completion */}
+          <Button
+            variant="secondary"
+            fullWidth
+            size="md"
+            icon={Globe}
+            onClick={() => {
+              AudioSystem.playInteract();
+              window.dispatchEvent(new CustomEvent('aervyn:open-world-completion'));
+            }}
+          >
+            World Mastery & Completion [M]
+          </Button>
+
+          {/* Replay Protocols & Trials */}
+          <Button
+            variant="secondary"
+            fullWidth
+            size="md"
+            icon={RotateCcw}
+            onClick={() => {
+              AudioSystem.playInteract();
+              window.dispatchEvent(new CustomEvent('aervyn:open-replay'));
+            }}
+          >
+            Replay Protocols & Trials [R]
           </Button>
 
           {/* Controls Modal Trigger */}

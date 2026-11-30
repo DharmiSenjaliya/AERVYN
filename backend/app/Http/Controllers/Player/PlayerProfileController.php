@@ -26,6 +26,18 @@ class PlayerProfileController extends Controller
             return is_array($p->completed_objectives) ? count($p->completed_objectives) : 0;
         });
 
+        $sideMissionsCompleted = \App\Models\PlayerSideMission::where('user_id', $user->id)
+            ->where('status', 'completed')
+            ->count();
+
+        $collectiblesFound = \App\Models\PlayerCollectible::where('user_id', $user->id)->count();
+        $secretsDiscovered = \App\Models\PlayerSecret::where('user_id', $user->id)->count();
+        $challengesCompleted = \App\Models\PlayerChallenge::where('user_id', $user->id)->where('completed', true)->count();
+        $ngPlusProfile = \App\Models\NewGamePlusProfile::where('user_id', $user->id)->first();
+        $bossesDefeated = $allProgress->sum(function ($p) {
+            return ($p->defeated_encounters && in_array('boss_chronarch', $p->defeated_encounters)) ? 1 : 0;
+        });
+
         $hours = floor($totalPlaytimeSeconds / 3600);
         $mins = floor(($totalPlaytimeSeconds % 3600) / 60);
 
@@ -47,6 +59,13 @@ class PlayerProfileController extends Controller
                 'total_playtime' => $hours > 0 ? "{$hours}h {$mins}m" : "{$mins}m",
                 'completed_worlds' => $completedWorlds,
                 'completed_missions' => $completedMissions,
+                'side_missions_completed' => $sideMissionsCompleted,
+                'collectibles_found' => $collectiblesFound,
+                'secrets_discovered' => $secretsDiscovered,
+                'challenges_completed' => $challengesCompleted,
+                'bosses_defeated' => $bossesDefeated,
+                'is_ng_plus' => $ngPlusProfile !== null,
+                'ng_plus_cycle' => $ngPlusProfile?->cycle ?? 0,
                 'achievements_count' => $user->achievements()->count(),
                 'avatar_presets' => [
                     ['id' => 'avatar_default', 'name' => 'Aervyn Initiate', 'color' => '#00f0ff'],

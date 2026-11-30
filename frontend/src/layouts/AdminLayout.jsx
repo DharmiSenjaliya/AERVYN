@@ -33,7 +33,8 @@ import {
   ShieldAlert,
   Mail,
   Palette,
-  FileText
+  FileText,
+  Compass
 } from 'lucide-react';
 import Logo from '../components/common/Logo';
 import Badge from '../components/common/Badge';
@@ -61,6 +62,7 @@ export default function AdminLayout() {
     { label: 'Game Worlds', path: '/admin/worlds', icon: Globe },
     { label: 'Levels', path: '/admin/levels', icon: Layers },
     { label: 'Missions', path: '/admin/missions', icon: Scroll },
+    { label: 'Side Quests & Replay', path: '/admin/replayability', icon: Compass },
     { label: 'Characters', path: '/admin/characters', icon: UserCheck },
     { label: 'Enemies', path: '/admin/enemies', icon: Skull },
     { label: 'Items & Catalog', path: '/admin/items', icon: Package },

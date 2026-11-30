@@ -237,6 +237,30 @@ export default function GameHUD({ onPause = () => {}, isMobile = false }) {
 
           {/* Top Right Controls: Inventory, Journal, Audio & Pause */}
           <div style={{ display: 'flex', gap: '0.5rem' }}>
+            {/* Collectibles Button [C] */}
+            <button
+              onClick={() => {
+                AudioSystem.playInteract();
+                window.dispatchEvent(new CustomEvent('aervyn:open-collectibles'));
+              }}
+              style={{
+                width: '36px',
+                height: '36px',
+                borderRadius: '50%',
+                background: 'rgba(22, 30, 53, 0.85)',
+                border: '1px solid rgba(0, 217, 255, 0.4)',
+                color: '#00D9FF',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer'
+              }}
+              aria-label="Collectibles [C]"
+              title="Collectibles [C]"
+            >
+              <Sparkles size={16} />
+            </button>
+
             {/* Story Journal Button */}
             <button
               onClick={() => {

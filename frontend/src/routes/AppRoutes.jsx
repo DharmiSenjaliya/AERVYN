@@ -57,6 +57,7 @@ import AdminInquiriesPage from '../pages/admin/AdminInquiriesPage';
 import AdminBuyerDemoPage from '../pages/admin/AdminBuyerDemoPage';
 import AdminBrandingPage from '../pages/admin/AdminBrandingPage';
 import AdminProductContentPage from '../pages/admin/AdminProductContentPage';
+import AdminSideContentPage from '../pages/admin/AdminSideContentPage';
 
 // 3D Game Engine View
 import GameView from '../pages/game/GameView';
@@ -162,6 +163,12 @@ export default function AppRoutes() {
         <Route path="worlds" element={<WorldManagementPage />} />
         <Route path="levels" element={<WorldManagementPage />} />
         <Route path="missions" element={<MissionManagementPage />} />
+        <Route path="side-missions" element={<AdminSideContentPage />} />
+        <Route path="side-content" element={<AdminSideContentPage />} />
+        <Route path="secrets" element={<AdminSideContentPage />} />
+        <Route path="challenges" element={<AdminSideContentPage />} />
+        <Route path="replayability" element={<AdminSideContentPage />} />
+        <Route path="ng-plus" element={<AdminSideContentPage />} />
         <Route path="characters" element={<CollectibleManagementPage />} />
         <Route path="enemies" element={<WorldManagementPage />} />
         <Route path="items" element={<CollectibleManagementPage />} />

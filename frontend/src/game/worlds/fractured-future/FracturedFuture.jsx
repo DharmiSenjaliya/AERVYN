@@ -16,6 +16,8 @@ import ChronarchBoss from './boss/ChronarchBoss';
 import EncounterManager from '../../enemies/EncounterManager';
 import NPCEntity from '../../npcs/NPCEntity';
 import StoryTrigger from '../../story/StoryTrigger';
+import CollectiblePickup from '../../collectibles/CollectiblePickup';
+import SecretDiscoveryTrigger from '../../environment/SecretDiscoveryTrigger';
 
 /**
  * World 3: The Fractured Future — Master 3D Assembler
@@ -128,6 +130,57 @@ export default function FracturedFuture({ playerRef }) {
 
       {/* 10. Mission 7: The Fractured Future — Master Timeline Engine Dais */}
       <TimelineEngine />
+
+      {/* 11. World 3 Collectibles */}
+      <CollectiblePickup
+        id="col_w3_shard_01"
+        category="chrono_shard"
+        name="Chrono Shard: Spire Pinnacle"
+        position={[0, 16.5, -30]}
+        xpReward={40}
+      />
+      <CollectiblePickup
+        id="col_w3_shard_02"
+        category="chrono_shard"
+        name="Chrono Shard: Labyrinth Core"
+        position={[-12, 5.2, -6]}
+        xpReward={40}
+      />
+      <CollectiblePickup
+        id="col_w3_shard_03"
+        category="chrono_shard"
+        name="Chrono Shard: Nebula Verge"
+        position={[18, 5.2, 5]}
+        xpReward={40}
+      />
+      <CollectiblePickup
+        id="col_w3_mem_01"
+        category="memory_fragment"
+        name="Memory Fragment: The Final Warning"
+        position={[2, 5.2, 14]}
+        xpReward={60}
+      />
+      <CollectiblePickup
+        id="col_w3_rec_01"
+        category="future_record"
+        name="Future Record: The Chronarch Genesis"
+        position={[-6, 12.5, -28]}
+        xpReward={90}
+      />
+
+      {/* 12. World 3 Environmental Secrets */}
+      <SecretDiscoveryTrigger
+        id="sec_w3_floating_shrine"
+        position={[22, 6.0, -18]}
+        radius={3.2}
+        title="Floating Celestial Shrine"
+      />
+      <SecretDiscoveryTrigger
+        id="sec_w3_spire_apex"
+        position={[0, 18.0, -32]}
+        radius={3.5}
+        title="Spire Upper Perch"
+      />
     </group>
   );
 }

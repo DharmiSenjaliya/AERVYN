@@ -5,6 +5,65 @@ All notable changes to the *AERVYN: ECHOES OF TIME* codebase are documented here
 
 ---
 
+## [Version 1.5.0] — 2026-11-30 (Side Missions, Collectibles, Environmental Secrets, Replayability Suite & New Game+ — Prompt 20)
+
+### Side Missions Architecture
+- **14 Non-Linear Story Side Quests:**
+  - Implemented 14 distinct narrative quests with unique objectives, investigation steps, combat hunts, and lore rewards:
+    - **World 1 (4 Quests):** *Echoes in the Stone*, *The Forgotten Foundry*, *Restless Guardians*, *Archivist's Legacy*.
+    - **World 2 (4 Quests):** *Ghost Signals*, *Power Grid Restoration*, *Drone Hunt Protocol*, *Survivor's Journal*.
+    - **World 3 (4 Quests):** *Resonance Calibration*, *Labyrinth Scavenger*, *Void Hunter Trials*, *The Witness's Archive*.
+    - **World Final (2 Quests):** *Echoes of Creation*, *The Final Paradox*.
+- **Client & HUD Side Quest Tracker:**
+  - Created `SideMissionManager.js` as the reactive client state hub for side quests, collectibles, secrets, and replays.
+  - Built `SideMissionTracker.jsx` featuring a docked floating HUD objective card, active step checklist, and a full quest log modal toggled with `[O]`.
+
+### Collectibles & Environmental Secrets System
+- **22 Procedural 3D Pickups (`CollectiblePickup.jsx`):**
+  - Features procedural floating bob, axial rotation, category-specific geometries (Chrono Shards, Memory Fragments, Ancient Relics, Future Records, Timeline Echoes, Secret Artifacts), proximity detection, and `[E]` key interaction cues.
+  - Placed accurately across all 4 3D worlds (`LostKingdom.jsx`, `BrokenPresent.jsx`, `FracturedFuture.jsx`, `LastTimeline.jsx`).
+  - Strict anti-duplication validation on both client and database levels.
+- **8 Environmental Secrets (`SecretDiscoveryTrigger.jsx`):**
+  - Concealed discovery triggers for waterfall alcoves, sunken crypts, subway bunkers, research vaults, floating shrines, spire apexes, and zero-point sanctuaries.
+  - Subtle glowing runic floor decals activate upon discovery and award exploration XP.
+- **Dedicated Collectibles & Codex Modal (`CollectibleTrackerModal.jsx`):**
+  - Per-world and category tabs, progress bars, discovery clues, rarity badges, and codex lore inspection toggled with `[C]`.
+
+### World Completion & Mastery
+- **Server-Side Mathematical Completion Engine (`SideContentController.php`):**
+  - Weighted algorithm computing true completion across Main Missions (40%), Side Missions (25%), Collectibles (15%), Secrets (10%), and Lore (10%).
+  - Built `WorldCompletionModal.jsx` displaying individual world scorecards, checklist counts, and overall continuum mastery percentage toggled with `[M]`.
+
+### Comprehensive Replayability Suite
+- **Story Mission Replay:**
+  - Non-destructive execution isolating main campaign checkpoint while allowing replay of any of the 28 campaign missions.
+- **The Chronarch Boss Trials:**
+  - Direct boss access with Standard and Hardcore (+35% speed, +50% DMG, instant phase shifts) modes.
+- **Cinematic Vault:**
+  - Complete archive of world cutscenes and dual endings (Ending A: Timeline Restored / Ending B: Timeline Fractured).
+- **Speedrun & Combat Challenges:**
+  - 6 dedicated challenges (Lost Kingdom Sprint, Flawless Courtyard, Broken Highway Blitz, Labyrinth Blitz, Chronarch Trial, Zero Mastery) with millisecond timing and personal best tracking.
+- **Replay Protocols Modal (`ReplayMenuModal.jsx`):**
+  - Integrated into HUD, Pause Menu `[R]`, and Main Menu.
+
+### New Game+ (NG+) Architecture
+- **Slot 4 Isolation Container:**
+  - Clones player state into Slot 4 while preserving original campaign in Slot 1.
+  - Carries over all 9 chrono abilities, XP, level, achievements, titles, cosmetics, and codex lore.
+  - Resets world progression, missions, puzzles, and checkpoints.
+  - Applies a +35% enemy health and damage scaling modifier.
+  - Dedicated New Game+ Initiation Modal (`NewGamePlusModal.jsx`).
+
+### Admin Panel & Player Profile Integration
+- **Admin Replayability Matrix (`AdminSideContentPage.jsx`):**
+  - Tabbed administration for Side Missions (14), Environmental Secrets (8), Challenges (6), and NG+ Profiles.
+  - Inline editing of titles, XP rewards, discovery radii, time limits, and active states.
+  - Added to admin sidebar navigation (`AdminLayout.jsx`) and route guards (`AppRoutes.jsx`).
+- **Player Profile & Statistics:**
+  - Expanded `StatisticsPage.jsx` to display Side Quests cleared, Secrets discovered, Replay Challenges, and NG+ Continuum status.
+
+---
+
 ## [Version 1.4.0] — 2026-11-30 (Audio Architecture, Procedural Music, Sound FX, Spatial Audio & UX Experience Upgrade — Prompt 19)
 
 ### Audio Engine & Mixing Pipeline

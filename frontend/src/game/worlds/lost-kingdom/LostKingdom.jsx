@@ -14,6 +14,8 @@ import EncounterManager from '../../enemies/EncounterManager';
 import TemporalObject from '../../puzzles/TemporalObject';
 import NPCEntity from '../../npcs/NPCEntity';
 import StoryTrigger from '../../story/StoryTrigger';
+import CollectiblePickup from '../../collectibles/CollectiblePickup';
+import SecretDiscoveryTrigger from '../../environment/SecretDiscoveryTrigger';
 
 /**
  * World 1: The Lost Kingdom - Full 3D Environment Assembler
@@ -109,6 +111,64 @@ export default function LostKingdom() {
 
       {/* 9. Steps 9 & 10: Central Time Portal */}
       <TimePortal position={[0, 5, -31]} />
+
+      {/* 10. World 1 Collectibles (Shards, Memories, Relics) */}
+      <CollectiblePickup
+        id="col_w1_shard_01"
+        category="chrono_shard"
+        name="Chrono Shard: Sunken Fountain"
+        position={[7, 1.0, 5]}
+        xpReward={30}
+      />
+      <CollectiblePickup
+        id="col_w1_shard_02"
+        category="chrono_shard"
+        name="Chrono Shard: Old Watchtower"
+        position={[-9, 2.5, -4]}
+        xpReward={30}
+      />
+      <CollectiblePickup
+        id="col_w1_shard_03"
+        category="chrono_shard"
+        name="Chrono Shard: Royal Garden"
+        position={[5, 1.0, -10]}
+        xpReward={30}
+      />
+      <CollectiblePickup
+        id="col_w1_shard_04"
+        category="chrono_shard"
+        name="Chrono Shard: Cloister Arch"
+        position={[-6, 1.2, -15]}
+        xpReward={30}
+      />
+      <CollectiblePickup
+        id="col_w1_mem_01"
+        category="memory_fragment"
+        name="Memory Fragment: Coronation Echo"
+        position={[0, 1.0, 8]}
+        xpReward={50}
+      />
+      <CollectiblePickup
+        id="col_w1_relic_01"
+        category="ancient_relic"
+        name="Ancient Relic: Aethelgard Sigil"
+        position={[8, 1.5, -14]}
+        xpReward={75}
+      />
+
+      {/* 11. World 1 Environmental Secrets */}
+      <SecretDiscoveryTrigger
+        id="sec_w1_hidden_alcove"
+        position={[15, 0.8, -5]}
+        radius={2.8}
+        title="Hidden Waterfall Alcove"
+      />
+      <SecretDiscoveryTrigger
+        id="sec_w1_vault_chamber"
+        position={[-12, 0.5, 6]}
+        radius={3.0}
+        title="Sunken Crypt Entrance"
+      />
     </group>
   );
 }
