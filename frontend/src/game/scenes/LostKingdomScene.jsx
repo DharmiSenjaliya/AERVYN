@@ -6,10 +6,13 @@ import PlayerCharacter from '../characters/PlayerCharacter';
 import ThirdPersonCamera from '../camera/ThirdPersonCamera';
 import LoadingScreen from '../../components/common/LoadingScreen';
 import useGraphicsSettings from '../engine/useGraphicsSettings';
+import LightShaft from '../environment/LightShaft';
+import WeatherSystem from '../environment/WeatherSystem';
 
 /**
  * World 1: The Lost Kingdom 3D Canvas Scene
- * Manages lighting, shadows, camera tracking, and world geometry rendering.
+ * Enhanced with layered warm daylight, cool shadow fills,
+ * volumetric sunlight shafts, atmospheric mist, and graphics preset scaling.
  */
 export default function LostKingdomScene({ mobileInput = null }) {
   const playerRef = useRef();
@@ -35,26 +38,41 @@ export default function LostKingdomScene({ mobileInput = null }) {
           {/* Celestial Cosmic Sky */}
           <Stars radius={90} depth={50} count={graphics.starCount} factor={4} saturation={0.6} fade speed={1.2} />
 
-          {/* Primary Ambient Light */}
-          <ambientLight intensity={0.45} />
+          {/* 1. Primary Ambient Light (Soft Daylight Fill) */}
+          <ambientLight intensity={0.42} color="#94A3B8" />
 
-          {/* Moonlight / Temporal Blue Key Directional Light */}
+          {/* 2. Warm Key Sunlight Directional Light */}
           <directionalLight
-            position={[20, 30, 15]}
-            intensity={1.3}
-            color="#C8E0FF"
+            position={[22, 34, 16]}
+            intensity={1.35}
+            color="#FFF7ED"
             castShadow={graphics.shadows}
             shadow-mapSize-width={graphics.shadowMapSize}
             shadow-mapSize-height={graphics.shadowMapSize}
             shadow-camera-near={0.5}
-            shadow-camera-far={80}
-            shadow-camera-left={-30}
-            shadow-camera-right={30}
-            shadow-camera-top={30}
-            shadow-camera-bottom={-30}
+            shadow-camera-far={85}
+            shadow-camera-left={-32}
+            shadow-camera-right={32}
+            shadow-camera-top={32}
+            shadow-camera-bottom={-32}
+            shadow-bias={graphics.shadowBias}
           />
 
-          {/* Ancient Castle & Courtyard World Geometry */}
+          {/* 3. Subtle Cool Fill Directional Light (Blue Shadows) */}
+          <directionalLight
+            position={[-18, 20, -12]}
+            intensity={0.4}
+            color="#38BDF8"
+          />
+
+          {/* 4. Sunlight Shafts / God-Rays through Castle Arches */}
+          <LightShaft position={[-8, 9, 3]} rotation={[0.42, 0.15, -0.25]} intensity={0.22} />
+          <LightShaft position={[9, 9, -4]} rotation={[0.42, -0.22, 0.25]} intensity={0.22} />
+
+          {/* 5. Atmospheric Forest Mist Weather */}
+          <WeatherSystem type="mist" intensity={0.8} areaSize={65} height={18} />
+
+          {/* Ancient Castle, Waterfall, River & Courtyard World Geometry */}
           <LostKingdom />
 
           {/* Playable Protagonist Character */}

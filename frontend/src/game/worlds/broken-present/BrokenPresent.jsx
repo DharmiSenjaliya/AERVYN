@@ -2,6 +2,8 @@ import React from 'react';
 import DestroyedCity from './environment/DestroyedCity';
 import UndergroundLab from './environment/UndergroundLab';
 import TimeAnomalyZone from './environment/TimeAnomalyZone';
+import CityEnvironmentDetails from '../../environment/CityEnvironmentDetails';
+import ElectricalArc from '../../vfx/ElectricalArc';
 import CityTerminal from './objects/CityTerminal';
 import CommRelay from './objects/CommRelay';
 import QuantumEnergyCore from './objects/QuantumEnergyCore';
@@ -27,8 +29,13 @@ export default function BrokenPresent() {
     <group>
       {/* 1. Environment & Architecture */}
       <DestroyedCity />
+      <CityEnvironmentDetails />
       <UndergroundLab position={[0, 0, -28]} />
       <TimeAnomalyZone position={[0, 0, -10]} />
+
+      {/* Damaged Electrical Conduits & Sparks */}
+      <ElectricalArc start={[-4.5, 1.8, 6]} end={[-3.5, 0.4, 6]} sparkColor="#00D9FF" frequency={2.8} />
+      <ElectricalArc start={[4.2, 1.6, -8]} end={[3.6, 0.3, -8]} sparkColor="#38BDF8" frequency={3.2} />
 
       {/* World 2 Opening Story Trigger */}
       <StoryTrigger

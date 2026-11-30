@@ -6,6 +6,7 @@ import AudioSystem from '../../../systems/AudioSystem';
 import CombatManager from '../../../combat/CombatManager';
 import CutsceneManager from '../../../story/CutsceneManager';
 import StoryState from '../../../story/StoryState';
+import TemporalVFXManager from '../../../vfx/TemporalVFXManager';
 
 /**
  * World 3 Final Boss: THE CHRONARCH
@@ -63,6 +64,7 @@ export default function ChronarchBoss({ playerRef }) {
           damageAmount,
           '#F5B942'
         );
+        TemporalVFXManager.triggerCombatImpact([bossPos.x, bossPos.y + 2.0, bossPos.z], 'chrono', damageAmount);
 
         GameState.damageBoss(damageAmount);
       }
@@ -109,6 +111,7 @@ export default function ChronarchBoss({ playerRef }) {
       setShockwaveActive(false);
       setProjectiles([]);
       AudioSystem.playCollect?.();
+      TemporalVFXManager.triggerTimeEcho([0, 4.2, -64], 3.0, '#EF4444');
       CutsceneManager.playCutscene('cutscene_chronarch_defeat');
       return;
     }

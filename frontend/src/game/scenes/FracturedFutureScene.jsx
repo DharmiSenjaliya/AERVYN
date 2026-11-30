@@ -6,11 +6,13 @@ import PlayerCharacter from '../characters/PlayerCharacter';
 import ThirdPersonCamera from '../camera/ThirdPersonCamera';
 import LoadingScreen from '../../components/common/LoadingScreen';
 import useGraphicsSettings from '../engine/useGraphicsSettings';
+import WeatherSystem from '../environment/WeatherSystem';
+import LightShaft from '../environment/LightShaft';
 
 /**
  * World 3: The Fractured Future - 3D Canvas Scene
- * Deep cosmic violet and cyan atmospheric lighting, floating islands over the abyss,
- * character controller, camera follow, and boss encounter orchestration.
+ * Enhanced with deep cosmic violet and cyan atmospheric lighting,
+ * temporal storm surges, energy light shafts, floating islands, and boss orchestration.
  */
 export default function FracturedFutureScene({ mobileInput = null }) {
   const playerRef = useRef();
@@ -36,13 +38,13 @@ export default function FracturedFutureScene({ mobileInput = null }) {
           {/* Celestial Cosmic Starfield */}
           <Stars radius={95} depth={50} count={graphics.starCount} factor={4} saturation={0.9} fade speed={2.0} />
 
-          {/* Ambient Cosmic Fill Light */}
-          <ambientLight intensity={0.55} color="#8b7ab8" />
+          {/* 1. Ambient Cosmic Fill Light */}
+          <ambientLight intensity={0.52} color="#8B7AB8" />
 
-          {/* Key Directional Starlight (Celestial Violet Starlight casting shadows) */}
+          {/* 2. Key Directional Starlight (Celestial Violet Starlight casting shadows) */}
           <directionalLight
             position={[20, 38, 16]}
-            intensity={1.5}
+            intensity={1.48}
             color="#D8B4FE"
             castShadow={graphics.shadows}
             shadow-mapSize-width={graphics.shadowMapSize}
@@ -53,14 +55,28 @@ export default function FracturedFutureScene({ mobileInput = null }) {
             shadow-camera-right={36}
             shadow-camera-top={36}
             shadow-camera-bottom={-36}
+            shadow-bias={graphics.shadowBias}
           />
 
-          {/* Fill Deep Cyan Anomaly Starlight */}
+          {/* 3. Fill Deep Cyan Anomaly Starlight */}
           <directionalLight
             position={[-18, 26, -18]}
-            intensity={0.7}
+            intensity={0.72}
             color="#00D9FF"
           />
+
+          {/* 4. Underside Abyss Starlight */}
+          <directionalLight
+            position={[0, -18, -30]}
+            intensity={0.45}
+            color="#7047FF"
+          />
+
+          {/* 5. Energy Light Shaft through Monolith Spires */}
+          <LightShaft position={[0, 24, -45]} rotation={[0.45, 0, 0]} intensity={0.32} color="#00D9FF" />
+
+          {/* 6. Temporal Storm High-Energy Weather System */}
+          <WeatherSystem type="temporal_storm" intensity={1.1} areaSize={75} height={35} />
 
           {/* World 3 3D Environment & Boss */}
           <FracturedFuture playerRef={playerRef} />

@@ -20,6 +20,7 @@ import ControlsModal from './ControlsModal';
 import GameState from '../engine/GameState';
 import AudioSystem from '../systems/AudioSystem';
 import SaveSystem from '../systems/SaveSystem';
+import GraphicsQualityManager from '../engine/GraphicsQualityManager';
 
 /**
  * AERVYN: Echoes of Time - Comprehensive 7-Category Game Settings
@@ -97,6 +98,7 @@ export default function GameSettings({ onClose = () => {} }) {
     AudioSystem.setMusicVolume?.(settings.muted ? 0 : settings.musicVolume / 100);
 
     // Apply to GameState
+    GraphicsQualityManager.setQuality(settings.graphicsQuality);
     GameState.setState({
       settings: {
         ...GameState.getState().settings,

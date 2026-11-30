@@ -5,6 +5,38 @@ All notable changes to the *AERVYN: ECHOES OF TIME* codebase are documented here
 
 ---
 
+## [Version 1.3.0] — 2026-11-30 (Visual Quality, Graphics Pipeline, Materials, Weather & VFX Upgrade — Prompt 18)
+
+### Graphics Pipeline & Quality Management
+- **Global Graphics Quality Manager (`GraphicsQualityManager.js`):**
+  - Implemented 4 tiers: `LOW`, `MEDIUM`, `HIGH`, `ULTRA`.
+  - Dynamically controls resolution DPR (`0.75` to `2.0`), shadow map sizes (`512` to `4096`), antialiasing, particle density, water shaders, light shafts, and bloom.
+  - Linked reactively with `useGraphicsSettings.js` and `GameSettings.jsx`.
+- **Custom Three.js GLSL Shaders (`TemporalShaders.js`):**
+  - Created `createWaterMaterial` with dual-wave sinusoidal displacement and specular foam.
+  - Created `createTemporalDistortionMaterial` with concentric ripple waves and chromatic fringe.
+  - Created `createHologramMaterial` with animated scanlines and electrical flicker.
+  - Created `createTimeEchoMaterial` with view-dependent Fresnel rim lighting.
+- **Object-Pooled Particle System (`ParticlePool.js` & `TemporalParticles.jsx`):**
+  - Pre-allocated Float32Array buffers preventing per-frame heap allocations.
+  - Fully responsive to Time Freeze (freezes particles) and Time Rewind (inverts particle velocities).
+- **Signature Temporal Effects (`TemporalVFXManager.js` & `TemporalScreenEffects.jsx`):**
+  - **Time Echo:** Gold/cyan radial resonance pulse.
+  - **Time Rewind:** Violet continuum vignette with temporal scanlines.
+  - **Time Freeze:** Cyan crystal frost edge glint with Chronostasis status banner.
+  - Full accessibility compliance with `reducedMotion` settings.
+- **Environment & World Visual Polish:**
+  - **World 1:** Added flowing river stream (`WaterStream.jsx`), cliffside waterfall (`Waterfall.jsx`) with mist spray, mossy rock clusters, broken column capitals, runic flagstones, and volumetric sunlight shafts (`LightShaft.jsx`).
+  - **World 2:** Added reflective asphalt rain puddles, cracked concrete slabs, high-voltage utility poles, flickering emergency beacons, electrical spark arcs (`ElectricalArc.jsx`), and falling rain weather.
+  - **World 3:** Added floating crystalline debris field (`FloatingDebrisField.jsx`), holographic energy bridge (`EnergyBridge.jsx`), temporal storm weather with energy lightning, and 3-phase Chronarch boss visual transitions.
+  - **Final Chapter:** Added golden celestial starlight beams, cosmic dust motes, and multi-era floating architectural fragments.
+- **Combat & Enemy VFX:**
+  - Added crescent slash arc wave to player attacks.
+  - Added base temporal runic aura rings to alive enemies.
+  - Added combat impact spark bursts on boss and enemy hits.
+
+---
+
 ## [Version 1.2.0] — 2026-11-30 (Cinematic Story & Narrative Architecture Upgrade — Prompt 17)
 
 ### Story & Character Architecture

@@ -1,6 +1,8 @@
 import React from 'react';
 import FloatingIslands from './environment/FloatingIslands';
 import TimeStorm from './environment/TimeStorm';
+import FloatingDebrisField from '../../environment/FloatingDebrisField';
+import EnergyBridge from '../../environment/EnergyBridge';
 import TimeLabyrinth from './environment/TimeLabyrinth';
 import ResearchSpire from './environment/ResearchSpire';
 import BossArena from './environment/BossArena';
@@ -24,6 +26,12 @@ export default function FracturedFuture({ playerRef }) {
     <group>
       {/* 1. Atmospheric Time Storm & Sky Nebula */}
       <TimeStorm />
+
+      {/* Dynamic Floating Crystalline Debris Field */}
+      <FloatingDebrisField count={18} center={[0, 8, -25]} spread={[40, 14, 50]} />
+
+      {/* Luminous Energy Phase Bridge */}
+      <EnergyBridge position={[0, 4.8, -16]} width={3.4} length={14} color="#00D9FF" />
 
       {/* 2. Floating Celestial Islands & Skywalk Bridges */}
       <FloatingIslands />

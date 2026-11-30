@@ -6,11 +6,13 @@ import PlayerCharacter from '../characters/PlayerCharacter';
 import ThirdPersonCamera from '../camera/ThirdPersonCamera';
 import LoadingScreen from '../../components/common/LoadingScreen';
 import useGraphicsSettings from '../engine/useGraphicsSettings';
+import WeatherSystem from '../environment/WeatherSystem';
+import LightShaft from '../environment/LightShaft';
 
 /**
  * World 2: The Broken Present - 3D Canvas Scene
- * Futuristic atmospheric lighting, dark rain smog fog, neon specular tones,
- * character controller, and dynamic camera follow.
+ * Enhanced with dynamic rain weather, reflective street puddles,
+ * emergency warning light shafts, dark smog fog, and character camera follow.
  */
 export default function BrokenPresentScene({ mobileInput = null }) {
   const playerRef = useRef();
@@ -36,13 +38,13 @@ export default function BrokenPresentScene({ mobileInput = null }) {
           {/* Deep Smoggy Stars */}
           <Stars radius={85} depth={45} count={Math.min(graphics.starCount, 2200)} factor={3} saturation={0.8} fade speed={1.5} />
 
-          {/* Ambient Cyber Lighting */}
-          <ambientLight intensity={0.5} color="#90a4ce" />
+          {/* 1. Ambient Cyber Lighting */}
+          <ambientLight intensity={0.48} color="#90A4CE" />
 
-          {/* Key Directional Light (Moonlight casting skyscraper shadows) */}
+          {/* 2. Key Directional Light (Moonlight casting skyscraper shadows) */}
           <directionalLight
-            position={[18, 32, 12]}
-            intensity={1.4}
+            position={[18, 34, 14]}
+            intensity={1.38}
             color="#A8CFFF"
             castShadow={graphics.shadows}
             shadow-mapSize-width={graphics.shadowMapSize}
@@ -53,14 +55,21 @@ export default function BrokenPresentScene({ mobileInput = null }) {
             shadow-camera-right={32}
             shadow-camera-top={32}
             shadow-camera-bottom={-32}
+            shadow-bias={graphics.shadowBias}
           />
 
-          {/* Fill Purple Anomaly Light */}
+          {/* 3. Fill Purple Anomaly Light */}
           <directionalLight
             position={[-15, 20, -10]}
-            intensity={0.6}
+            intensity={0.65}
             color="#7047FF"
           />
+
+          {/* 4. Emergency Searchlight Beam through Rain */}
+          <LightShaft position={[-12, 10, -4]} rotation={[0.45, 0.2, -0.3]} intensity={0.3} color="#38BDF8" />
+
+          {/* 5. Rain Weather System */}
+          <WeatherSystem type="rain" intensity={1.1} areaSize={65} height={22} />
 
           {/* World 2 3D Geometry */}
           <BrokenPresent />

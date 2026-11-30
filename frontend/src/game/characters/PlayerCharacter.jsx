@@ -347,15 +347,27 @@ export default function PlayerCharacter({ playerRef, mobileInput = null }) {
 
           {/* Energy Blade Slash Effect during Combat */}
           {isAttacking && (
-            <mesh position={[0, -0.65, 0.35]} rotation={[0.4, 0, 0]}>
-              <boxGeometry args={[0.08, 0.8, 0.25]} />
-              <meshStandardMaterial
-                color="#00D9FF"
-                emissive="#7047FF"
-                emissiveIntensity={3.5}
-                roughness={0.1}
-              />
-            </mesh>
+            <group>
+              <mesh position={[0, -0.65, 0.35]} rotation={[0.4, 0, 0]}>
+                <boxGeometry args={[0.08, 0.8, 0.25]} />
+                <meshStandardMaterial
+                  color="#00D9FF"
+                  emissive="#7047FF"
+                  emissiveIntensity={3.5}
+                  roughness={0.1}
+                />
+              </mesh>
+              {/* Crescent Energy Slash Wave */}
+              <mesh position={[0.2, -0.3, 0.6]} rotation={[0, 0.3, -0.4]}>
+                <ringGeometry args={[0.7, 1.3, 24, 1, 0, Math.PI * 0.8]} />
+                <meshBasicMaterial
+                  color="#00D9FF"
+                  side={THREE.DoubleSide}
+                  transparent
+                  opacity={0.85}
+                />
+              </mesh>
+            </group>
           )}
         </group>
       </group>

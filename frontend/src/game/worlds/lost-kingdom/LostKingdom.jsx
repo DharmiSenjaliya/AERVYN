@@ -2,6 +2,9 @@ import React from 'react';
 import CastleRuins from './environment/CastleRuins';
 import ForestTerrain from './environment/ForestTerrain';
 import TimePortal from './environment/TimePortal';
+import AncientEnvironmentDetails from '../../environment/AncientEnvironmentDetails';
+import WaterStream from '../../environment/WaterStream';
+import Waterfall from '../../environment/Waterfall';
 import ChronoKeystone from './objects/ChronoKeystone';
 import EnergyFragment from './objects/EnergyFragment';
 import AncientDoor from './objects/AncientDoor';
@@ -23,6 +26,11 @@ export default function LostKingdom() {
       {/* 1. Static Architecture & Terrain */}
       <CastleRuins />
       <ForestTerrain />
+      <AncientEnvironmentDetails />
+
+      {/* East Cliffside Waterfall & Flowing River Stream */}
+      <Waterfall position={[14, 8, -6]} height={10} width={3.2} color="#38BDF8" />
+      <WaterStream position={[14, 0, 4]} width={3.6} length={20} flowSpeed={0.9} />
 
       {/* 2. Step 3 & 4: Chrono Keystone Pedestal & First Echo Story Trigger */}
       <ChronoKeystone position={[0, 0, 0]} />

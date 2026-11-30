@@ -17,6 +17,7 @@ import CutsceneOverlay from '../ui/CutsceneOverlay';
 import StoryJournalModal from '../ui/StoryJournalModal';
 import FinalDecisionModal from '../ui/FinalDecisionModal';
 import CampaignEndingScreen from '../ui/CampaignEndingScreen';
+import TemporalScreenEffects from '../vfx/TemporalScreenEffects';
 import SaveSystem from '../systems/SaveSystem';
 import StoryManager from '../story/StoryManager';
 
@@ -179,6 +180,9 @@ export default function GameEngine() {
 
           {/* Cinematic Cutscene Overlay */}
           <CutsceneOverlay />
+
+          {/* Temporal Screen Post-VFX (Chronostasis, Rewind, Echo) */}
+          <TemporalScreenEffects />
 
           {/* Story Journal Modal [J] */}
           <StoryJournalModal

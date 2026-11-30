@@ -1,15 +1,19 @@
 import React, { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { createTemporalDistortionMaterial } from '../../../vfx/TemporalShaders';
+import useGraphicsSettings from '../../../engine/useGraphicsSettings';
 
 /**
- * Time Anomaly Zone
+ * World 2: Time Anomaly Zone
  * Suspended anti-gravity debris, frozen concrete fragments,
- * and shimmering purple/cyan temporal distortion fields.
+ * and concentric violet/cyan temporal distortion fields with shader ripples.
  */
 export default function TimeAnomalyZone({ position = [0, 0, -8] }) {
   const debrisGroupRef = useRef();
   const anomalyParticlesRef = useRef();
+  const distortionMeshRef = useRef();
+  const graphics = useGraphicsSettings();
 
   // Floating debris slabs
   const debrisPieces = useMemo(() => {
@@ -22,8 +26,16 @@ export default function TimeAnomalyZone({ position = [0, 0, -8] }) {
     ];
   }, []);
 
+  const distortionMaterial = useMemo(() => {
+    return createTemporalDistortionMaterial({
+      color: '#7047FF',
+      fringeColor: '#00D9FF',
+      opacity: graphics.temporalAnomaliesFidelity === 'low' ? 0.35 : 0.65
+    });
+  }, [graphics.temporalAnomaliesFidelity]);
+
   // Floating upward anti-gravity particle motes
-  const particleCount = 120;
+  const particleCount = Math.round(120 * graphics.particleDensity);
   const [positions, speeds] = useMemo(() => {
     const pos = new Float32Array(particleCount * 3);
     const spd = new Float32Array(particleCount);
@@ -34,15 +46,20 @@ export default function TimeAnomalyZone({ position = [0, 0, -8] }) {
       spd[i] = 0.5 + Math.random() * 1.5;
     }
     return [pos, spd];
-  }, []);
+  }, [particleCount]);
 
   useFrame((state, delta) => {
-    // Gentle floating bob for suspended debris
+    // 1. Update shader time uniform
+    if (distortionMaterial.uniforms) {
+      distortionMaterial.uniforms.uTime.value = state.clock.elapsedTime;
+    }
+
+    // 2. Gentle floating bob for suspended debris
     if (debrisGroupRef.current) {
       debrisGroupRef.current.position.y = Math.sin(state.clock.elapsedTime * 1.5) * 0.2;
     }
 
-    // Upward anti-gravity particles
+    // 3. Upward anti-gravity particles
     if (anomalyParticlesRef.current) {
       const posArray = anomalyParticlesRef.current.geometry.attributes.position.array;
       for (let i = 0; i < particleCount; i++) {
@@ -57,25 +74,24 @@ export default function TimeAnomalyZone({ position = [0, 0, -8] }) {
 
   return (
     <group position={position}>
-      {/* Distortion Field Floor Grid */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
-        <planeGeometry args={[26, 20]} />
-        <meshBasicMaterial
-          color="#7047FF"
-          wireframe={true}
-          transparent={true}
-          opacity={0.35}
-        />
+      {/* 1. Dynamic Temporal Distortion Ripple Field */}
+      <mesh
+        ref={distortionMeshRef}
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, 0.04, 0]}
+        material={distortionMaterial}
+      >
+        <planeGeometry args={[26, 20, 24, 24]} />
       </mesh>
 
-      {/* Floating Anti-Gravity Debris Slabs */}
+      {/* 2. Floating Anti-Gravity Debris Slabs */}
       <group ref={debrisGroupRef}>
         {debrisPieces.map((d, idx) => (
           <mesh
             key={idx}
             position={d.pos}
             rotation={d.rot}
-            castShadow
+            castShadow={graphics.shadows}
             receiveShadow
           >
             <boxGeometry args={d.scale} />
@@ -88,25 +104,34 @@ export default function TimeAnomalyZone({ position = [0, 0, -8] }) {
         ))}
       </group>
 
-      {/* Upward Floating Anti-Gravity Particles */}
+      {/* 3. Upward Floating Anti-Gravity Particles */}
       <points ref={anomalyParticlesRef}>
         <bufferGeometry>
           <bufferAttribute
             attach="attributes-position"
-            args={[positions, 3]}
+            count={particleCount}
+            array={positions}
+            itemSize={3}
           />
         </bufferGeometry>
         <pointsMaterial
           size={0.16}
-          color="#C084FC"
+          color="#00D9FF"
           transparent={true}
-          opacity={0.8}
+          opacity={0.75}
           blending={THREE.AdditiveBlending}
+          depthWrite={false}
         />
       </points>
 
-      {/* Ambient Anomaly Light */}
-      <pointLight color="#7047FF" intensity={25} distance={20} position={[0, 4, 0]} />
+      {/* 4. Local Anomaly Ambient Light */}
+      <pointLight
+        position={[0, 3, 0]}
+        color="#7047FF"
+        intensity={0.8}
+        distance={18}
+        decay={2}
+      />
     </group>
   );
 }

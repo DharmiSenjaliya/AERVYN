@@ -308,6 +308,19 @@ export default function EnemyEntity({
         </mesh>
       )}
 
+      {/* --- BASE TEMPORAL AURA RING --- */}
+      {!isDead && (
+        <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[0.42, 0.65, 16]} />
+          <meshBasicMaterial
+            color={emissiveColor}
+            transparent
+            opacity={0.35}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+      )}
+
       {/* --- ENEMY 3D PROCEDURAL MESH --- */}
       <group ref={meshGroupRef}>
         {/* Main Chassis / Torso */}
