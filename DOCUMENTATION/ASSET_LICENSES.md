@@ -27,8 +27,11 @@ Every visual, audio, and architectural element within *AERVYN: ECHOES OF TIME* w
 | **World 4 Geometry** | Procedural 3D Mesh | `frontend/src/game/worlds/last-timeline/` | Studio Original Code | MIT / Proprietary Code | **APPROVED** | None | Procedural Zero Horizon sanctum, Primordial Core, and synchronization matrix. |
 | **Player Character** | Procedural 3D Rig | `frontend/src/game/characters/PlayerCharacter.jsx` | Studio Original Code | MIT / Proprietary Code | **APPROVED** | None | Procedural segmented humanoid explorer mesh with dynamic bone rotations. |
 | **Boss: The Chronarch** | Procedural 3D Rig | `frontend/src/game/characters/ChronarchBoss.jsx` | Studio Original Code | MIT / Proprietary Code | **APPROVED** | None | Procedural multi-phase titan mesh with rotating energy shields. |
-| **Synthesized SFX** | Web Audio API | `frontend/src/game/systems/AudioSystem.js` | Studio Original Code | MIT / Proprietary Code | **APPROVED** | None | Procedural audio synthesis (oscillators, noise filters, envelope gains). |
-| **Synthesized Ambience** | Web Audio API | `frontend/src/game/systems/AudioSystem.js` | Studio Original Code | MIT / Proprietary Code | **APPROVED** | None | Real-time atmospheric wind, cosmic void, and celestial starlight drones. |
+| **Synthesized SFX** | Web Audio API | `frontend/src/game/systems/AudioSystem.js` | Studio Original Code | MIT / Proprietary Code | **APPROVED** | None | Procedural audio synthesis (30+ sound effects, locomotion, combat, abilities). |
+| **Synthesized Ambience** | Web Audio API | `frontend/src/game/audio/AmbientManager.js` | Studio Original Code | MIT / Proprietary Code | **APPROVED** | None | Real-time atmospheric wind, rain, 60Hz hum, cosmic void, and celestial drones. |
+| **Adaptive Procedural Music** | Web Audio API | `frontend/src/game/audio/MusicManager.js` | Studio Original Code | MIT / Proprietary Code | **APPROVED** | None | 100% procedural multi-layer Dorian scale synthesis (Exploration, Combat, Boss, Victory). |
+| **Voice & Character Timbre** | Web Audio API | `frontend/src/game/audio/VoiceManager.js` | Studio Original Code | MIT / Proprietary Code | **APPROVED** | None | Procedural character vocal registers & acoustic typewriter blips. |
+| **Spatial 3D Audio** | Web Audio API / R3F | `frontend/src/game/audio/SpatialAudioSource.jsx` | Studio Original Code | MIT / Proprietary Code | **APPROVED** | None | Real-time distance attenuation without external audio dependencies. |
 
 ---
 

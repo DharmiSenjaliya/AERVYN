@@ -7,15 +7,27 @@ import Logo from './Logo';
  */
 export default function LoadingScreen({
   progress = null,
-  message = 'Synchronizing Temporal Matrix...',
+  message = null,
+  worldId = null,
   fullScreen = true
 }) {
   const [loreIndex, setLoreIndex] = useState(0);
+
+  const worldMessages = {
+    world_1: 'ENTERING THE LOST KINGDOM // YEAR 1024',
+    world_2: 'ENTERING THE BROKEN PRESENT // YEAR 2048',
+    world_3: 'ENTERING THE FRACTURED FUTURE // YEAR 3072',
+    world_final: 'ENTERING THE LAST TIMELINE // CONVERGENCE'
+  };
+
+  const activeMessage = message || (worldId && worldMessages[worldId]) || 'SYNCHRONIZING TEMPORAL MATRIX...';
 
   const loreTips = [
     'The Chrono Device resonates when ancient portals draw near.',
     'Timeline fractures can be stabilized by collecting Chrono-Cores.',
     'World 1: The Lost Kingdom holds secrets from an era untouched by corruption.',
+    'World 2: The Broken Present reveals the catastrophic fall of the modern grid.',
+    'World 3: The Fractured Future hangs suspended in the quantum cosmic void.',
     'Press Shift to sprint when escaping dimensional collapses.',
     'Interact with ancient glyphs using [E] to decipher timeline coordinates.',
     'Conserve your temporal energy before attempting high-order time shifts.'
@@ -115,7 +127,7 @@ export default function LoadingScreen({
           textShadow: '0 0 10px rgba(0, 217, 255, 0.6)'
         }}
       >
-        {message}
+        {activeMessage}
       </h3>
 
       {/* Progress Bar (if provided or animated indeterminate) */}

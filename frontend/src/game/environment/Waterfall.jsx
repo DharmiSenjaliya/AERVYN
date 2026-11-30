@@ -2,6 +2,7 @@ import React, { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import useGraphicsSettings from '../engine/useGraphicsSettings';
+import SpatialAudioSource from '../audio/SpatialAudioSource';
 
 /**
  * AERVYN: Echoes of Time - Flowing Cliffside Waterfall
@@ -120,6 +121,9 @@ export default function Waterfall({
           depthWrite={false}
         />
       </points>
+
+      {/* 5. Spatial Audio Source (Waterfall Rush) */}
+      <SpatialAudioSource position={position} maxDistance={28} type="waterfall" baseVolume={0.14} />
     </group>
   );
 }

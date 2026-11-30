@@ -206,8 +206,34 @@ class SaveSystemManager {
         position: { x: position[0], y: position[1], z: position[2] }
       });
       this.notifySaveStatus('saved', { cloud: true });
+
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('aervyn:notify', {
+            detail: {
+              type: 'checkpoint',
+              title: 'CHECKPOINT REACHED',
+              message: `${name || 'Chrono Node'} [Slot ${slot}]`,
+              duration: 3200
+            }
+          })
+        );
+      }
     } catch (err) {
       this.notifySaveStatus('offline_delayed', { cloud: false });
+
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('aervyn:notify', {
+            detail: {
+              type: 'save',
+              title: 'CHECKPOINT CACHED',
+              message: `${name || 'Chrono Node'} saved locally (offline)`,
+              duration: 3200
+            }
+          })
+        );
+      }
     }
   }
 
@@ -222,9 +248,35 @@ class SaveSystemManager {
         save_slot: slot
       });
       this.notifySaveStatus('saved', { cloud: true });
+
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('aervyn:notify', {
+            detail: {
+              type: 'achievement',
+              title: 'TIMELINE RESTORED',
+              message: 'World stability achieved! +500 Chrono XP',
+              duration: 4500
+            }
+          })
+        );
+      }
       return res.data;
     } catch (err) {
       console.warn('Complete world offline fallback:', err.message);
+
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('aervyn:notify', {
+            detail: {
+              type: 'achievement',
+              title: 'WORLD CLEARED',
+              message: 'Progression saved to local cache.',
+              duration: 4000
+            }
+          })
+        );
+      }
       return {
         status: 'success',
         xp_awarded: 500,
@@ -279,6 +331,19 @@ class SaveSystemManager {
 
       localStorage.removeItem('aervyn_offline_sync_queue');
       this.notifySaveStatus('saved', { cloud: true, message: 'All offline saves synchronized!' });
+
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('aervyn:notify', {
+            detail: {
+              type: 'save',
+              title: 'CLOUD SYNC COMPLETE',
+              message: 'Offline saves synchronized successfully with server.',
+              duration: 3500
+            }
+          })
+        );
+      }
     } catch (e) {
       console.warn('Could not flush offline queue yet:', e.message);
     }

@@ -18,6 +18,7 @@ import StoryJournalModal from '../ui/StoryJournalModal';
 import FinalDecisionModal from '../ui/FinalDecisionModal';
 import CampaignEndingScreen from '../ui/CampaignEndingScreen';
 import TemporalScreenEffects from '../vfx/TemporalScreenEffects';
+import NotificationSystem from '../ui/NotificationSystem';
 import SaveSystem from '../systems/SaveSystem';
 import StoryManager from '../story/StoryManager';
 
@@ -273,6 +274,9 @@ export default function GameEngine() {
           )}
         </>
       )}
+
+      {/* Global In-Game HUD Notifications */}
+      <NotificationSystem />
     </div>
   );
 }

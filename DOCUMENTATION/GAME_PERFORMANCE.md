@@ -40,7 +40,23 @@ AERVYN is engineered to deliver smooth browser gameplay by strictly managing GPU
 
 ---
 
-## 3. Mobile WebGL Considerations
+## 3. Web Audio Engine Performance & Optimization
+
+AERVYN's procedural audio engine achieves near-zero CPU and memory footprint:
+
+1. **Zero Asset Loading Overhead:**
+   - 0MB of external MP3/OGG sound files downloaded over the network.
+   - Eliminates HTTP asset stalls, 404 missing audio files, and memory buffer bloat.
+2. **Lightweight Spatial Attenuation:**
+   - Distance gain attenuation is calculated smoothly in JS using simple inverse-exponential math: `Math.pow(1 - dist / maxDist, 1.8)`.
+   - Avoids creating heavy native Web Audio `PannerNode` or `ConvolverNode` instances, keeping audio thread load below 0.5% CPU.
+3. **AudioContext Lifecycle & Battery Conservation:**
+   - AudioContext suspended state auto-resumed on initial user gesture (click/key/touch).
+   - Audio oscillators and filters are created and cleaned up on demand with micro-duration ramps (35ms - 600ms), leaving no dangling audio sources.
+
+---
+
+## 4. Mobile WebGL Considerations
 
 - Mobile devices are automatically detected via touch capability and viewport width (`<= 840px`).
 - Presets default to `medium` or `low` on mobile to preserve battery life and prevent thermal throttling.

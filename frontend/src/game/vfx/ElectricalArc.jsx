@@ -2,6 +2,7 @@ import React, { useRef, useMemo, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import useGraphicsSettings from '../engine/useGraphicsSettings';
+import SpatialAudioSource from '../audio/SpatialAudioSource';
 
 /**
  * AERVYN: Echoes of Time - Electrical Arc & Spark VFX
@@ -105,6 +106,9 @@ export default function ElectricalArc({
           />
         </points>
       )}
+
+      {/* Spatial Audio Mains Arc Hum */}
+      <SpatialAudioSource position={start} maxDistance={16} type="electrical" baseVolume={0.09} />
     </group>
   );
 }

@@ -5,6 +5,54 @@ All notable changes to the *AERVYN: ECHOES OF TIME* codebase are documented here
 
 ---
 
+## [Version 1.4.0] — 2026-11-30 (Audio Architecture, Procedural Music, Sound FX, Spatial Audio & UX Experience Upgrade — Prompt 19)
+
+### Audio Engine & Mixing Pipeline
+- **7-Bus Independent Routing Hub (`AudioMixer.js`):**
+  - Built independent Web Audio API gain busses for `master`, `music`, `ambient`, `sfx`, `voice`, `ui`, and `cinematic`.
+  - Added real-time dynamic ducking: automatically ducks background music and environmental ambience by 65% (to 0.35 gain) during active dialogue.
+  - Added acoustic temporal dilation: clamps global biquad lowpass filter from 22,050 Hz down to 480 Hz during Time Freeze and Temporal Stasis.
+  - Implemented mobile browser autoplay unlocking on first user interaction.
+- **Adaptive Procedural Music Generator (`MusicManager.js`):**
+  - Tuned to AERVYN's signature D-minor / Dorian mystic scale.
+  - Controls 10 seamless musical states: `EXPLORATION`, `MYSTERY`, `COMBAT`, `BOSS_PHASE_1`, `BOSS_PHASE_2`, `BOSS_PHASE_3`, `VICTORY`, `DEFEAT`, `STORY`, and `CINEMATIC`.
+  - Smooth 1.2s crossfades between musical states without clicking or phase distortion.
+- **Continuous Environmental World Ambience (`AmbientManager.js`):**
+  - **World 1:** Filtered pink-noise wind through canopy resonance and ancient courtyard mystic drone (D2 + A2 detuned sines).
+  - **World 2:** Continuous industrial rain with randomized droplet clicks and 60 Hz electrical transformer hum.
+  - **World 3:** High-altitude quantum cosmic void with dual detuned sub-harmonic oscillators (45 Hz / 47 Hz) and crystalline phase shimmer.
+  - **World Final:** Celestial harmonic convergence drone blending all timelines in ethereal D-Dorian overtones.
+- **Voice-Ready Character Dialogue Engine (`VoiceManager.js`):**
+  - Timbre profiles for Archivist Eloria, Survivor Kael, Witness Orion, The Chronarch, and Chronologist Aethel.
+  - Natural speech cadence with $\pm 5\%$ randomized pitch jitter per acoustic blip.
+  - Automatic music and ambient ducking lifecycle hooks.
+- **Spatial 3D Audio Source (`SpatialAudioSource.jsx`):**
+  - Lightweight R3F component calculating smooth inverse-exponential distance attenuation on each animation frame.
+  - Integrated into `Waterfall.jsx` (30m hydro-acoustic flow), `TimePortal.jsx` (25m temporal harmonic hum), and `ElectricalArc.jsx` (20m electrical discharge).
+- **Expanded Procedural SFX Palette (`SFXManager.js`):**
+  - 30+ categorized procedural sound effects with $\pm 6\%$ pitch jitter covering locomotion (stone vs grass footstep, jump, sprint, land), melee combat (light attack, heavy attack, combo finisher, blade parry), temporal abilities (Time Pulse, Temporal Slow, Time Freeze crystalline clamp, Temporal Reveal chime), and enemy/boss alerts, charge-ups, and defeats.
+- **Backward-Compatible Unified Audio Facade (`AudioSystem.js`):**
+  - Refactored to delegate directly to `AudioMixer`, `AudioManager`, `MusicManager`, `AmbientManager`, `VoiceManager`, and `SFXManager` while maintaining 100% backward compatibility for all existing game scenes and UI.
+
+### UX, Accessibility & Notification Upgrades
+- **In-Game HUD Notification Toast System (`NotificationSystem.jsx`):**
+  - Built stackable toast component supporting `CHECKPOINT`, `ACHIEVEMENT`, `MISSION`, `STORY`, `SAVE`, `SUCCESS`, `WARNING`, and `ERROR` events.
+  - Connected with acoustic UI sound cues and window event listener `aervyn:notify`.
+  - Mounted directly in `GameEngine.jsx`.
+- **Customizable Narrative Subtitles (`DialogueOverlay.jsx`):**
+  - Integrated with `VoiceManager` for character vocal blips and audio ducking.
+  - Added user-customizable text scaling (Small 90%, Medium 100%, Large 120%).
+  - Added customizable backdrop styles (Translucent Minimal, Subtle Blur, Solid High-Contrast `#050711`).
+- **Enhanced Loading Screen (`LoadingScreen.jsx`):**
+  - Features official AERVYN logo and contextual world stage messages (`ENTERING THE LOST KINGDOM`, `ENTERING THE BROKEN PRESENT`, etc.).
+  - Indeterminate shimmering loading bar without fake static percentage numbers.
+- **Player Audio & Accessibility Settings (`GameSettings.jsx`):**
+  - 6 independent channel volume sliders with real-time acoustic feedback.
+  - Subtitle scale and backdrop contrast pickers.
+  - Seamless persistence across `localStorage` and `GameState`.
+
+---
+
 ## [Version 1.3.0] — 2026-11-30 (Visual Quality, Graphics Pipeline, Materials, Weather & VFX Upgrade — Prompt 18)
 
 ### Graphics Pipeline & Quality Management

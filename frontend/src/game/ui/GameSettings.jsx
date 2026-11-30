@@ -52,6 +52,8 @@ export default function GameSettings({ onClose = () => {} }) {
       musicVolume: 60,
       sfxVolume: 80,
       ambienceVolume: 70,
+      voiceVolume: 85,
+      uiVolume: 75,
       muted: false,
 
       // 4. Controls
@@ -64,6 +66,8 @@ export default function GameSettings({ onClose = () => {} }) {
       highContrast: false,
       uiScale: 'normal',
       subtitles: true,
+      subtitleSize: 'medium', // 'small' | 'medium' | 'large'
+      subtitleBackground: 'subtle', // 'none' | 'subtle' | 'solid'
 
       // 6. Data & Privacy
       activeSlot: SaveSystem.getSlot()
@@ -83,7 +87,7 @@ export default function GameSettings({ onClose = () => {} }) {
 
   // Apply settings to GameState and AudioSystem on save
   const handleSaveSettings = () => {
-    AudioSystem.playInteract();
+    AudioSystem.playInteract?.();
 
     try {
       localStorage.setItem('aervyn_game_settings_v2', JSON.stringify(settings));
@@ -92,10 +96,14 @@ export default function GameSettings({ onClose = () => {} }) {
       localStorage.setItem('aervyn_sensitivity', String(settings.mouseSensitivity));
     } catch {}
 
-    // Apply audio volumes
+    // Apply audio volumes across all busses
+    AudioSystem.setMuted?.(settings.muted);
     AudioSystem.setMasterVolume?.(settings.muted ? 0 : settings.masterVolume / 100);
     AudioSystem.setSfxVolume?.(settings.muted ? 0 : settings.sfxVolume / 100);
     AudioSystem.setMusicVolume?.(settings.muted ? 0 : settings.musicVolume / 100);
+    AudioSystem.setAmbientVolume?.(settings.muted ? 0 : settings.ambienceVolume / 100);
+    AudioSystem.setVoiceVolume?.(settings.muted ? 0 : settings.voiceVolume / 100);
+    AudioSystem.setUIVolume?.(settings.muted ? 0 : settings.uiVolume / 100);
 
     // Apply to GameState
     GraphicsQualityManager.setQuality(settings.graphicsQuality);
@@ -104,9 +112,17 @@ export default function GameSettings({ onClose = () => {} }) {
         ...GameState.getState().settings,
         graphicsQuality: settings.graphicsQuality,
         mouseSensitivity: settings.mouseSensitivity,
+        masterVolume: settings.masterVolume / 100,
         sfxVolume: settings.sfxVolume / 100,
         musicVolume: settings.musicVolume / 100,
-        reducedMotion: settings.reducedMotion
+        ambienceVolume: settings.ambienceVolume / 100,
+        voiceVolume: settings.voiceVolume / 100,
+        uiVolume: settings.uiVolume / 100,
+        reducedMotion: settings.reducedMotion,
+        highContrast: settings.highContrast,
+        subtitles: settings.subtitles,
+        subtitleSize: settings.subtitleSize,
+        subtitleBackground: settings.subtitleBackground
       }
     });
 
@@ -118,7 +134,7 @@ export default function GameSettings({ onClose = () => {} }) {
   };
 
   const handleResetDefaults = () => {
-    AudioSystem.playInteract();
+    AudioSystem.playInteract?.();
     setSettings((prev) => ({
       ...prev,
       autoSaveInterval: 25,
@@ -131,10 +147,17 @@ export default function GameSettings({ onClose = () => {} }) {
       masterVolume: 80,
       musicVolume: 60,
       sfxVolume: 80,
+      ambienceVolume: 70,
+      voiceVolume: 85,
+      uiVolume: 75,
       muted: false,
       mouseSensitivity: 1.0,
       invertY: false,
-      reducedMotion: false
+      reducedMotion: false,
+      highContrast: false,
+      subtitles: true,
+      subtitleSize: 'medium',
+      subtitleBackground: 'subtle'
     }));
   };
 
@@ -368,7 +391,11 @@ export default function GameSettings({ onClose = () => {} }) {
                 min="0"
                 max="100"
                 value={settings.masterVolume}
-                onChange={(e) => setSettings({ ...settings, masterVolume: Number(e.target.value) })}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  setSettings({ ...settings, masterVolume: val });
+                  AudioSystem.setMasterVolume?.(settings.muted ? 0 : val / 100);
+                }}
                 style={{ width: '100%', accentColor: 'var(--color-cyan)', cursor: 'pointer' }}
               />
             </div>
@@ -383,7 +410,11 @@ export default function GameSettings({ onClose = () => {} }) {
                 min="0"
                 max="100"
                 value={settings.sfxVolume}
-                onChange={(e) => setSettings({ ...settings, sfxVolume: Number(e.target.value) })}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  setSettings({ ...settings, sfxVolume: val });
+                  AudioSystem.setSfxVolume?.(settings.muted ? 0 : val / 100);
+                }}
                 style={{ width: '100%', accentColor: 'var(--color-cyan)', cursor: 'pointer' }}
               />
             </div>
@@ -398,7 +429,68 @@ export default function GameSettings({ onClose = () => {} }) {
                 min="0"
                 max="100"
                 value={settings.musicVolume}
-                onChange={(e) => setSettings({ ...settings, musicVolume: Number(e.target.value) })}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  setSettings({ ...settings, musicVolume: val });
+                  AudioSystem.setMusicVolume?.(settings.muted ? 0 : val / 100);
+                }}
+                style={{ width: '100%', accentColor: 'var(--color-cyan)', cursor: 'pointer' }}
+              />
+            </div>
+
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: '#FFFFFF', marginBottom: '0.3rem' }}>
+                <span>Environmental Ambience</span>
+                <span>{settings.ambienceVolume}%</span>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value={settings.ambienceVolume}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  setSettings({ ...settings, ambienceVolume: val });
+                  AudioSystem.setAmbientVolume?.(settings.muted ? 0 : val / 100);
+                }}
+                style={{ width: '100%', accentColor: 'var(--color-cyan)', cursor: 'pointer' }}
+              />
+            </div>
+
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: '#FFFFFF', marginBottom: '0.3rem' }}>
+                <span>Voice & Dialogue Timbre</span>
+                <span>{settings.voiceVolume}%</span>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value={settings.voiceVolume}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  setSettings({ ...settings, voiceVolume: val });
+                  AudioSystem.setVoiceVolume?.(settings.muted ? 0 : val / 100);
+                }}
+                style={{ width: '100%', accentColor: 'var(--color-cyan)', cursor: 'pointer' }}
+              />
+            </div>
+
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: '#FFFFFF', marginBottom: '0.3rem' }}>
+                <span>Interface & HUD UI Sounds</span>
+                <span>{settings.uiVolume}%</span>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value={settings.uiVolume}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  setSettings({ ...settings, uiVolume: val });
+                  AudioSystem.setUIVolume?.(settings.muted ? 0 : val / 100);
+                }}
                 style={{ width: '100%', accentColor: 'var(--color-cyan)', cursor: 'pointer' }}
               />
             </div>
@@ -411,7 +503,11 @@ export default function GameSettings({ onClose = () => {} }) {
               <input
                 type="checkbox"
                 checked={settings.muted}
-                onChange={(e) => setSettings({ ...settings, muted: e.target.checked })}
+                onChange={(e) => {
+                  const isMuted = e.target.checked;
+                  setSettings({ ...settings, muted: isMuted });
+                  AudioSystem.setMuted?.(isMuted);
+                }}
                 style={{ width: '18px', height: '18px', accentColor: 'var(--color-cyan)', cursor: 'pointer' }}
               />
             </div>
@@ -508,6 +604,56 @@ export default function GameSettings({ onClose = () => {} }) {
                 style={{ width: '18px', height: '18px', accentColor: 'var(--color-cyan)', cursor: 'pointer' }}
               />
             </div>
+
+            {settings.subtitles && (
+              <>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div>
+                    <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF' }}>Subtitle Text Scale</div>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>Dialogue font size for optimal readability</div>
+                  </div>
+                  <select
+                    value={settings.subtitleSize || 'medium'}
+                    onChange={(e) => setSettings({ ...settings, subtitleSize: e.target.value })}
+                    style={{
+                      background: 'rgba(15, 23, 42, 0.9)',
+                      border: '1px solid var(--border-subtle)',
+                      color: '#FFFFFF',
+                      padding: '0.35rem 0.65rem',
+                      borderRadius: '4px',
+                      fontSize: '0.78rem'
+                    }}
+                  >
+                    <option value="small">Small (90%)</option>
+                    <option value="medium">Medium (Standard)</option>
+                    <option value="large">Large (120%)</option>
+                  </select>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div>
+                    <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF' }}>Subtitle Backdrop Contrast</div>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>Background opacity for dialogue readability</div>
+                  </div>
+                  <select
+                    value={settings.subtitleBackground || 'subtle'}
+                    onChange={(e) => setSettings({ ...settings, subtitleBackground: e.target.value })}
+                    style={{
+                      background: 'rgba(15, 23, 42, 0.9)',
+                      border: '1px solid var(--border-subtle)',
+                      color: '#FFFFFF',
+                      padding: '0.35rem 0.65rem',
+                      borderRadius: '4px',
+                      fontSize: '0.78rem'
+                    }}
+                  >
+                    <option value="none">Translucent (Minimal)</option>
+                    <option value="subtle">Subtle Blur (Standard)</option>
+                    <option value="solid">High-Contrast Solid</option>
+                  </select>
+                </div>
+              </>
+            )}
           </>
         )}
 

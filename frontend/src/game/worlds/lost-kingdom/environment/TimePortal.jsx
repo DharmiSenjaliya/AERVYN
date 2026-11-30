@@ -5,6 +5,7 @@ import GameState from '../../../engine/GameState';
 import InteractionSystem from '../../../systems/InteractionSystem';
 import AudioSystem from '../../../systems/AudioSystem';
 import SaveSystem from '../../../systems/SaveSystem';
+import SpatialAudioSource from '../../../audio/SpatialAudioSource';
 
 /**
  * World 1 Central Time Portal - Enhanced Visual & Particle FX
@@ -210,6 +211,9 @@ export default function TimePortal({ position = [0, 5, -31] }) {
         distance={38}
         decay={2}
       />
+
+      {/* Spatial Audio Portal Resonance */}
+      <SpatialAudioSource position={position} maxDistance={32} type="portal" baseVolume={0.16} />
     </group>
   );
 }

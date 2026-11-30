@@ -16,6 +16,7 @@ export default function DialogueOverlay() {
   const [currentLineIndex, setCurrentLineIndex] = useState(0);
   const [displayedText, setDisplayedText] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [gameSettings, setGameSettings] = useState(() => GameState.getState().settings || {});
 
   const typingTimerRef = useRef(null);
 
@@ -27,7 +28,7 @@ export default function DialogueOverlay() {
     return unsub;
   }, []);
 
-  // Backward compatibility with legacy GameState.activeDialogue
+  // Backward compatibility with legacy GameState.activeDialogue and settings sync
   useEffect(() => {
     const unsub = GameState.subscribe((state) => {
       if (state.activeDialogue && state.activeDialogue !== legacyDialogue) {
@@ -36,6 +37,10 @@ export default function DialogueOverlay() {
       } else if (!state.activeDialogue && legacyDialogue) {
         setLegacyDialogue(null);
         setCurrentLineIndex(0);
+      }
+
+      if (state.settings) {
+        setGameSettings(state.settings);
       }
     });
     return unsub;
@@ -48,8 +53,21 @@ export default function DialogueOverlay() {
   const emotion = managerSnapshot?.emotion || 'calm';
   const choices = managerSnapshot?.choices || [];
   const isEnd = managerSnapshot?.isEnd || false;
+  const speakerId = managerSnapshot?.npcId || managerSnapshot?.speakerId || 'default';
 
-  // Typewriting effect
+  // Audio Voice lifecycle & music/ambient ducking
+  useEffect(() => {
+    if (managerSnapshot || legacyDialogue) {
+      AudioSystem.startDialogue?.(speakerId);
+    } else {
+      AudioSystem.stopDialogue?.();
+    }
+    return () => {
+      AudioSystem.stopDialogue?.();
+    };
+  }, [speakerId, Boolean(managerSnapshot || legacyDialogue)]);
+
+  // Typewriting effect with acoustic character vocal blips
   useEffect(() => {
     if (!activeText) {
       setDisplayedText('');
@@ -64,9 +82,10 @@ export default function DialogueOverlay() {
 
     typingTimerRef.current = setInterval(() => {
       charIdx++;
+      const char = activeText[charIdx - 1] || '';
       setDisplayedText(activeText.slice(0, charIdx));
-      if (charIdx % 3 === 0) {
-        AudioSystem.playDialogueBlip?.();
+      if (charIdx % 2 === 0 || charIdx === 1) {
+        AudioSystem.playDialogueBlip?.(char);
       }
 
       if (charIdx >= activeText.length) {
@@ -143,6 +162,30 @@ export default function DialogueOverlay() {
 
   if (!managerSnapshot && !legacyDialogue) return null;
 
+  const subtitleSize = gameSettings.subtitleSize || 'medium';
+  const subtitleBg = gameSettings.subtitleBackground || 'subtle';
+  const isHighContrast = Boolean(gameSettings.highContrast);
+
+  const fontSizeMap = {
+    small: '0.92rem',
+    medium: '1.05rem',
+    large: '1.25rem'
+  };
+
+  const lineHeightMap = {
+    small: 1.5,
+    medium: 1.65,
+    large: 1.8
+  };
+
+  const backgroundStyle = isHighContrast
+    ? '#050711'
+    : (subtitleBg === 'none'
+        ? 'rgba(8, 10, 20, 0.65)'
+        : subtitleBg === 'solid'
+          ? 'rgba(5, 7, 16, 0.98)'
+          : 'rgba(8, 10, 20, 0.92)');
+
   return (
     <div
       style={{
@@ -162,8 +205,10 @@ export default function DialogueOverlay() {
           padding: '1.5rem 1.75rem',
           borderRadius: 'var(--radius-md)',
           borderColor: speakerColor,
+          borderWidth: isHighContrast ? '2px' : '1px',
           boxShadow: `0 0 25px rgba(0, 0, 0, 0.7), inset 0 0 20px rgba(${speakerColor === '#F5B942' ? '245, 185, 66' : '0, 217, 255'}, 0.08)`,
-          background: 'rgba(8, 10, 20, 0.95)'
+          background: backgroundStyle,
+          backdropFilter: subtitleBg === 'none' ? 'none' : 'blur(12px)'
         }}
       >
         {/* Header: Speaker Badge, Emotion & Skip */}
@@ -187,7 +232,7 @@ export default function DialogueOverlay() {
             />
             <span
               style={{
-                fontSize: '1rem',
+                fontSize: subtitleSize === 'large' ? '1.15rem' : '1rem',
                 fontWeight: 700,
                 letterSpacing: '0.06em',
                 color: speakerColor,
@@ -198,8 +243,8 @@ export default function DialogueOverlay() {
             </span>
             <span
               style={{
-                fontSize: '0.78rem',
-                color: 'var(--color-text-muted)',
+                fontSize: subtitleSize === 'large' ? '0.88rem' : '0.78rem',
+                color: isHighContrast ? '#E2E8F0' : 'var(--color-text-muted)',
                 letterSpacing: '0.02em'
               }}
             >
@@ -213,7 +258,7 @@ export default function DialogueOverlay() {
                   padding: '2px 8px',
                   borderRadius: '10px',
                   background: 'rgba(255,255,255,0.06)',
-                  color: 'var(--color-text-dim)',
+                  color: isHighContrast ? '#FFFFFF' : 'var(--color-text-dim)',
                   border: '1px solid rgba(255,255,255,0.1)'
                 }}
               >
@@ -227,7 +272,7 @@ export default function DialogueOverlay() {
             style={{
               background: 'transparent',
               border: 'none',
-              color: 'var(--color-text-muted)',
+              color: isHighContrast ? '#CBD5E1' : 'var(--color-text-muted)',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -245,9 +290,10 @@ export default function DialogueOverlay() {
         {/* Text Body */}
         <div
           style={{
-            fontSize: '1.05rem',
-            lineHeight: 1.65,
-            color: '#F1F5F9',
+            fontSize: fontSizeMap[subtitleSize] || '1.05rem',
+            lineHeight: lineHeightMap[subtitleSize] || 1.65,
+            color: isHighContrast ? '#FFFFFF' : '#F1F5F9',
+            textShadow: isHighContrast ? '0 1px 3px rgba(0,0,0,0.9)' : 'none',
             minHeight: '4.2rem',
             marginBottom: '1.25rem',
             fontFamily: 'inherit'

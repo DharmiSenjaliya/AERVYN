@@ -209,19 +209,43 @@ class GameStateManager {
       saveStatus: 'idle', // 'idle' | 'saving' | 'saved' | 'offline_delayed'
       lastSavedTime: null,
 
-      settings: {
-        musicVolume: 0.5,
-        sfxVolume: 0.8,
-        mouseSensitivity: 1.0,
-        graphicsQuality: (() => {
-          try {
-            return localStorage.getItem('aervyn_graphics_quality') || 'high';
-          } catch {
-            return 'high';
+      settings: (() => {
+        const base = {
+          masterVolume: 0.8,
+          musicVolume: 0.6,
+          sfxVolume: 0.8,
+          ambienceVolume: 0.7,
+          voiceVolume: 0.85,
+          uiVolume: 0.75,
+          mouseSensitivity: 1.0,
+          graphicsQuality: 'high',
+          cameraDistance: 7.0,
+          subtitles: true,
+          subtitleSize: 'medium',
+          subtitleBackground: 'subtle',
+          highContrast: false,
+          reducedMotion: false
+        };
+        try {
+          const raw = localStorage.getItem('aervyn_game_settings_v2');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return {
+              ...base,
+              ...parsed,
+              masterVolume: parsed.masterVolume !== undefined ? parsed.masterVolume / 100 : base.masterVolume,
+              musicVolume: parsed.musicVolume !== undefined ? parsed.musicVolume / 100 : base.musicVolume,
+              sfxVolume: parsed.sfxVolume !== undefined ? parsed.sfxVolume / 100 : base.sfxVolume,
+              ambienceVolume: (parsed.ambienceVolume !== undefined ? parsed.ambienceVolume : parsed.ambientVolume) !== undefined
+                ? (parsed.ambienceVolume !== undefined ? parsed.ambienceVolume : parsed.ambientVolume) / 100
+                : base.ambienceVolume,
+              voiceVolume: parsed.voiceVolume !== undefined ? parsed.voiceVolume / 100 : base.voiceVolume,
+              uiVolume: parsed.uiVolume !== undefined ? parsed.uiVolume / 100 : base.uiVolume
+            };
           }
-        })(),
-        cameraDistance: 7.0
-      }
+        } catch {}
+        return base;
+      })()
     };
   }
 

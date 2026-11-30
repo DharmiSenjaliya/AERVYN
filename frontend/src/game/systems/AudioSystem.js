@@ -5,6 +5,11 @@
  */
 
 import GameState from '../engine/GameState';
+import AudioManager from '../audio/AudioManager';
+import MusicManager from '../audio/MusicManager';
+import AmbientManager from '../audio/AmbientManager';
+import VoiceManager from '../audio/VoiceManager';
+import SFXManager from '../audio/SFXManager';
 
 class AudioSystemManager {
   constructor() {
@@ -40,6 +45,7 @@ class AudioSystemManager {
 
   setMuted(muted) {
     this.isMuted = muted;
+    AudioManager.setMuted(muted);
     if (this.ambientNodes) {
       this.ambientNodes.masterGain.gain.setValueAtTime(
         muted ? 0 : 0.08 * this.getMusicVolume(),
@@ -47,6 +53,46 @@ class AudioSystemManager {
       );
     }
   }
+
+  setMasterVolume(vol) { AudioManager.setMasterVolume(vol); }
+  setMusicVolume(vol) { AudioManager.setMusicVolume(vol); }
+  setAmbientVolume(vol) { AudioManager.setAmbientVolume(vol); }
+  setSfxVolume(vol) { AudioManager.setSfxVolume(vol); }
+  setVoiceVolume(vol) { AudioManager.setVoiceVolume(vol); }
+  setUIVolume(vol) { AudioManager.setUIVolume(vol); }
+
+  // Adaptive Music Controls
+  startMusic(state = 'EXPLORATION') { MusicManager.start(state); }
+  setMusicState(state) { MusicManager.setState(state); }
+  stopMusic() { MusicManager.stop(); }
+
+  // Environmental Ambience Controls
+  startWorldAmbience(worldId) { AmbientManager.startWorldAmbience(worldId); }
+  stopAmbience() {
+    AmbientManager.stopAmbience();
+    if (this.ambientNodes) {
+      try {
+        this.ambientNodes.noiseSource?.stop();
+        this.ambientNodes.osc1?.stop();
+        this.ambientNodes.osc2?.stop();
+      } catch {}
+      this.ambientNodes = null;
+      this.ambientRunning = false;
+    }
+  }
+
+  // Voice & Dialogue Pipeline
+  startDialogue(speaker) { VoiceManager.startDialogue(speaker); }
+  stopDialogue() { VoiceManager.stopDialogue(); }
+  playDialogueBlip(char) { VoiceManager.playSpeechBlip(char); }
+
+  // UI Sound Palette
+  playUIHover() { AudioManager.playUIHover(); }
+  playUIClick() { AudioManager.playUIClick(); }
+  playUIBack() { AudioManager.playUIBack(); }
+  playUISuccess() { AudioManager.playUISuccess(); }
+  playUIError() { AudioManager.playUIError(); }
+  playCheckpointSaved() { AudioManager.playCheckpointSaved(); }
 
   // 1. Continuous Environmental Forest & Wind Ambience
   startAmbience() {
@@ -570,7 +616,11 @@ class AudioSystemManager {
   }
 
   // 19. Dialogue Typewriter Acoustic Blip
-  playDialogueBlip() {
+  playDialogueBlip(char = '') {
+    if (VoiceManager && typeof VoiceManager.playSpeechBlip === 'function') {
+      VoiceManager.playSpeechBlip(char);
+      return;
+    }
     try {
       const ctx = this.getContext();
       if (!ctx) return;
