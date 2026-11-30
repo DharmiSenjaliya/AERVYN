@@ -5,6 +5,51 @@ All notable changes to the *AERVYN: ECHOES OF TIME* codebase are documented here
 
 ---
 
+## [Version 1.2.0] — 2026-11-30 (Cinematic Story & Narrative Architecture Upgrade — Prompt 17)
+
+### Story & Character Architecture
+- **Centralized Narrative Engine:**
+  - Implemented `StoryState.js` tracking active chapters, story flags, lore unlocks, and NPC relationship rapport.
+  - Implemented `ChapterManager.js` managing sequence flow from `PROLOGUE` through `THE_LOST_KINGDOM`, `THE_BROKEN_PRESENT`, `THE_FRACTURED_FUTURE`, `THE_LAST_TIMELINE`, and dual endings.
+  - Implemented `CharacterManager.js` managing emotional states and relationship stats across 5 major original characters.
+- **Original 3D Story Characters & NPCs:**
+  - **Archivist Eloria** (`archivist_eloria`): World 1 scholar guarding the Keystone courtyard.
+  - **Survivor Kael** (`survivor_kael`): World 2 cybernetic survivor searching for lost signals.
+  - **Witness Orion** (`witness_orion`): World 3 transcendent observer at the edge of the collapse.
+  - **The Chronarch** (`the_chronarch`): Antagonist and architect of absolute temporal determinism.
+  - **Chronologist Aethel** (`chronologist_aethel`): Final Chapter guide at the Zero Horizon convergence.
+  - Implemented `NPCEntity.jsx` featuring dynamic idle breathing, talking head nods, emotional gestures, runic base auras, and `[E] Speak` interaction.
+- **Branching Dialogue Engine:**
+  - Implemented `DialogueDefinitions.js` and `DialogueManager.js` with graph-based conversation nodes.
+  - Integrated consequence execution awarding `story_flags` and character affinity modifiers.
+  - Added Web Audio synthesis blips for typewriter letter reveals and dialogue progression.
+- **Multi-Shot Cinematic Camera & Cutscenes:**
+  - Implemented `CinematicCamera.js` with position/target lerping (`easeInOutCubic`), multi-shot choreography, dynamic camera shake, and clean ESC skip handling.
+  - Updated `ThirdPersonCamera.jsx` to yield control smoothly to the cinematic camera during active cutscenes.
+  - Registered 9 canonical cutscenes in `CutsceneManager.js` (`cutscene_w1_intro`, `cutscene_w1_echo`, `cutscene_w2_intro`, `cutscene_w3_intro`, `cutscene_chronarch_intro`, `cutscene_chronarch_defeat`, `cutscene_final_chapter`, `cutscene_ending_a`, `cutscene_ending_b`).
+  - Implemented `CutsceneOverlay.jsx` with 21:9 letterboxing, epoch subtitles, and title cards.
+- **Expanded Lore Codex:**
+  - Upgraded `StoryJournalModal.jsx` to support 8 categories (`characters`, `worlds`, `artifacts`, `timeline`, `chronarch`, `temporal_events`, `mysteries`, `endings`) with progressive unlock counters.
+- **Backend & Admin Systems:**
+  - Database migration adding `active_chapter`, `story_flags`, `unlocked_lore`, `dialogue_state`, and `character_relationships` to `player_progress`.
+  - Added `StoryController` with endpoints `/api/game/story/state`, `/api/game/story/save-state`, `/api/game/story/dialogue-choice`, and `/api/game/story/lore-unlock`.
+  - Added `AdminStoryController` with `/api/admin/story/overview` and `/api/admin/story/validate-content`.
+- **Testing & Verification:**
+  - Created `StoryAndDialogueTest.php` with 9 passing tests (43 assertions).
+  - 100% test pass rate across the full backend test suite: **91/91 tests passed (1323 assertions)**.
+  - Vite production build verified with 0 errors.
+
+---
+
+## [Version 1.1.0] — 2026-11-30 (Combat & Gameplay Systems Polish — Prompt 16)
+- Implemented real-time combat system (light attack, heavy attack, block, dodge, stamina system).
+- Added enemy AI with patrol, alert, chase, attack, hurt, and defeat states.
+- Implemented temporal abilities: Time Pulse, Chrono Dash, Temporal Freeze, and Recall.
+- Added 3-slot cloud save architecture with slot duplication and deletion.
+- Integrated Combat and Abilities feature tests with 100% pass rate.
+
+---
+
 ## [Version 1.0.0] — 2026-11-26 (Commercial Master Handover Release)
 
 ### Commercial Packaging & Handover Architecture (Prompt 11 & 12)

@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import GameState from '../../../engine/GameState';
 import AudioSystem from '../../../systems/AudioSystem';
 import CombatManager from '../../../combat/CombatManager';
+import CutsceneManager from '../../../story/CutsceneManager';
+import StoryState from '../../../story/StoryState';
 
 /**
  * World 3 Final Boss: THE CHRONARCH
@@ -33,6 +35,7 @@ export default function ChronarchBoss({ playerRef }) {
   const windowTimer = useRef(0);
   const lastDamageTime = useRef(0);
   const isDyingRef = useRef(false);
+  const hasTriggeredIntroRef = useRef(false);
 
   useEffect(() => {
     const unsub = GameState.subscribe((state) => {
@@ -42,7 +45,7 @@ export default function ChronarchBoss({ playerRef }) {
     // Player attack event listener (both generic and combat manager events)
     const handlePlayerAttack = (e) => {
       if (!bossGroupRef.current || !playerRef?.current) return;
-      if (!GameState.getState().boss.active || isDyingRef.current) return;
+      if (!GameState.getState().boss.active || isDyingRef.current || CutsceneManager.isPlaying()) return;
 
       const playerPos = playerRef.current.position;
       const bossPos = bossGroupRef.current.position;
@@ -78,6 +81,23 @@ export default function ChronarchBoss({ playerRef }) {
   useFrame((state, delta) => {
     if (!bossState.active || !bossGroupRef.current) return;
 
+    // Check Boss Intro Cutscene Trigger
+    if (!hasTriggeredIntroRef.current && playerRef?.current) {
+      const pPos = playerRef.current.position;
+      const bPos = bossGroupRef.current.position;
+      const dist = Math.hypot(pPos.x - bPos.x, pPos.z - bPos.z);
+
+      if (dist <= 18.0) {
+        hasTriggeredIntroRef.current = true;
+        if (!StoryState.hasFlag('chronarch_confronted')) {
+          CutsceneManager.playCutscene('cutscene_chronarch_intro');
+        }
+      }
+    }
+
+    // Suspend combat timers while cutscene is running
+    if (CutsceneManager.isPlaying()) return;
+
     const time = state.clock.elapsedTime;
     attackTimer.current += delta;
 
@@ -89,6 +109,7 @@ export default function ChronarchBoss({ playerRef }) {
       setShockwaveActive(false);
       setProjectiles([]);
       AudioSystem.playCollect?.();
+      CutsceneManager.playCutscene('cutscene_chronarch_defeat');
       return;
     }
 

@@ -38,6 +38,8 @@ use App\Http\Controllers\Admin\AdminBrandingController;
 use App\Http\Controllers\Admin\AdminProductContentController;
 use App\Http\Controllers\BuyerDemoController;
 use App\Http\Controllers\Admin\AdminBuyerDemoController;
+use App\Http\Controllers\StoryController;
+use App\Http\Controllers\Admin\AdminStoryController;
 
 /*
 |--------------------------------------------------------------------------
@@ -90,6 +92,14 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/session/recover', [GameController::class, 'recoverSession']);
         Route::post('/combat/encounter-complete', [GameController::class, 'recordEncounterCompletion']);
         Route::post('/ability/unlock', [GameController::class, 'unlockAbility']);
+
+        // Story, Cutscenes, Lore & Dialogue Systems
+        Route::prefix('story')->group(function () {
+            Route::get('/state', [StoryController::class, 'getState']);
+            Route::post('/save-state', [StoryController::class, 'saveState']);
+            Route::post('/dialogue-choice', [StoryController::class, 'recordDialogueChoice']);
+            Route::post('/lore-unlock', [StoryController::class, 'unlockLore']);
+        });
     });
 
     // Player Dashboard, Profile, Achievements & Leaderboard
@@ -238,5 +248,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/buyer-demo/links', [AdminBuyerDemoController::class, 'store']);
         Route::post('/buyer-demo/links/{id}/revoke', [AdminBuyerDemoController::class, 'revoke']);
         Route::get('/buyer-demo/analytics', [AdminBuyerDemoController::class, 'analytics']);
+
+        // 18. Story, Dialogue Trees & Cinematic Management
+        Route::get('/story/overview', [AdminStoryController::class, 'overview']);
+        Route::post('/story/validate-content', [AdminStoryController::class, 'validateContent']);
     });
 });

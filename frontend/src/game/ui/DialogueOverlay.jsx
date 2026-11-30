@@ -1,46 +1,61 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { MessageSquare, ArrowRight, FastForward } from 'lucide-react';
+import { MessageSquare, ArrowRight, FastForward, Sparkles, HelpCircle } from 'lucide-react';
 import GameState from '../engine/GameState';
 import AudioSystem from '../systems/AudioSystem';
-import Badge from '../../components/common/Badge';
+import DialogueManager from '../story/DialogueManager';
 
 /**
  * Story Campaign Interactive Dialogue Overlay
  * Provides cinematic narrative presentation with character portrait badges,
- * dynamic typewriting effect, acoustic dialogue blips, and intuitive keyboard navigation.
+ * dynamic typewriting effect, acoustic dialogue blips, branching choice buttons,
+ * and seamless keyboard/touch navigation.
  */
 export default function DialogueOverlay() {
-  const [dialogue, setDialogue] = useState(null);
+  const [managerSnapshot, setManagerSnapshot] = useState(DialogueManager.getSnapshot());
+  const [legacyDialogue, setLegacyDialogue] = useState(null);
   const [currentLineIndex, setCurrentLineIndex] = useState(0);
   const [displayedText, setDisplayedText] = useState('');
   const [isTyping, setIsTyping] = useState(false);
 
   const typingTimerRef = useRef(null);
 
+  // Subscribe to DialogueManager
+  useEffect(() => {
+    const unsub = DialogueManager.subscribe((snapshot) => {
+      setManagerSnapshot(snapshot);
+    });
+    return unsub;
+  }, []);
+
+  // Backward compatibility with legacy GameState.activeDialogue
   useEffect(() => {
     const unsub = GameState.subscribe((state) => {
-      if (state.activeDialogue && state.activeDialogue !== dialogue) {
-        setDialogue(state.activeDialogue);
+      if (state.activeDialogue && state.activeDialogue !== legacyDialogue) {
+        setLegacyDialogue(state.activeDialogue);
         setCurrentLineIndex(0);
-      } else if (!state.activeDialogue && dialogue) {
-        setDialogue(null);
+      } else if (!state.activeDialogue && legacyDialogue) {
+        setLegacyDialogue(null);
         setCurrentLineIndex(0);
-        setDisplayedText('');
       }
     });
     return unsub;
-  }, [dialogue]);
+  }, [legacyDialogue]);
 
-  const currentLine = dialogue?.lines?.[currentLineIndex] || null;
+  const activeText = managerSnapshot ? managerSnapshot.text : legacyDialogue?.lines?.[currentLineIndex]?.text || '';
+  const speakerName = managerSnapshot ? managerSnapshot.speaker : legacyDialogue?.speaker || 'Narrator';
+  const speakerTitle = managerSnapshot ? managerSnapshot.title : legacyDialogue?.title || 'Echo of Time';
+  const speakerColor = managerSnapshot ? managerSnapshot.color : legacyDialogue?.color || '#F5B942';
+  const emotion = managerSnapshot?.emotion || 'calm';
+  const choices = managerSnapshot?.choices || [];
+  const isEnd = managerSnapshot?.isEnd || false;
 
   // Typewriting effect
   useEffect(() => {
-    if (!currentLine) {
+    if (!activeText) {
       setDisplayedText('');
       return;
     }
 
-    const fullText = currentLine.text || '';
     setDisplayedText('');
     setIsTyping(true);
 
@@ -49,73 +64,84 @@ export default function DialogueOverlay() {
 
     typingTimerRef.current = setInterval(() => {
       charIdx++;
-      setDisplayedText(fullText.slice(0, charIdx));
+      setDisplayedText(activeText.slice(0, charIdx));
       if (charIdx % 3 === 0) {
-        AudioSystem.playDialogueBlip();
+        AudioSystem.playDialogueBlip?.();
       }
 
-      if (charIdx >= fullText.length) {
+      if (charIdx >= activeText.length) {
         clearInterval(typingTimerRef.current);
         setIsTyping(false);
       }
-    }, 24);
+    }, 20);
 
     return () => clearInterval(typingTimerRef.current);
-  }, [currentLine]);
+  }, [activeText]);
 
   const handleNext = () => {
-    if (!dialogue || !dialogue.lines) return;
-
     if (isTyping) {
-      // Instant finish current line
       clearInterval(typingTimerRef.current);
-      setDisplayedText(currentLine.text || '');
+      setDisplayedText(activeText);
       setIsTyping(false);
       return;
     }
 
-    if (currentLineIndex < dialogue.lines.length - 1) {
-      setCurrentLineIndex((prev) => prev + 1);
-    } else {
-      // End dialogue sequence
-      if (dialogue.onComplete) {
-        dialogue.onComplete();
+    if (managerSnapshot) {
+      if (choices.length === 0 || isEnd) {
+        DialogueManager.closeDialogue();
       }
-      GameState.closeDialogue();
+    } else if (legacyDialogue?.lines) {
+      if (currentLineIndex < legacyDialogue.lines.length - 1) {
+        setCurrentLineIndex((prev) => prev + 1);
+      } else {
+        if (legacyDialogue.onComplete) legacyDialogue.onComplete();
+        GameState.closeDialogue();
+      }
     }
   };
 
   const handleSkip = () => {
     clearInterval(typingTimerRef.current);
-    if (dialogue?.onComplete) {
-      dialogue.onComplete();
+    if (managerSnapshot) {
+      DialogueManager.closeDialogue();
+    } else {
+      if (legacyDialogue?.onComplete) legacyDialogue.onComplete();
+      GameState.closeDialogue();
     }
-    GameState.closeDialogue();
+  };
+
+  const handleSelectChoice = (choiceId) => {
+    DialogueManager.selectChoice(choiceId);
   };
 
   // Keyboard navigation: Space/Enter = Next, Escape = Skip
   useEffect(() => {
-    if (!dialogue) return;
+    if (!managerSnapshot && !legacyDialogue) return;
 
     const handleKeyDown = (e) => {
       if (e.key === ' ' || e.key === 'Enter') {
-        e.preventDefault();
-        handleNext();
+        if (choices.length === 0) {
+          e.preventDefault();
+          handleNext();
+        }
       } else if (e.key === 'Escape') {
         e.preventDefault();
         handleSkip();
+      } else if (choices.length > 0 && !isTyping) {
+        // Numeric choice selection: 1, 2, 3
+        const num = parseInt(e.key, 10);
+        if (!isNaN(num) && num >= 1 && num <= choices.length) {
+          e.preventDefault();
+          handleSelectChoice(choices[num - 1].id);
+        }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [dialogue, isTyping, currentLineIndex]);
+  }, [managerSnapshot, legacyDialogue, isTyping, choices]);
 
-  if (!dialogue || !currentLine) return null;
-
-  const speakerName = currentLine.speaker || dialogue.speaker || 'Narrator';
-  const speakerTitle = currentLine.title || dialogue.title || 'Echo of Time';
-  const speakerColor = currentLine.color || dialogue.color || '#F5B942';
+  if (!managerSnapshot && !legacyDialogue) return null;
 
   return (
     <div
@@ -137,10 +163,10 @@ export default function DialogueOverlay() {
           borderRadius: 'var(--radius-md)',
           borderColor: speakerColor,
           boxShadow: `0 0 25px rgba(0, 0, 0, 0.7), inset 0 0 20px rgba(${speakerColor === '#F5B942' ? '245, 185, 66' : '0, 217, 255'}, 0.08)`,
-          background: 'rgba(8, 10, 20, 0.94)'
+          background: 'rgba(8, 10, 20, 0.95)'
         }}
       >
-        {/* Header: Speaker Badge and Progress */}
+        {/* Header: Speaker Badge, Emotion & Skip */}
         <div
           style={{
             display: 'flex',
@@ -179,31 +205,41 @@ export default function DialogueOverlay() {
             >
               // {speakerTitle}
             </span>
+            {emotion && emotion !== 'calm' && (
+              <span
+                style={{
+                  fontSize: '0.68rem',
+                  textTransform: 'uppercase',
+                  padding: '2px 8px',
+                  borderRadius: '10px',
+                  background: 'rgba(255,255,255,0.06)',
+                  color: 'var(--color-text-dim)',
+                  border: '1px solid rgba(255,255,255,0.1)'
+                }}
+              >
+                {emotion}
+              </span>
+            )}
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>
-              {currentLineIndex + 1} / {dialogue.lines.length}
-            </span>
-            <button
-              onClick={handleSkip}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: 'var(--color-text-muted)',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.25rem',
-                fontSize: '0.72rem',
-                padding: '0.2rem 0.5rem',
-                borderRadius: '4px'
-              }}
-              title="Skip dialogue [ESC]"
-            >
-              <FastForward size={12} /> Skip
-            </button>
-          </div>
+          <button
+            onClick={handleSkip}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: 'var(--color-text-muted)',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.25rem',
+              fontSize: '0.72rem',
+              padding: '0.2rem 0.5rem',
+              borderRadius: '4px'
+            }}
+            title="Skip dialogue [ESC]"
+          >
+            <FastForward size={12} /> Skip [ESC]
+          </button>
         </div>
 
         {/* Text Body */}
@@ -213,7 +249,7 @@ export default function DialogueOverlay() {
             lineHeight: 1.65,
             color: '#F1F5F9',
             minHeight: '4.2rem',
-            marginBottom: '1rem',
+            marginBottom: '1.25rem',
             fontFamily: 'inherit'
           }}
         >
@@ -233,36 +269,72 @@ export default function DialogueOverlay() {
           )}
         </div>
 
-        {/* Action Prompt */}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'flex-end',
-            alignItems: 'center'
-          }}
-        >
-          <button
-            onClick={handleNext}
+        {/* Branching Choices or Continue Button */}
+        {choices.length > 0 && !isTyping ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+            {choices.map((choice, index) => (
+              <button
+                key={choice.id}
+                onClick={() => handleSelectChoice(choice.id)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '0.65rem 1.15rem',
+                  background: 'rgba(22, 30, 53, 0.75)',
+                  border: '1px solid rgba(0, 217, 255, 0.3)',
+                  borderRadius: 'var(--radius-sm)',
+                  color: '#FFFFFF',
+                  fontSize: '0.9rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  transition: 'all 0.2s ease',
+                  textAlign: 'left'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.borderColor = 'var(--color-gold)';
+                  e.currentTarget.style.background = 'rgba(245, 185, 66, 0.15)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.borderColor = 'rgba(0, 217, 255, 0.3)';
+                  e.currentTarget.style.background = 'rgba(22, 30, 53, 0.75)';
+                }}
+              >
+                <span>{choice.text}</span>
+                <span style={{ fontSize: '0.72rem', color: 'var(--color-gold)' }}>[{index + 1}]</span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div
             style={{
               display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              padding: '0.45rem 1.1rem',
-              background: 'rgba(255, 255, 255, 0.08)',
-              border: `1px solid ${speakerColor}`,
-              borderRadius: 'var(--radius-sm)',
-              color: '#FFFFFF',
-              fontSize: '0.8rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-              transition: 'all 0.2s ease'
+              justifyContent: 'flex-end',
+              alignItems: 'center'
             }}
           >
-            <span>{isTyping ? 'Reveal All' : currentLineIndex < dialogue.lines.length - 1 ? 'Continue' : 'Close'}</span>
-            <span style={{ fontSize: '0.68rem', color: speakerColor }}>[Space]</span>
-            <ArrowRight size={14} />
-          </button>
-        </div>
+            <button
+              onClick={handleNext}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                padding: '0.45rem 1.1rem',
+                background: 'rgba(255, 255, 255, 0.08)',
+                border: `1px solid ${speakerColor}`,
+                borderRadius: 'var(--radius-sm)',
+                color: '#FFFFFF',
+                fontSize: '0.8rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+                transition: 'all 0.2s ease'
+              }}
+            >
+              <span>{isTyping ? 'Reveal All' : isEnd ? 'Close [Space]' : 'Continue [Space]'}</span>
+              <ArrowRight size={14} />
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

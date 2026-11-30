@@ -153,6 +153,11 @@ class GameController extends Controller
             'combat_stats' => 'sometimes|array',
             'puzzle_states' => 'sometimes|array',
             'defeated_encounters' => 'sometimes|array',
+            'active_chapter' => 'sometimes|string',
+            'story_flags' => 'sometimes|array',
+            'unlocked_lore' => 'sometimes|array',
+            'dialogue_state' => 'sometimes|array',
+            'character_relationships' => 'sometimes|array',
         ]);
 
         $worldId = $validated['world_id'] ?? 'world_1';
@@ -230,6 +235,28 @@ class GameController extends Controller
         if (isset($validated['defeated_encounters'])) {
             $existingEncounters = $progress->defeated_encounters ?? [];
             $progress->defeated_encounters = array_values(array_unique(array_merge($existingEncounters, $validated['defeated_encounters'])));
+        }
+
+        if (isset($validated['active_chapter'])) {
+            $progress->active_chapter = $validated['active_chapter'];
+        }
+
+        if (isset($validated['story_flags'])) {
+            $existingFlags = $progress->story_flags ?? [];
+            $progress->story_flags = array_values(array_unique(array_merge($existingFlags, $validated['story_flags'])));
+        }
+
+        if (isset($validated['unlocked_lore'])) {
+            $existingLore = $progress->unlocked_lore ?? [];
+            $progress->unlocked_lore = array_values(array_unique(array_merge($existingLore, $validated['unlocked_lore'])));
+        }
+
+        if (isset($validated['character_relationships'])) {
+            $progress->character_relationships = array_merge($progress->character_relationships ?? [], $validated['character_relationships']);
+        }
+
+        if (isset($validated['dialogue_state'])) {
+            $progress->dialogue_state = array_merge($progress->dialogue_state ?? [], $validated['dialogue_state']);
         }
 
         if (!empty($validated['playtime_increment'])) {

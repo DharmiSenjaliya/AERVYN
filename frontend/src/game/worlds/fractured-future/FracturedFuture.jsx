@@ -12,6 +12,8 @@ import ArchiveTerminal from './objects/ArchiveTerminal';
 import TimelineEngine from './objects/TimelineEngine';
 import ChronarchBoss from './boss/ChronarchBoss';
 import EncounterManager from '../../enemies/EncounterManager';
+import NPCEntity from '../../npcs/NPCEntity';
+import StoryTrigger from '../../story/StoryTrigger';
 
 /**
  * World 3: The Fractured Future — Master 3D Assembler
@@ -25,6 +27,20 @@ export default function FracturedFuture({ playerRef }) {
 
       {/* 2. Floating Celestial Islands & Skywalk Bridges */}
       <FloatingIslands />
+
+      {/* World 3 Arrival Story Trigger */}
+      <StoryTrigger
+        triggerId="w3_intro"
+        position={[0, 5, 20]}
+        radius={5.0}
+        cutsceneId="cutscene_w3_intro"
+      />
+
+      {/* Original NPC: Orion — The Future Witness */}
+      <NPCEntity
+        npcId="witness_orion"
+        position={[12, 5, 10]}
+      />
 
       {/* 3. Mission 1: Arrival at the End of Time — Chrono Beacon */}
       <ChronoBeacon />

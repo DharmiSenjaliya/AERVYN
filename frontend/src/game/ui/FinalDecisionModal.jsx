@@ -4,7 +4,9 @@ import Logo from '../../components/common/Logo';
 import Badge from '../../components/common/Badge';
 import GameState from '../engine/GameState';
 import AudioSystem from '../systems/AudioSystem';
-import axios from 'axios';
+import CutsceneManager from '../story/CutsceneManager';
+import StoryState from '../story/StoryState';
+import api from '../../services/api';
 
 /**
  * World 4: The Final Decision Modal
@@ -28,38 +30,33 @@ export default function FinalDecisionModal({ isOpen, onClose, onCompleteEnding }
     setIsSubmitting(true);
 
     try {
-      // 1. Update GameState with selected ending
+      // 1. Update GameState & StoryState with selected ending
       GameState.setEnding(selectedEnding);
+      StoryState.setFlag(selectedEnding === 'ending_b' ? 'chose_ending_b' : 'chose_ending_a');
 
       // 2. Persist to Laravel Backend
-      const token = localStorage.getItem('token');
-      if (token) {
-        await axios.post(
-          'http://127.0.0.1:8000/api/game/complete-world',
-          {
-            world_id: 'world_final',
-            step_reached: 4,
-            ending_selected: selectedEnding
-          },
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-              Accept: 'application/json'
-            }
-          }
-        ).catch(() => {});
-      }
+      try {
+        await api.post('/game/complete-world', {
+          world_id: 'world_final',
+          step_reached: 4,
+          ending_selected: selectedEnding
+        });
+      } catch {}
 
-      // 3. Notify parent to display Campaign Ending Sequence
-      if (onCompleteEnding) {
-        onCompleteEnding(selectedEnding);
-      }
       onClose();
+
+      // 3. Play Ending Cinematic, then trigger completion
+      const cutsceneId = selectedEnding === 'ending_b' ? 'cutscene_ending_b' : 'cutscene_ending_a';
+      CutsceneManager.playCutscene(cutsceneId, () => {
+        if (onCompleteEnding) {
+          onCompleteEnding(selectedEnding);
+        }
+      });
     } catch {
+      onClose();
       if (onCompleteEnding) {
         onCompleteEnding(selectedEnding);
       }
-      onClose();
     } finally {
       setIsSubmitting(false);
     }

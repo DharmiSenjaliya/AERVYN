@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import GameState from '../engine/GameState';
 import DesktopControls from '../controls/DesktopControls';
 import CollisionSystem from '../systems/CollisionSystem';
+import CinematicCamera from './CinematicCamera';
 
 /**
  * Professional Third-Person Dynamic Camera System
@@ -12,6 +13,7 @@ import CollisionSystem from '../systems/CollisionSystem';
  * - Wall collision clipping prevention (pulls camera closer if a wall blocks line-of-sight)
  * - Ground clearance clamp
  * - Mobile touch swipe rotation support
+ * - Cinematic Camera interpolation handoff
  */
 export default function ThirdPersonCamera({ targetRef }) {
   const { camera } = useThree();
@@ -28,7 +30,7 @@ export default function ThirdPersonCamera({ targetRef }) {
   useEffect(() => {
     // 1. Mouse Wheel Zoom Listener
     const handleWheel = (e) => {
-      if (GameState.getState().currentScene === 'playing') {
+      if (GameState.getState().currentScene === 'playing' && !CinematicCamera.isActive()) {
         const delta = e.deltaY * 0.005;
         distanceRef.current = Math.max(3.5, Math.min(12.0, distanceRef.current + delta));
       }
@@ -36,7 +38,7 @@ export default function ThirdPersonCamera({ targetRef }) {
 
     // 2. Mobile Touch Camera Look Listener
     const handleTouchCamera = (e) => {
-      if (GameState.getState().currentScene === 'playing') {
+      if (GameState.getState().currentScene === 'playing' && !CinematicCamera.isActive()) {
         const { dx, dy } = e.detail;
         angles.current.yaw -= dx;
         angles.current.pitch = Math.max(-0.2, Math.min(1.15, angles.current.pitch + dy));
@@ -53,6 +55,12 @@ export default function ThirdPersonCamera({ targetRef }) {
   }, []);
 
   useFrame((_, delta) => {
+    // Yield to Cinematic Camera when cutscene or cinematic shot is active
+    if (CinematicCamera.isActive()) {
+      CinematicCamera.update(camera, delta);
+      return;
+    }
+
     if (!targetRef.current) return;
 
     // 1. Consume desktop mouse movement deltas

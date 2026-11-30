@@ -14,6 +14,8 @@ import TemporalAnomalyField from './hazards/TemporalAnomalyField';
 import CheckpointStone from '../lost-kingdom/objects/CheckpointStone';
 import EncounterManager from '../../enemies/EncounterManager';
 import TemporalHazardField from '../../hazards/TemporalHazardField';
+import NPCEntity from '../../npcs/NPCEntity';
+import StoryTrigger from '../../story/StoryTrigger';
 
 /**
  * World 2: The Broken Present - Master 3D Environment Assembler
@@ -27,6 +29,20 @@ export default function BrokenPresent() {
       <DestroyedCity />
       <UndergroundLab position={[0, 0, -28]} />
       <TimeAnomalyZone position={[0, 0, -10]} />
+
+      {/* World 2 Opening Story Trigger */}
+      <StoryTrigger
+        triggerId="w2_intro"
+        position={[0, 0, 8]}
+        radius={4.5}
+        cutsceneId="cutscene_w2_intro"
+      />
+
+      {/* Original NPC: Kael — The Signal Survivor */}
+      <NPCEntity
+        npcId="survivor_kael"
+        position={[-3, 0, -17]}
+      />
 
       {/* 2. Mission 1: City Access Terminal */}
       <CityTerminal position={[0, 0, 7]} />

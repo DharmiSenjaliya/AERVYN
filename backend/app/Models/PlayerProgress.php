@@ -29,6 +29,11 @@ class PlayerProgress extends Model
         'combat_stats',
         'puzzle_states',
         'defeated_encounters',
+        'active_chapter',
+        'story_flags',
+        'unlocked_lore',
+        'dialogue_state',
+        'character_relationships',
         'playtime_seconds',
     ];
 
@@ -43,6 +48,10 @@ class PlayerProgress extends Model
             'combat_stats' => 'array',
             'puzzle_states' => 'array',
             'defeated_encounters' => 'array',
+            'story_flags' => 'array',
+            'unlocked_lore' => 'array',
+            'dialogue_state' => 'array',
+            'character_relationships' => 'array',
             'checkpoint_position' => 'array',
             'is_completed' => 'boolean',
             'campaign_completed' => 'boolean',

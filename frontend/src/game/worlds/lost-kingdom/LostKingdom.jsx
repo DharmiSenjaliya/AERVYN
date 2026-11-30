@@ -9,6 +9,8 @@ import PuzzleMechanism from './objects/PuzzleMechanism';
 import CheckpointStone from './objects/CheckpointStone';
 import EncounterManager from '../../enemies/EncounterManager';
 import TemporalObject from '../../puzzles/TemporalObject';
+import NPCEntity from '../../npcs/NPCEntity';
+import StoryTrigger from '../../story/StoryTrigger';
 
 /**
  * World 1: The Lost Kingdom - Full 3D Environment Assembler
@@ -22,10 +24,23 @@ export default function LostKingdom() {
       <CastleRuins />
       <ForestTerrain />
 
-      {/* 2. Step 3 & 4: Chrono Keystone Pedestal */}
+      {/* 2. Step 3 & 4: Chrono Keystone Pedestal & First Echo Story Trigger */}
       <ChronoKeystone position={[0, 0, 0]} />
+      <StoryTrigger
+        triggerId="w1_echo"
+        position={[0, 0, 0]}
+        radius={3.2}
+        cutsceneId="cutscene_w1_echo"
+        visualRune={true}
+      />
 
-      {/* 3. Steps 5 & 6: Three Temporal Energy Fragments */}
+      {/* 3. Original NPC: Eloria — The Last Archivist */}
+      <NPCEntity
+        npcId="archivist_eloria"
+        position={[-5, 0, 2]}
+      />
+
+      {/* 4. Steps 5 & 6: Three Temporal Energy Fragments */}
       {/* Fragment 1: West Colonnade Ruins */}
       <EnergyFragment
         id="fragment_antiquity"

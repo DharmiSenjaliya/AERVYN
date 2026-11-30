@@ -13,10 +13,12 @@ import VictoryScreen from '../ui/VictoryScreen';
 import GameOverScreen from '../ui/GameOverScreen';
 import IntroCinematic from '../ui/IntroCinematic';
 import DialogueOverlay from '../ui/DialogueOverlay';
+import CutsceneOverlay from '../ui/CutsceneOverlay';
 import StoryJournalModal from '../ui/StoryJournalModal';
 import FinalDecisionModal from '../ui/FinalDecisionModal';
 import CampaignEndingScreen from '../ui/CampaignEndingScreen';
 import SaveSystem from '../systems/SaveSystem';
+import StoryManager from '../story/StoryManager';
 
 /**
  * AERVYN 3D Game Engine - Multi-World Scene & State Orchestrator
@@ -35,6 +37,9 @@ export default function GameEngine() {
   const [campaignEndingActive, setCampaignEndingActive] = useState(false);
 
   useEffect(() => {
+    // 0. Initialize StoryManager
+    StoryManager.init();
+
     // 1. Detect touch device / viewport width
     const checkMobile = () => {
       const touchAvailable = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
@@ -171,6 +176,9 @@ export default function GameEngine() {
 
           {/* Interactive Dialogue System Overlay */}
           <DialogueOverlay />
+
+          {/* Cinematic Cutscene Overlay */}
+          <CutsceneOverlay />
 
           {/* Story Journal Modal [J] */}
           <StoryJournalModal

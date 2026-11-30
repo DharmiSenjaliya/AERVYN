@@ -3,6 +3,8 @@ import ZeroHorizon from './environment/ZeroHorizon';
 import SynchronizationMatrix from './objects/SynchronizationMatrix';
 import PrimordialCore from './objects/PrimordialCore';
 import EncounterManager from '../../enemies/EncounterManager';
+import NPCEntity from '../../npcs/NPCEntity';
+import StoryTrigger from '../../story/StoryTrigger';
 
 /**
  * World 4: The Last Timeline (The Zero Horizon) — Master 3D Assembler
@@ -15,6 +17,20 @@ export default function LastTimeline({ playerRef }) {
     <group>
       {/* 1. Transcendent Celestial Sanctuary Environment */}
       <ZeroHorizon />
+
+      {/* Zero Horizon Arrival Story Trigger */}
+      <StoryTrigger
+        triggerId="w4_intro"
+        position={[0, 0, 10]}
+        radius={5.0}
+        cutsceneId="cutscene_final_chapter"
+      />
+
+      {/* Original NPC: Aethel — The Chronologist */}
+      <NPCEntity
+        npcId="chronologist_aethel"
+        position={[0, 0, -8]}
+      />
 
       {/* 2. Primordial Trial Combat Encounter */}
       <EncounterManager
