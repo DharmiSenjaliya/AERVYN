@@ -122,8 +122,19 @@ class GameStateManager {
         isGrounded: true,
         isSprinting: false,
         isMoving: false,
+        isInvulnerable: false,
+        isBlocking: false,
         animation: 'idle'
       },
+
+      unlockedAbilities: ['time_pulse', 'chrono_dash'],
+      combatStats: {
+        enemiesDefeated: 0,
+        encountersCleared: 0,
+        damageDealt: 0
+      },
+      puzzleStates: {},
+      defeatedEncounters: [],
 
       mission: { ...cfg.mission },
 
@@ -266,10 +277,63 @@ class GameStateManager {
     }
   }
 
-  // Damage player from hazards (security drones / anomaly arcs)
+  // Add Chrono Energy
+  addChronoEnergy(amount) {
+    const current = this.state.player.chronoEnergy;
+    const max = this.state.player.maxChronoEnergy || 100;
+    const next = Math.min(max, current + amount);
+    if (next !== current) {
+      this.state.player.chronoEnergy = next;
+      this.notify();
+    }
+  }
+
+  // Consume Chrono Energy
+  consumeChronoEnergy(amount) {
+    const current = this.state.player.chronoEnergy;
+    const next = Math.max(0, current - amount);
+    this.state.player.chronoEnergy = next;
+    this.notify();
+    return next;
+  }
+
+  // Set Player Invulnerability
+  setPlayerInvulnerable(invulnerable, durationMs = 0) {
+    this.state.player.isInvulnerable = invulnerable;
+    this.notify();
+    if (invulnerable && durationMs > 0) {
+      setTimeout(() => {
+        this.state.player.isInvulnerable = false;
+        this.notify();
+      }, durationMs);
+    }
+  }
+
+  // Set Player Blocking state
+  setPlayerBlocking(isBlocking) {
+    this.state.player.isBlocking = isBlocking;
+    this.notify();
+  }
+
+  // Heal player
+  healPlayer(amount) {
+    const max = this.state.player.maxHealth || 100;
+    this.state.player.health = Math.min(max, this.state.player.health + amount);
+    this.notify();
+  }
+
+  // Damage player with blocking reduction and invulnerability guard
   damagePlayer(amount) {
+    if (this.state.player.isInvulnerable) return;
+
+    let finalAmount = amount;
+    if (this.state.player.isBlocking) {
+      finalAmount = Math.round(amount * 0.2); // 80% damage reduction while blocking!
+      AudioSystem.playPlayerBlock?.();
+    }
+
     const currentHealth = this.state.player.health;
-    const newHealth = Math.max(0, currentHealth - amount);
+    const newHealth = Math.max(0, currentHealth - finalAmount);
 
     this.setState({
       damageFlash: true,
@@ -281,11 +345,38 @@ class GameStateManager {
 
     setTimeout(() => {
       this.setState({ damageFlash: false });
-    }, 200);
+    }, 220);
 
     if (newHealth <= 0) {
       this.setScene('gameover');
     }
+  }
+
+  setUnlockedAbilities(abilities) {
+    this.setState({ unlockedAbilities: abilities });
+  }
+
+  recordEnemyDefeated(count = 1) {
+    const stats = this.state.combatStats || { enemiesDefeated: 0, encountersCleared: 0, damageDealt: 0 };
+    stats.enemiesDefeated += count;
+    this.setState({ combatStats: { ...stats } });
+  }
+
+  recordDefeatedEncounter(encounterId) {
+    const current = this.state.defeatedEncounters || [];
+    if (!current.includes(encounterId)) {
+      const stats = this.state.combatStats || { enemiesDefeated: 0, encountersCleared: 0, damageDealt: 0 };
+      stats.encountersCleared = (stats.encountersCleared || 0) + 1;
+      this.setState({
+        defeatedEncounters: [...current, encounterId],
+        combatStats: { ...stats }
+      });
+    }
+  }
+
+  setPuzzleState(puzzleKey, val) {
+    const states = { ...this.state.puzzleStates, [puzzleKey]: val };
+    this.setState({ puzzleStates: states });
   }
 
   // World 1: Collect Energy Fragment

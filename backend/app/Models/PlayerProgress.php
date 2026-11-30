@@ -25,6 +25,10 @@ class PlayerProgress extends Model
         'ending_selected',
         'campaign_completed',
         'story_journal',
+        'unlocked_abilities',
+        'combat_stats',
+        'puzzle_states',
+        'defeated_encounters',
         'playtime_seconds',
     ];
 
@@ -35,6 +39,10 @@ class PlayerProgress extends Model
             'completed_objectives' => 'array',
             'inventory' => 'array',
             'story_journal' => 'array',
+            'unlocked_abilities' => 'array',
+            'combat_stats' => 'array',
+            'puzzle_states' => 'array',
+            'defeated_encounters' => 'array',
             'checkpoint_position' => 'array',
             'is_completed' => 'boolean',
             'campaign_completed' => 'boolean',

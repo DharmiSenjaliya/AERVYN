@@ -12,6 +12,8 @@ import TimelineGateway from './objects/TimelineGateway';
 import SecurityDrone from './hazards/SecurityDrone';
 import TemporalAnomalyField from './hazards/TemporalAnomalyField';
 import CheckpointStone from '../lost-kingdom/objects/CheckpointStone';
+import EncounterManager from '../../enemies/EncounterManager';
+import TemporalHazardField from '../../hazards/TemporalHazardField';
 
 /**
  * World 2: The Broken Present - Master 3D Environment Assembler
@@ -64,16 +66,34 @@ export default function BrokenPresent() {
       {/* 6. Mission 4: Underground Lab Armored Bulkhead */}
       <LabBulkhead position={[0, 0, -20]} />
 
-      {/* 7. Mission 5: Phase Alignment Environmental Puzzle */}
+      {/* 7. Combat Encounter: Bulkhead Breach */}
+      <EncounterManager
+        encounterId="w2_bulkhead_drones"
+        worldId="broken_present"
+        encounterTitle="Bulkhead Anomaly Breach"
+        triggerPosition={[0, 0, -18]}
+        triggerRadius={11.0}
+        xpReward={200}
+        enemies={[
+          { id: 'w2_drone_1', type: 'time_warped_drone', position: [-3, 0, -19] },
+          { id: 'w2_drone_2', type: 'time_warped_drone', position: [3, 0, -19] },
+          { id: 'w2_anomaly_1', type: 'anomaly_entity', position: [0, 0, -21] }
+        ]}
+      />
+
+      {/* 8. Mission 5: Phase Alignment Environmental Puzzle */}
       <PhaseAlignmentPuzzle position={[0, 0, -28]} />
 
-      {/* 8. Mission 6: Central Time Core Reactor */}
+      {/* 9. Dynamic Hazard Field */}
+      <TemporalHazardField position={[6, 0, -6]} radius={3.2} />
+
+      {/* 10. Mission 6: Central Time Core Reactor */}
       <CentralTimeCore position={[0, 4.5, -36]} />
 
-      {/* 9. Mission 7: Stabilized Timeline Gateway Portal */}
+      {/* 11. Mission 7: Stabilized Timeline Gateway Portal */}
       <TimelineGateway position={[0, 4.5, -42]} />
 
-      {/* 10. Environmental Threats & Hazards */}
+      {/* 12. Environmental Threats & Hazards */}
       {/* Patrol Drone on Highway */}
       <SecurityDrone startPos={[-4, 3.2, 8]} endPos={[4, 3.2, 8]} speed={1.6} />
 

@@ -11,6 +11,7 @@ import LabyrinthSwitch from './objects/LabyrinthSwitch';
 import ArchiveTerminal from './objects/ArchiveTerminal';
 import TimelineEngine from './objects/TimelineEngine';
 import ChronarchBoss from './boss/ChronarchBoss';
+import EncounterManager from '../../enemies/EncounterManager';
 
 /**
  * World 3: The Fractured Future — Master 3D Assembler
@@ -82,11 +83,26 @@ export default function FracturedFuture({ playerRef }) {
       <ResearchSpire />
       <ArchiveTerminal />
 
-      {/* 8. Mission 6: The Final Confrontation — Arena & The Chronarch Boss */}
+      {/* 8. Spire Vanguard Combat Encounter */}
+      <EncounterManager
+        encounterId="w3_spire_guardians"
+        worldId="fractured_future"
+        encounterTitle="Research Spire Vanguard"
+        triggerPosition={[0, 2, -45]}
+        triggerRadius={12.0}
+        xpReward={250}
+        enemies={[
+          { id: 'w3_hunter_1', type: 'chrono_hunter', position: [-4, 2, -47] },
+          { id: 'w3_hunter_2', type: 'chrono_hunter', position: [4, 2, -47] },
+          { id: 'w3_warden_1', type: 'future_warden', position: [0, 2, -50] }
+        ]}
+      />
+
+      {/* 9. Mission 6: The Final Confrontation — Arena & The Chronarch Boss */}
       <BossArena />
       <ChronarchBoss playerRef={playerRef} />
 
-      {/* 9. Mission 7: The Fractured Future — Master Timeline Engine Dais */}
+      {/* 10. Mission 7: The Fractured Future — Master Timeline Engine Dais */}
       <TimelineEngine />
     </group>
   );

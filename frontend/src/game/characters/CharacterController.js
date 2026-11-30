@@ -20,11 +20,37 @@ export class CharacterController {
     this.gravity = 27.0;
     this.isInteracting = false;
     this.interactTimer = 0;
+    this.isDodging = false;
+    this.dodgeTimer = 0;
+    this.dodgeDirection = new THREE.Vector2(0, 0);
   }
 
   triggerInteractAnimation() {
     this.isInteracting = true;
     this.interactTimer = 0.6; // 600ms reach animation
+  }
+
+  triggerDodge(playerGroup) {
+    if (this.isDodging) return false;
+
+    // Determine dash direction from movement velocity, or facing direction if stationary
+    let dirX = this.currentVelocity.x;
+    let dirZ = this.currentVelocity.y;
+    const len = Math.sqrt(dirX * dirX + dirZ * dirZ);
+
+    if (len > 0.1) {
+      this.dodgeDirection.set(dirX / len, dirZ / len);
+    } else {
+      // Dash in character facing direction
+      const rot = playerGroup ? playerGroup.rotation.y : this.characterRotation;
+      this.dodgeDirection.set(-Math.sin(rot), -Math.cos(rot));
+    }
+
+    this.isDodging = true;
+    this.dodgeTimer = 0.32; // 320ms dash phase
+    AudioSystem.playPlayerDodge();
+    GameState.setPlayerInvulnerable(450);
+    return true;
   }
 
   update(playerGroup, movementInput, delta) {
@@ -34,11 +60,18 @@ export class CharacterController {
     const isMoving = forward !== 0 || right !== 0;
     const targetSpeed = isMoving ? (sprint ? 9.8 : 5.4) : 0;
 
-    // 1. Interaction Timer Countdown
+    // 1. Interaction & Dodge Timer Countdowns
     if (this.isInteracting) {
       this.interactTimer -= delta;
       if (this.interactTimer <= 0) {
         this.isInteracting = false;
+      }
+    }
+
+    if (this.isDodging) {
+      this.dodgeTimer -= delta;
+      if (this.dodgeTimer <= 0) {
+        this.isDodging = false;
       }
     }
 
@@ -70,9 +103,14 @@ export class CharacterController {
     }
 
     // Smooth Velocity Interpolation (Acceleration & Deceleration to eliminate sliding)
-    const accelRate = isMoving ? 14.0 : 18.0;
-    this.currentVelocity.x += (targetMoveX - this.currentVelocity.x) * accelRate * delta;
-    this.currentVelocity.y += (targetMoveZ - this.currentVelocity.y) * accelRate * delta;
+    if (this.isDodging) {
+      this.currentVelocity.x = this.dodgeDirection.x * 16.5;
+      this.currentVelocity.y = this.dodgeDirection.y * 16.5;
+    } else {
+      const accelRate = isMoving ? 14.0 : 18.0;
+      this.currentVelocity.x += (targetMoveX - this.currentVelocity.x) * accelRate * delta;
+      this.currentVelocity.y += (targetMoveZ - this.currentVelocity.y) * accelRate * delta;
+    }
 
     // Smooth Direction-based Character Rotation
     if (isMoving) {

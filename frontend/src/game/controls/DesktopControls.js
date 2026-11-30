@@ -6,6 +6,7 @@
 import GameState from '../engine/GameState';
 import InteractionSystem from '../systems/InteractionSystem';
 import AudioSystem from '../systems/AudioSystem';
+import ChronoAbilityManager from '../abilities/ChronoAbilityManager';
 
 class DesktopControlsManager {
   constructor() {
@@ -20,11 +21,14 @@ class DesktopControlsManager {
 
     this.mouseDelta = { x: 0, y: 0 };
     this.initialized = false;
+    this.isRightMouseDown = false;
 
     this.onKeyDown = this.handleKeyDown.bind(this);
     this.onKeyUp = this.handleKeyUp.bind(this);
     this.onMouseMove = this.handleMouseMove.bind(this);
     this.onMouseDown = this.handleMouseDown.bind(this);
+    this.onMouseUp = this.handleMouseUp.bind(this);
+    this.onContextMenu = this.handleContextMenu.bind(this);
   }
 
   init() {
@@ -33,6 +37,8 @@ class DesktopControlsManager {
     window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('mousemove', this.onMouseMove);
     window.addEventListener('mousedown', this.onMouseDown);
+    window.addEventListener('mouseup', this.onMouseUp);
+    window.addEventListener('contextmenu', this.onContextMenu);
     this.initialized = true;
   }
 
@@ -41,7 +47,15 @@ class DesktopControlsManager {
     window.removeEventListener('keyup', this.onKeyUp);
     window.removeEventListener('mousemove', this.onMouseMove);
     window.removeEventListener('mousedown', this.onMouseDown);
+    window.removeEventListener('mouseup', this.onMouseUp);
+    window.removeEventListener('contextmenu', this.onContextMenu);
     this.initialized = false;
+  }
+
+  handleContextMenu(e) {
+    if (GameState.getState().currentScene === 'playing') {
+      e.preventDefault();
+    }
   }
 
   handleKeyDown(e) {
@@ -80,6 +94,22 @@ class DesktopControlsManager {
       window.dispatchEvent(new CustomEvent('aervyn:player-attack'));
     }
 
+    // Chrono Dash / Dodge trigger [Q]
+    if (key === 'q') {
+      window.dispatchEvent(new CustomEvent('aervyn:player-dodge'));
+    }
+
+    // Chrono Abilities [1, 2, 3, 4]
+    if (e.key === '1') {
+      ChronoAbilityManager.triggerAbility('time_pulse');
+    } else if (e.key === '2') {
+      ChronoAbilityManager.triggerAbility('temporal_slow');
+    } else if (e.key === '3') {
+      ChronoAbilityManager.triggerAbility('time_freeze');
+    } else if (e.key === '4') {
+      ChronoAbilityManager.triggerAbility('temporal_reveal');
+    }
+
     // Inventory toggle [I]
     if (key === 'i') {
       window.dispatchEvent(new CustomEvent('aervyn:toggle-inventory'));
@@ -97,11 +127,27 @@ class DesktopControlsManager {
   }
 
   handleMouseDown(e) {
-    if (GameState.getState().currentScene === 'playing' && e.button === 0) {
-      // Don't trigger if clicking on HUD buttons or modals
-      if (!e.target.closest('button') && !e.target.closest('.glass-panel')) {
-        window.dispatchEvent(new CustomEvent('aervyn:player-attack'));
-      }
+    if (GameState.getState().currentScene !== 'playing') return;
+
+    // Don't trigger if clicking on HUD buttons or modals
+    if (e.target.closest('button') || e.target.closest('.glass-panel') || e.target.closest('input')) {
+      return;
+    }
+
+    if (e.button === 0) {
+      // Primary Attack (Left click)
+      window.dispatchEvent(new CustomEvent('aervyn:player-attack'));
+    } else if (e.button === 2) {
+      // Temporal Shield Block (Right click)
+      this.isRightMouseDown = true;
+      window.dispatchEvent(new CustomEvent('aervyn:combat-block-start'));
+    }
+  }
+
+  handleMouseUp(e) {
+    if (e.button === 2 && this.isRightMouseDown) {
+      this.isRightMouseDown = false;
+      window.dispatchEvent(new CustomEvent('aervyn:combat-block-end'));
     }
   }
 

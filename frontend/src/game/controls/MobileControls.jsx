@@ -1,8 +1,9 @@
 import React, { useRef } from 'react';
-import { ArrowUp, Zap, Sparkles, Pause } from 'lucide-react';
+import { ArrowUp, Zap, Sparkles, Pause, Shield, Wind, Disc } from 'lucide-react';
 import VirtualJoystick from './VirtualJoystick';
 import InteractionSystem from '../systems/InteractionSystem';
 import GameState from '../engine/GameState';
+import ChronoAbilityManager from '../abilities/ChronoAbilityManager';
 
 /**
  * Mobile Touch Controls Overlay
@@ -110,13 +111,101 @@ export default function MobileControls({
           style={{
             display: 'flex',
             flexDirection: 'column',
-            gap: '0.85rem',
+            gap: '0.65rem',
             alignItems: 'flex-end',
             pointerEvents: 'auto',
             marginBottom: '0.5rem'
           }}
         >
-          {/* Top Action Row: Attack [F] and Interact [E] */}
+          {/* Tactical Combat Row: Block [RMB], Dodge [Q], Chrono Pulse [1] */}
+          <div style={{ display: 'flex', gap: '0.55rem' }}>
+            {/* Block / Shield Button */}
+            <button
+              onTouchStart={(e) => {
+                e.stopPropagation();
+                window.dispatchEvent(new CustomEvent('aervyn:combat-block-start'));
+              }}
+              onTouchEnd={(e) => {
+                e.stopPropagation();
+                window.dispatchEvent(new CustomEvent('aervyn:combat-block-end'));
+              }}
+              style={{
+                width: '46px',
+                height: '46px',
+                borderRadius: '50%',
+                background: 'linear-gradient(135deg, #0284C7 0%, #0369A1 100%)',
+                border: '2px solid #38BDF8',
+                color: '#FFFFFF',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 0 10px rgba(56, 189, 248, 0.4)',
+                fontWeight: 800,
+                fontSize: '0.62rem'
+              }}
+              aria-label="Block"
+            >
+              <Shield size={15} />
+              <span>DEF</span>
+            </button>
+
+            {/* Dodge / Dash Button */}
+            <button
+              onTouchStart={(e) => {
+                e.stopPropagation();
+                window.dispatchEvent(new CustomEvent('aervyn:player-dodge'));
+              }}
+              style={{
+                width: '46px',
+                height: '46px',
+                borderRadius: '50%',
+                background: 'linear-gradient(135deg, #7C3AED 0%, #5B21B6 100%)',
+                border: '2px solid #C084FC',
+                color: '#FFFFFF',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 0 10px rgba(192, 132, 252, 0.4)',
+                fontWeight: 800,
+                fontSize: '0.62rem'
+              }}
+              aria-label="Dodge"
+            >
+              <Wind size={15} />
+              <span>DASH</span>
+            </button>
+
+            {/* Chrono Pulse Button */}
+            <button
+              onTouchStart={(e) => {
+                e.stopPropagation();
+                ChronoAbilityManager.triggerAbility('time_pulse');
+              }}
+              style={{
+                width: '46px',
+                height: '46px',
+                borderRadius: '50%',
+                background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
+                border: '2px solid #34D399',
+                color: '#FFFFFF',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 0 10px rgba(52, 211, 153, 0.4)',
+                fontWeight: 800,
+                fontSize: '0.62rem'
+              }}
+              aria-label="Time Pulse"
+            >
+              <Disc size={15} />
+              <span>PULSE</span>
+            </button>
+          </div>
+
+          {/* Primary Action Row: Attack [F] and Interact [E] */}
           <div style={{ display: 'flex', gap: '0.75rem' }}>
             {/* Attack Button [F] */}
             <button
@@ -125,8 +214,8 @@ export default function MobileControls({
                 window.dispatchEvent(new CustomEvent('aervyn:player-attack'));
               }}
               style={{
-                width: '56px',
-                height: '56px',
+                width: '54px',
+                height: '54px',
                 borderRadius: '50%',
                 background: 'linear-gradient(135deg, #EF4444 0%, #991B1B 100%)',
                 border: '2px solid #FCA5A5',
@@ -152,8 +241,8 @@ export default function MobileControls({
                 InteractionSystem.trigger();
               }}
               style={{
-                width: '56px',
-                height: '56px',
+                width: '54px',
+                height: '54px',
                 borderRadius: '50%',
                 background: 'linear-gradient(135deg, #F5B942 0%, #D48800 100%)',
                 border: '2px solid #FFE082',

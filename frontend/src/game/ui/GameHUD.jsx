@@ -13,12 +13,17 @@ import {
   Cloud,
   CloudOff,
   Check,
-  Loader2
+  Loader2,
+  Shield,
+  Snowflake,
+  Wind,
+  Lock
 } from 'lucide-react';
 import GameState from '../engine/GameState';
 import AudioSystem from '../systems/AudioSystem';
 import Badge from '../../components/common/Badge';
 import InventoryModal from './InventoryModal';
+import ChronoAbilityManager, { CHRONO_ABILITIES } from '../abilities/ChronoAbilityManager';
 
 /**
  * Enhanced In-Game Cinematic HUD Overlay
@@ -27,6 +32,13 @@ import InventoryModal from './InventoryModal';
  */
 export default function GameHUD({ onPause = () => {}, isMobile = false }) {
   const [hudState, setHudState] = useState(GameState.getState());
+  const [abilityState, setAbilityState] = useState({
+    cooldowns: ChronoAbilityManager.cooldowns,
+    activeEffects: ChronoAbilityManager.activeEffects,
+    unlocked: GameState.getState().unlockedAbilities || ['time_pulse', 'chrono_dash']
+  });
+  const [encounterBanner, setEncounterBanner] = useState(null);
+  const [floaters, setFloaters] = useState([]);
   const [muted, setMuted] = useState(false);
   const [inventoryOpen, setInventoryOpen] = useState(false);
 
@@ -35,15 +47,44 @@ export default function GameHUD({ onPause = () => {}, isMobile = false }) {
       setHudState({ ...state });
     });
 
+    const unsubAbilities = ChronoAbilityManager.subscribe((state) => {
+      setAbilityState(state);
+    });
+
     const handleToggleInventory = () => {
       setInventoryOpen((prev) => !prev);
     };
 
+    const handleEncounterStart = (e) => {
+      setEncounterBanner({ type: 'start', title: e.detail.title });
+      setTimeout(() => setEncounterBanner((prev) => (prev?.title === e.detail.title ? null : prev)), 3500);
+    };
+
+    const handleEncounterComplete = (e) => {
+      setEncounterBanner({ type: 'complete', title: e.detail.title, xp: e.detail.xpEarned });
+      setTimeout(() => setEncounterBanner((prev) => (prev?.title === e.detail.title ? null : prev)), 4000);
+    };
+
+    const handleCombatFloater = (e) => {
+      const f = e.detail;
+      setFloaters((prev) => [...prev, f]);
+      setTimeout(() => {
+        setFloaters((prev) => prev.filter((item) => item.id !== f.id));
+      }, 1000);
+    };
+
     window.addEventListener('aervyn:toggle-inventory', handleToggleInventory);
+    window.addEventListener('aervyn:encounter-start', handleEncounterStart);
+    window.addEventListener('aervyn:encounter-complete', handleEncounterComplete);
+    window.addEventListener('aervyn:combat-floater', handleCombatFloater);
 
     return () => {
       unsub();
+      unsubAbilities();
       window.removeEventListener('aervyn:toggle-inventory', handleToggleInventory);
+      window.removeEventListener('aervyn:encounter-start', handleEncounterStart);
+      window.removeEventListener('aervyn:encounter-complete', handleEncounterComplete);
+      window.removeEventListener('aervyn:combat-floater', handleCombatFloater);
     };
   }, []);
 
@@ -337,6 +378,54 @@ export default function GameHUD({ onPause = () => {}, isMobile = false }) {
           </div>
         )}
 
+        {/* ENCOUNTER BANNER NOTIFICATION */}
+        {encounterBanner && (
+          <div
+            className="glass-panel"
+            style={{
+              alignSelf: 'center',
+              marginTop: '0.4rem',
+              padding: '0.45rem 1.4rem',
+              borderRadius: 'var(--radius-full)',
+              border: encounterBanner.type === 'complete' ? '1px solid var(--color-gold)' : '1px solid #EF4444',
+              background: encounterBanner.type === 'complete' ? 'rgba(245, 185, 66, 0.25)' : 'rgba(239, 68, 68, 0.25)',
+              boxShadow: '0 0 20px rgba(0, 0, 0, 0.7)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.6rem'
+            }}
+          >
+            <span style={{ fontWeight: 800, fontSize: '0.82rem', color: encounterBanner.type === 'complete' ? '#F5B942' : '#F87171' }}>
+              {encounterBanner.type === 'complete'
+                ? `✨ ENCOUNTER CLEARED: ${encounterBanner.title} (+${encounterBanner.xp} XP)`
+                : `⚔️ COMBAT ENGAGED: ${encounterBanner.title}`}
+            </span>
+          </div>
+        )}
+
+        {/* ACTIVE COMBAT SHIELD STATUS */}
+        {player.isBlocking && (
+          <div
+            className="glass-panel"
+            style={{
+              alignSelf: 'center',
+              marginTop: '0.3rem',
+              padding: '0.3rem 0.9rem',
+              borderRadius: 'var(--radius-full)',
+              border: '1px solid #00D9FF',
+              background: 'rgba(0, 217, 255, 0.2)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.45rem'
+            }}
+          >
+            <Shield size={13} color="#00D9FF" />
+            <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#00D9FF' }}>
+              CHRONO SHIELD ACTIVE (80% DAMAGE REDUCTION)
+            </span>
+          </div>
+        )}
+
         {/* 2. CENTER INTERACTION PROMPT PILL */}
         {interactionPrompt && (
           <div
@@ -389,7 +478,7 @@ export default function GameHUD({ onPause = () => {}, isMobile = false }) {
             className="glass-panel"
             style={{
               padding: '0.75rem 1.15rem',
-              maxWidth: isMobile ? '240px' : '360px',
+              maxWidth: isMobile ? '220px' : '340px',
               borderLeft: '4px solid var(--color-cyan)',
               background: 'rgba(8, 11, 24, 0.85)'
             }}
@@ -405,6 +494,121 @@ export default function GameHUD({ onPause = () => {}, isMobile = false }) {
             <p style={{ fontSize: '0.82rem', color: '#FFFFFF', lineHeight: 1.4, margin: 0 }}>
               {mission.currentObjective}
             </p>
+          </div>
+
+          {/* Chrono Ability Hotbar (Desktop & Tablet) */}
+          <div
+            className="glass-panel hide-mobile"
+            style={{
+              padding: '0.35rem 0.6rem',
+              display: isMobile ? 'none' : 'flex',
+              alignItems: 'center',
+              gap: '0.5rem',
+              background: 'rgba(8, 11, 24, 0.9)',
+              border: '1px solid rgba(0, 217, 255, 0.3)',
+              borderRadius: 'var(--radius-lg)'
+            }}
+          >
+            {Object.values(CHRONO_ABILITIES).map((ability) => {
+              const isUnlocked = (abilityState.unlocked || []).includes(ability.id);
+              const cd = abilityState.cooldowns?.[ability.id] || 0;
+              const hasEnergy = player.chronoEnergy >= ability.energyCost;
+
+              return (
+                <button
+                  key={ability.id}
+                  onClick={() => isUnlocked && ChronoAbilityManager.triggerAbility(ability.id)}
+                  disabled={!isUnlocked || cd > 0 || !hasEnergy}
+                  style={{
+                    position: 'relative',
+                    width: '44px',
+                    height: '44px',
+                    borderRadius: '8px',
+                    background: isUnlocked
+                      ? cd > 0
+                        ? 'rgba(15, 23, 42, 0.7)'
+                        : 'rgba(22, 30, 53, 0.85)'
+                      : 'rgba(10, 15, 29, 0.5)',
+                    border: isUnlocked
+                      ? cd > 0
+                        ? '1px solid rgba(255,255,255,0.1)'
+                        : `1px solid ${ability.color}`
+                      : '1px dashed rgba(255,255,255,0.15)',
+                    color: isUnlocked ? ability.color : 'rgba(255,255,255,0.3)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: isUnlocked && cd <= 0 && hasEnergy ? 'pointer' : 'default',
+                    overflow: 'hidden',
+                    boxShadow: isUnlocked && cd <= 0 ? `0 0 10px ${ability.color}33` : 'none',
+                    transition: 'all 0.2s ease'
+                  }}
+                  title={`${ability.name} [${ability.key}] - Cost: ${ability.energyCost} Energy\n${ability.description}`}
+                >
+                  {/* Cooldown Overlay */}
+                  {cd > 0 && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        background: 'rgba(0, 0, 0, 0.78)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: '#FFFFFF',
+                        fontWeight: 800,
+                        fontSize: '0.72rem'
+                      }}
+                    >
+                      {cd.toFixed(1)}s
+                    </div>
+                  )}
+
+                  {!isUnlocked ? (
+                    <Lock size={15} />
+                  ) : ability.icon === 'Zap' ? (
+                    <Zap size={16} />
+                  ) : ability.icon === 'Clock' ? (
+                    <Clock size={16} />
+                  ) : ability.icon === 'Snowflake' ? (
+                    <Snowflake size={16} />
+                  ) : ability.icon === 'Move' ? (
+                    <Wind size={16} />
+                  ) : (
+                    <Sparkles size={16} />
+                  )}
+
+                  {/* Keybind badge */}
+                  <span
+                    style={{
+                      position: 'absolute',
+                      top: '2px',
+                      left: '3px',
+                      fontSize: '0.52rem',
+                      fontWeight: 800,
+                      color: isUnlocked ? '#FFFFFF' : 'rgba(255,255,255,0.4)'
+                    }}
+                  >
+                    {ability.key}
+                  </span>
+
+                  {/* Energy badge */}
+                  <span
+                    style={{
+                      position: 'absolute',
+                      bottom: '2px',
+                      right: '3px',
+                      fontSize: '0.48rem',
+                      fontWeight: 700,
+                      color: hasEnergy ? 'var(--color-cyan)' : '#EF4444'
+                    }}
+                  >
+                    {ability.energyCost}
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
           {/* Collectibles Tracker (Fragments for W1, Cores for W2, Chrono Shards for W3) */}
@@ -500,6 +704,29 @@ export default function GameHUD({ onPause = () => {}, isMobile = false }) {
             )}
           </div>
         </div>
+      </div>
+
+      {/* FLOATING COMBAT NUMBERS OVERLAY */}
+      <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden', zIndex: 60 }}>
+        {floaters.map((floater) => (
+          <div
+            key={floater.id}
+            style={{
+              position: 'absolute',
+              top: '42%',
+              left: '50%',
+              transform: 'translate(-50%, -50%)',
+              color: floater.color || '#00D9FF',
+              fontWeight: 900,
+              fontSize: '1.45rem',
+              letterSpacing: '0.04em',
+              textShadow: '0 0 10px rgba(0,0,0,0.9), 0 0 20px currentColor',
+              animation: 'fadeUp 1s ease-out forwards'
+            }}
+          >
+            {floater.text}
+          </div>
+        ))}
       </div>
 
       {/* Inventory Modal Overlay */}

@@ -7,6 +7,8 @@ import EnergyFragment from './objects/EnergyFragment';
 import AncientDoor from './objects/AncientDoor';
 import PuzzleMechanism from './objects/PuzzleMechanism';
 import CheckpointStone from './objects/CheckpointStone';
+import EncounterManager from '../../enemies/EncounterManager';
+import TemporalObject from '../../puzzles/TemporalObject';
 
 /**
  * World 1: The Lost Kingdom - Full 3D Environment Assembler
@@ -52,13 +54,37 @@ export default function LostKingdom() {
         position={[0, 0, -8]}
       />
 
-      {/* 5. Step 7: Ancient Stone Gate */}
+      {/* 5. Courtyard Combat Encounter */}
+      <EncounterManager
+        encounterId="w1_courtyard_sentinels"
+        worldId="lost_kingdom"
+        encounterTitle="Courtyard Guardians"
+        triggerPosition={[-3, 0, -10]}
+        triggerRadius={10.0}
+        xpReward={150}
+        enemies={[
+          { id: 'w1_guard_1', type: 'temporal_guardian', position: [-4.5, 0, -11] },
+          { id: 'w1_guard_2', type: 'temporal_guardian', position: [-1.5, 0, -11] },
+          { id: 'w1_sentinel_1', type: 'ruined_sentinel', position: [-3.0, 0, -13] }
+        ]}
+      />
+
+      {/* 6. Temporal Puzzle Object */}
+      <TemporalObject
+        puzzleKey="w1_past_dial"
+        position={[-7, 0, -7]}
+        title="Ancient Timeline Dial"
+        initialState="present"
+        targetState="past"
+      />
+
+      {/* 7. Step 7: Ancient Stone Gate */}
       <AncientDoor position={[0, 0, -18]} />
 
-      {/* 6. Step 8: Chrono Alignment Mechanism Puzzle */}
+      {/* 8. Step 8: Chrono Alignment Mechanism Puzzle */}
       <PuzzleMechanism position={[0, 0, -24]} />
 
-      {/* 7. Steps 9 & 10: Central Time Portal */}
+      {/* 9. Steps 9 & 10: Central Time Portal */}
       <TimePortal position={[0, 5, -31]} />
     </group>
   );

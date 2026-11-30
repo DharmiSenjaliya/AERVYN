@@ -149,6 +149,10 @@ class GameController extends Controller
             'checkpoint_id' => 'sometimes|string',
             'checkpoint_position' => 'sometimes|array',
             'playtime_increment' => 'sometimes|integer|min:0',
+            'unlocked_abilities' => 'sometimes|array',
+            'combat_stats' => 'sometimes|array',
+            'puzzle_states' => 'sometimes|array',
+            'defeated_encounters' => 'sometimes|array',
         ]);
 
         $worldId = $validated['world_id'] ?? 'world_1';
@@ -208,6 +212,24 @@ class GameController extends Controller
 
         if (isset($validated['checkpoint_position'])) {
             $progress->checkpoint_position = $validated['checkpoint_position'];
+        }
+
+        if (isset($validated['unlocked_abilities'])) {
+            $existingAbilities = $progress->unlocked_abilities ?? ['time_pulse'];
+            $progress->unlocked_abilities = array_values(array_unique(array_merge($existingAbilities, $validated['unlocked_abilities'])));
+        }
+
+        if (isset($validated['combat_stats'])) {
+            $progress->combat_stats = array_merge($progress->combat_stats ?? [], $validated['combat_stats']);
+        }
+
+        if (isset($validated['puzzle_states'])) {
+            $progress->puzzle_states = array_merge($progress->puzzle_states ?? [], $validated['puzzle_states']);
+        }
+
+        if (isset($validated['defeated_encounters'])) {
+            $existingEncounters = $progress->defeated_encounters ?? [];
+            $progress->defeated_encounters = array_values(array_unique(array_merge($existingEncounters, $validated['defeated_encounters'])));
         }
 
         if (!empty($validated['playtime_increment'])) {
@@ -726,6 +748,143 @@ class GameController extends Controller
                 'playtime_seconds' => $progress?->playtime_seconds ?? $session->duration_seconds,
                 'last_active_at' => $session->last_active_at?->toIso8601String(),
             ],
+        ]);
+    }
+
+    /**
+     * Record combat encounter completion & award legitimate XP
+     */
+    public function recordEncounterCompletion(Request $request)
+    {
+        $user = $request->user();
+        $validated = $request->validate([
+            'encounter_id' => 'required|string',
+            'world_id' => 'required|string',
+            'save_slot' => 'sometimes|integer|min:1|max:3',
+            'enemies_defeated' => 'sometimes|integer|min:1',
+        ]);
+
+        $slot = (int) ($validated['save_slot'] ?? 1);
+        $worldId = $validated['world_id'];
+        $encounterId = $validated['encounter_id'];
+
+        $progress = PlayerProgress::where('user_id', $user->id)
+            ->where('world_id', $worldId)
+            ->where('save_slot', $slot)
+            ->first();
+
+        if (! $progress) {
+            return response()->json(['status' => 'error', 'message' => 'Progress record not found.'], 404);
+        }
+
+        $defeated = $progress->defeated_encounters ?? [];
+        $firstTime = !in_array($encounterId, $defeated);
+
+        if ($firstTime) {
+            $defeated[] = $encounterId;
+            $progress->defeated_encounters = $defeated;
+
+            $stats = $progress->combat_stats ?? ['enemies_defeated' => 0, 'encounters_cleared' => 0];
+            $stats['encounters_cleared'] = ($stats['encounters_cleared'] ?? 0) + 1;
+            $stats['enemies_defeated'] = ($stats['enemies_defeated'] ?? 0) + ($validated['enemies_defeated'] ?? 1);
+            $progress->combat_stats = $stats;
+            $progress->save();
+
+            $xpAward = 150;
+            if (str_contains($encounterId, 'boss') || str_contains($encounterId, 'chronarch') || str_contains($encounterId, 'warden')) {
+                $xpAward = 350;
+            }
+            \App\Services\PlayerProgressionService::awardXp($user, $xpAward, "Combat Encounter Cleared: {$encounterId}");
+            $newAchievements = \App\Services\AchievementService::syncForUser($user);
+
+            return response()->json([
+                'status' => 'success',
+                'message' => "Encounter '{$encounterId}' neutralized.",
+                'first_time' => true,
+                'xp_awarded' => $xpAward,
+                'new_level' => $user->level,
+                'total_xp' => $user->xp,
+                'new_achievements' => $newAchievements,
+                'progress' => $progress,
+            ]);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "Encounter '{$encounterId}' cleared (repeat).",
+            'first_time' => false,
+            'xp_awarded' => 0,
+            'progress' => $progress,
+        ]);
+    }
+
+    /**
+     * Unlock Chrono Ability with server-side world progression gates
+     */
+    public function unlockAbility(Request $request)
+    {
+        $user = $request->user();
+        $validated = $request->validate([
+            'ability_id' => 'required|string|in:time_pulse,temporal_slow,chrono_dash,time_freeze,temporal_reveal',
+            'world_id' => 'required|string',
+            'save_slot' => 'sometimes|integer|min:1|max:3',
+        ]);
+
+        $slot = (int) ($validated['save_slot'] ?? 1);
+        $abilityId = $validated['ability_id'];
+        $worldId = $validated['world_id'];
+
+        $progress = PlayerProgress::where('user_id', $user->id)
+            ->where('world_id', $worldId)
+            ->where('save_slot', $slot)
+            ->first();
+
+        if (! $progress) {
+            return response()->json(['status' => 'error', 'message' => 'Progress record not found.'], 404);
+        }
+
+        // Server-side progression gate validation
+        $valid = true;
+        $reason = '';
+        if ($abilityId === 'chrono_dash' && $worldId === 'world_1' && $progress->current_step < 2) {
+            $valid = false;
+            $reason = 'Chrono Dash requires unlocking traversal in World 1.';
+        } elseif ($abilityId === 'temporal_slow' && $worldId === 'world_2' && $progress->current_step < 2) {
+            $valid = false;
+            $reason = 'Temporal Slow requires recovering the communication relay in World 2.';
+        } elseif ($abilityId === 'time_freeze' && $worldId === 'world_3' && $progress->current_step < 3) {
+            $valid = false;
+            $reason = 'Time Freeze requires acquiring Chrono Shards in World 3.';
+        } elseif ($abilityId === 'temporal_reveal' && $worldId === 'world_final' && $progress->current_step < 2) {
+            $valid = false;
+            $reason = 'Temporal Reveal requires reaching the Zero Horizon matrix.';
+        }
+
+        if (! $valid) {
+            return response()->json(['status' => 'error', 'message' => $reason], 422);
+        }
+
+        $abilities = $progress->unlocked_abilities ?? ['time_pulse'];
+        if (!in_array($abilityId, $abilities)) {
+            $abilities[] = $abilityId;
+            $progress->unlocked_abilities = array_values(array_unique($abilities));
+            $progress->save();
+
+            \App\Services\PlayerProgressionService::awardXp($user, 100, "Chrono Ability Unlocked: {$abilityId}");
+            $newAchievements = \App\Services\AchievementService::syncForUser($user);
+
+            return response()->json([
+                'status' => 'success',
+                'message' => "Temporal ability '{$abilityId}' unlocked!",
+                'unlocked_abilities' => $progress->unlocked_abilities,
+                'new_achievements' => $newAchievements,
+            ]);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "Ability '{$abilityId}' already unlocked.",
+            'unlocked_abilities' => $progress->unlocked_abilities,
         ]);
     }
 }

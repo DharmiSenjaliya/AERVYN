@@ -20,6 +20,8 @@ export default function PlayerCharacter({ playerRef, mobileInput = null }) {
   const controller = useRef(new CharacterController());
 
   const [isAttacking, setIsAttacking] = useState(false);
+  const [isBlocking, setIsBlocking] = useState(false);
+  const [isDodgingVisual, setIsDodgingVisual] = useState(false);
 
   // Mesh limb refs for animation
   const torsoRef = useRef();
@@ -31,6 +33,7 @@ export default function PlayerCharacter({ playerRef, mobileInput = null }) {
   const capeRef = useRef();
   const visorRef = useRef();
   const attackBladeRef = useRef();
+  const shieldAuraRef = useRef();
 
   useEffect(() => {
     // Listen for interaction events to trigger reach pose
@@ -44,11 +47,37 @@ export default function PlayerCharacter({ playerRef, mobileInput = null }) {
       setTimeout(() => setIsAttacking(false), 260);
     };
 
+    const handleBlockStart = () => {
+      setIsBlocking(true);
+      GameState.setPlayerBlocking(true);
+      AudioSystem.playPlayerBlock();
+    };
+
+    const handleBlockEnd = () => {
+      setIsBlocking(false);
+      GameState.setPlayerBlocking(false);
+    };
+
+    const handleDodgeEvent = () => {
+      const didDodge = controller.current.triggerDodge(playerRef.current);
+      if (didDodge) {
+        setIsDodgingVisual(true);
+        setTimeout(() => setIsDodgingVisual(false), 340);
+      }
+    };
+
     window.addEventListener('aervyn:player-interact', handleInteractEvent);
     window.addEventListener('aervyn:player-attack', handleAttackEvent);
+    window.addEventListener('aervyn:combat-block-start', handleBlockStart);
+    window.addEventListener('aervyn:combat-block-end', handleBlockEnd);
+    window.addEventListener('aervyn:player-dodge', handleDodgeEvent);
+
     return () => {
       window.removeEventListener('aervyn:player-interact', handleInteractEvent);
       window.removeEventListener('aervyn:player-attack', handleAttackEvent);
+      window.removeEventListener('aervyn:combat-block-start', handleBlockStart);
+      window.removeEventListener('aervyn:combat-block-end', handleBlockEnd);
+      window.removeEventListener('aervyn:player-dodge', handleDodgeEvent);
     };
   }, []);
 
@@ -106,7 +135,21 @@ export default function PlayerCharacter({ playerRef, mobileInput = null }) {
       }
       if (torsoRef.current) torsoRef.current.rotation.y = 0.35;
     }
-    // B. Interacting Pose (Arm Reach)
+    // B. Blocking Pose (Temporal Shield Guard)
+    else if (isBlocking) {
+      if (leftArmRef.current) {
+        leftArmRef.current.rotation.x = -1.45;
+        leftArmRef.current.rotation.y = 0.35;
+        leftArmRef.current.rotation.z = -0.4;
+      }
+      if (rightArmRef.current) {
+        rightArmRef.current.rotation.x = -1.45;
+        rightArmRef.current.rotation.y = -0.35;
+        rightArmRef.current.rotation.z = 0.4;
+      }
+      if (torsoRef.current) torsoRef.current.rotation.x = -0.08;
+    }
+    // C. Interacting Pose (Arm Reach)
     else if (isInteracting) {
       if (rightArmRef.current) {
         rightArmRef.current.rotation.x = -1.35; // Extend arm forward toward relic
@@ -164,12 +207,44 @@ export default function PlayerCharacter({ playerRef, mobileInput = null }) {
     if (visorRef.current) {
       visorRef.current.material.emissiveIntensity = 2.0 + Math.sin(time * 3.5) * 0.5;
     }
+
+    // Shield Aura Rotation
+    if (isBlocking && shieldAuraRef.current) {
+      shieldAuraRef.current.rotation.z += delta * 1.8;
+    }
   });
 
   return (
     <group ref={playerRef} position={[0, 0, 6]}>
       {/* --- TORSO & CHEST ARMOR --- */}
       <group ref={torsoRef} position={[0, 0.85, 0]}>
+        {/* Temporal Shield Energy Barrier when Blocking */}
+        {isBlocking && (
+          <group ref={shieldAuraRef} position={[0, 0.42, 0.48]}>
+            <mesh rotation={[0, 0, Math.PI / 6]}>
+              <circleGeometry args={[0.7, 6]} />
+              <meshStandardMaterial
+                color="#00D9FF"
+                emissive="#00D9FF"
+                emissiveIntensity={1.8}
+                transparent
+                opacity={0.55}
+                side={THREE.DoubleSide}
+              />
+            </mesh>
+            <mesh position={[0, 0, 0.02]}>
+              <ringGeometry args={[0.28, 0.35, 24]} />
+              <meshStandardMaterial
+                color="#F5B942"
+                emissive="#F5B942"
+                emissiveIntensity={2.4}
+                side={THREE.DoubleSide}
+              />
+            </mesh>
+            <pointLight color="#00D9FF" intensity={6} distance={4} />
+          </group>
+        )}
+
         {/* Upper Chest Plate */}
         <mesh position={[0, 0.35, 0]} castShadow>
           <boxGeometry args={[0.62, 0.55, 0.34]} />
@@ -309,6 +384,24 @@ export default function PlayerCharacter({ playerRef, mobileInput = null }) {
           <meshStandardMaterial color="#1e293b" roughness={0.6} />
         </mesh>
       </group>
+
+      {/* Chrono Dash / Dodge Phase Shift Visual Ring */}
+      {isDodgingVisual && (
+        <group position={[0, 0.12, 0]}>
+          <mesh rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[0.25, 1.15, 24]} />
+            <meshStandardMaterial
+              color="#38BDF8"
+              emissive="#38BDF8"
+              emissiveIntensity={3.2}
+              transparent
+              opacity={0.65}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+          <pointLight color="#38BDF8" intensity={8} distance={5} />
+        </group>
+      )}
     </group>
   );
 }

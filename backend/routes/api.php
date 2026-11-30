@@ -88,6 +88,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/reset', [GameController::class, 'resetRun']);
         Route::post('/session/heartbeat', [GameController::class, 'sessionHeartbeat']);
         Route::get('/session/recover', [GameController::class, 'recoverSession']);
+        Route::post('/combat/encounter-complete', [GameController::class, 'recordEncounterCompletion']);
+        Route::post('/ability/unlock', [GameController::class, 'unlockAbility']);
     });
 
     // Player Dashboard, Profile, Achievements & Leaderboard

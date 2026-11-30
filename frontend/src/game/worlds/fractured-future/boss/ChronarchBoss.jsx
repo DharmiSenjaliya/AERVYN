@@ -1,16 +1,17 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import GameState from '../../../systems/../engine/GameState';
+import GameState from '../../../engine/GameState';
 import AudioSystem from '../../../systems/AudioSystem';
+import CombatManager from '../../../combat/CombatManager';
 
 /**
  * World 3 Final Boss: THE CHRONARCH
  * Architect of Temporal Stasis
  * Features:
  * - 4.2m towering celestial entity with energy armor and holographic wing blades
- * - 3 Combat Phases with distinct telegraphs, energy attacks, and vulnerability windows
- * - Real damage registration: Player presses [F] / clicks / taps ATK within range to deal damage
+ * - 3 Combat Phases with distinct telegraphs, projectile barrages, and 4s vulnerability windows
+ * - Real damage registration: Player presses [F] / Left Click / ATK within range to deal damage
  * - Checkpoint safety: Player respawns right before the arena if defeated
  */
 export default function ChronarchBoss({ playerRef }) {
@@ -18,8 +19,6 @@ export default function ChronarchBoss({ playerRef }) {
   const coreRef = useRef();
   const leftWingRef = useRef();
   const rightWingRef = useRef();
-  const shockwaveRef = useRef();
-  const projectileRef = useRef();
 
   const [bossState, setBossState] = useState(GameState.getState().boss);
   const [shockwaveActive, setShockwaveActive] = useState(false);
@@ -27,42 +26,52 @@ export default function ChronarchBoss({ playerRef }) {
   const [telegraphWarning, setTelegraphWarning] = useState(false);
   const [isVulnerable, setIsVulnerable] = useState(false);
   const [isHurtFlash, setIsHurtFlash] = useState(false);
+  const [projectiles, setProjectiles] = useState([]);
 
   // Attack timer refs
   const attackTimer = useRef(0);
   const windowTimer = useRef(0);
   const lastDamageTime = useRef(0);
+  const isDyingRef = useRef(false);
 
   useEffect(() => {
     const unsub = GameState.subscribe((state) => {
       setBossState({ ...state.boss });
     });
 
-    // Player attack event listener
-    const handlePlayerAttack = () => {
+    // Player attack event listener (both generic and combat manager events)
+    const handlePlayerAttack = (e) => {
       if (!bossGroupRef.current || !playerRef?.current) return;
-      if (!GameState.getState().boss.active) return;
+      if (!GameState.getState().boss.active || isDyingRef.current) return;
 
       const playerPos = playerRef.current.position;
       const bossPos = bossGroupRef.current.position;
       const dist = playerPos.distanceTo(bossPos);
 
-      // Attack connects if player is within 4.8m and boss is vulnerable
-      if (dist <= 4.8 && isVulnerable) {
+      // Attack connects if player is within 5.2m and boss is vulnerable
+      if (dist <= 5.2 && isVulnerable) {
         AudioSystem.playBossHurt();
         setIsHurtFlash(true);
         setTimeout(() => setIsHurtFlash(false), 200);
 
-        // Deal 15 damage per strike
-        GameState.damageBoss(15);
+        const damageAmount = e.detail?.damage ? Math.round(e.detail.damage * 1.2) : 18;
+        CombatManager.spawnDamageFloater(
+          [bossPos.x, bossPos.y + 2.0, bossPos.z],
+          damageAmount,
+          '#F5B942'
+        );
+
+        GameState.damageBoss(damageAmount);
       }
     };
 
     window.addEventListener('aervyn:player-attack', handlePlayerAttack);
+    window.addEventListener('aervyn:combat-attack', handlePlayerAttack);
 
     return () => {
       unsub();
       window.removeEventListener('aervyn:player-attack', handlePlayerAttack);
+      window.removeEventListener('aervyn:combat-attack', handlePlayerAttack);
     };
   }, [isVulnerable, playerRef]);
 
@@ -72,11 +81,29 @@ export default function ChronarchBoss({ playerRef }) {
     const time = state.clock.elapsedTime;
     attackTimer.current += delta;
 
+    // Check Defeat Sequence
+    if (bossState.currentHealth <= 0 && !isDyingRef.current) {
+      isDyingRef.current = true;
+      setIsVulnerable(false);
+      setTelegraphWarning(false);
+      setShockwaveActive(false);
+      setProjectiles([]);
+      AudioSystem.playCollect?.();
+      return;
+    }
+
+    if (isDyingRef.current) {
+      // Defeat dissolution animation
+      bossGroupRef.current.position.y += delta * 1.5;
+      bossGroupRef.current.scale.multiplyScalar(Math.max(0, 1 - delta * 0.8));
+      return;
+    }
+
     // 1. Natural Hover & Wing Flap Animation
     bossGroupRef.current.position.y = 4.2 + Math.sin(time * 2.5) * 0.35;
 
     if (coreRef.current) {
-      coreRef.current.rotation.z += delta * (isVulnerable ? 4.0 : 1.5);
+      coreRef.current.rotation.z += delta * (isVulnerable ? 4.5 : 1.5);
     }
     if (leftWingRef.current && rightWingRef.current) {
       const wingFlap = Math.sin(time * 3.0) * 0.25;
@@ -93,45 +120,90 @@ export default function ChronarchBoss({ playerRef }) {
     // 3. Boss Combat Phase Attack Cycles
     const phase = bossState.phase;
 
-    // A. Telegraph & Attack Execution Cycle (every 6 seconds)
+    // A. Telegraph Warning (starts 1.5s before attack)
     if (attackTimer.current > 5.5 && !telegraphWarning && !isVulnerable) {
       setTelegraphWarning(true);
       AudioSystem.playBossTelegraph();
     }
 
+    // B. Attack Execution Cycle
     if (attackTimer.current > 7.0 && !isVulnerable) {
-      // Execute Attack based on phase
       setTelegraphWarning(false);
       attackTimer.current = 0;
 
-      if (phase === 1) {
-        // Phase 1: Ground Shockwave
-        setShockwaveActive(true);
-        setShockwaveScale(0.2);
-        AudioSystem.playBossAttack();
-      } else if (phase === 2) {
-        // Phase 2: Projectile Blast + Shockwave
-        setShockwaveActive(true);
-        setShockwaveScale(0.2);
-        AudioSystem.playBossAttack();
-      } else {
-        // Phase 3: Teleport Shift & Heavy Nova
-        setShockwaveActive(true);
-        setShockwaveScale(0.2);
-        AudioSystem.playBossAttack();
+      // Primary Ground Shockwave
+      setShockwaveActive(true);
+      setShockwaveScale(0.2);
+      AudioSystem.playBossAttack();
+
+      // In Phase 2 & 3: Spawn Projectile Barrage towards player
+      if (phase >= 2 && playerRef?.current) {
+        const bPos = bossGroupRef.current.position;
+        const pPos = playerRef.current.position;
+        const dir = new THREE.Vector3().subVectors(pPos, bPos).normalize();
+
+        const count = phase === 3 ? 4 : 2;
+        const newProjectiles = [];
+        for (let i = 0; i < count; i++) {
+          const spreadAngle = (i - (count - 1) / 2) * 0.25;
+          const projDir = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), spreadAngle);
+          newProjectiles.push({
+            id: Math.random().toString(),
+            position: [bPos.x, bPos.y + 0.5, bPos.z],
+            velocity: [projDir.x * 12.0, 0, projDir.z * 12.0],
+            life: 3.0
+          });
+        }
+        setProjectiles(newProjectiles);
       }
 
-      // Open 3.8 second Vulnerability Window after attack
+      // Open 4.0 second Vulnerability Window after attack
       setIsVulnerable(true);
       GameState.setBossVulnerable(true);
       windowTimer.current = 0;
+
+      // Floater prompt
+      const bPos = bossGroupRef.current.position;
+      CombatManager.spawnDamageFloater(
+        [bPos.x, bPos.y + 2.5, bPos.z],
+        'CORE EXPOSED!',
+        '#00D9FF'
+      );
     }
 
-    // B. Handle Active Shockwave Expansion & Player Damage Collision
+    // C. Update Active Projectiles
+    if (projectiles.length > 0) {
+      setProjectiles((prev) =>
+        prev
+          .map((p) => {
+            const nextPos = [
+              p.position[0] + p.velocity[0] * delta,
+              p.position[1],
+              p.position[2] + p.velocity[2] * delta
+            ];
+            const nextLife = p.life - delta;
+
+            // Check collision with player
+            if (playerRef?.current) {
+              const pPos = playerRef.current.position;
+              const dist = Math.hypot(pPos.x - nextPos[0], pPos.z - nextPos[2]);
+              if (dist < 1.2) {
+                GameState.damagePlayer(12);
+                return null;
+              }
+            }
+
+            return nextLife > 0 ? { ...p, position: nextPos, life: nextLife } : null;
+          })
+          .filter(Boolean)
+      );
+    }
+
+    // D. Handle Active Shockwave Expansion & Player Damage Collision
     if (shockwaveActive) {
       setShockwaveScale((prev) => {
         const next = prev + delta * 12;
-        if (next > 14) {
+        if (next > 15) {
           setShockwaveActive(false);
           return 0.1;
         }
@@ -142,23 +214,23 @@ export default function ChronarchBoss({ playerRef }) {
       if (playerRef?.current) {
         const pPos = playerRef.current.position;
         const bPos = bossGroupRef.current.position;
-        const dist = new THREE.Vector2(pPos.x, pPos.z).distanceTo(new THREE.Vector2(bPos.x, bPos.z));
+        const dist = Math.hypot(pPos.x - bPos.x, pPos.z - bPos.z);
 
-        // Damage window: player is within expanding ring and not jumping high
-        if (Math.abs(dist - shockwaveScale) < 1.2 && pPos.y < 2.8) {
+        // Player takes damage if inside expanding ring and not jumped high
+        if (Math.abs(dist - shockwaveScale) < 1.3 && pPos.y < 2.5) {
           const now = performance.now();
           if (now - lastDamageTime.current > 1200) {
             lastDamageTime.current = now;
-            GameState.damagePlayer(15);
+            GameState.damagePlayer(16);
           }
         }
       }
     }
 
-    // C. Handle Vulnerability Window Timeout
+    // E. Handle Vulnerability Window Timeout
     if (isVulnerable) {
       windowTimer.current += delta;
-      if (windowTimer.current > 3.8) {
+      if (windowTimer.current > 4.0) {
         setIsVulnerable(false);
         GameState.setBossVulnerable(false);
         attackTimer.current = 0;
@@ -307,6 +379,23 @@ export default function ChronarchBoss({ playerRef }) {
           />
         </mesh>
       )}
+
+      {/* =========================================================================
+          PHASE 2 & 3 ENERGY PROJECTILES
+      ========================================================================= */}
+      {projectiles.map((p) => (
+        <group key={p.id} position={p.position}>
+          <mesh>
+            <sphereGeometry args={[0.35, 12, 12]} />
+            <meshStandardMaterial
+              color={phaseColor}
+              emissive={phaseColor}
+              emissiveIntensity={3.5}
+            />
+          </mesh>
+          <pointLight color={phaseColor} intensity={6} distance={4} />
+        </group>
+      ))}
     </group>
   );
 }

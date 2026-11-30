@@ -93,7 +93,11 @@ class SaveSystemManager {
           playtimeSeconds: p.playtime_seconds || 0,
           endingSelected: p.ending_selected || null,
           campaignCompleted: !!p.campaign_completed,
-          storyJournal: p.story_journal || GameState.getState().storyJournal
+          storyJournal: p.story_journal || GameState.getState().storyJournal,
+          unlockedAbilities: p.unlocked_abilities || ['time_pulse', 'chrono_dash'],
+          combatStats: p.combat_stats || { enemiesDefeated: 0, encountersCleared: 0, damageDealt: 0 },
+          puzzleStates: p.puzzle_states || {},
+          defeatedEncounters: p.defeated_encounters || []
         });
 
         this.notifySaveStatus('saved', { cloud: true });
@@ -147,7 +151,11 @@ class SaveSystemManager {
       playtime_increment: elapsedSeconds,
       ending_selected: state.endingSelected,
       story_journal: state.storyJournal,
-      campaign_completed: state.campaignCompleted
+      campaign_completed: state.campaignCompleted,
+      unlocked_abilities: state.unlockedAbilities || ['time_pulse', 'chrono_dash'],
+      combat_stats: state.combatStats || { enemiesDefeated: 0, encountersCleared: 0, damageDealt: 0 },
+      puzzle_states: state.puzzleStates || {},
+      defeated_encounters: state.defeatedEncounters || []
     };
 
     // Always backup locally to slot-specific key and active world key
