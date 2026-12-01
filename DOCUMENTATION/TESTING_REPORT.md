@@ -1,11 +1,20 @@
 # AERVYN: ECHOES OF TIME — Quality Assurance & Testing Report
-**Document Version:** `1.1.2` (Analytics Intelligence & Product Health Verification)  
+**Document Version:** `1.1.2` (Performance Optimization, Load Testing & Release Verification)  
 **Execution Date:** December 1, 2026  
 **Environment:** Windows 11 / PHP 8.2 / MySQL 8.0 / Node.js v26.13.0 / Vite v8.3.8 / Chrome Headless WebGL
 
 ---
 
-## Latest Verification Summary (`v1.1.2` — Analytics Intelligence)
+## Latest Verification Summary (`v1.1.2` — Performance Optimization & Controlled Load Pass)
+- **PHPUnit Backend Suite (`php artisan test`):** Verified `135 passed` (`2069 assertions`) with `0` failures and `0` skipped.
+- **Migrations (`php artisan migrate:status`):** Batch `11` includes `2026_12_01_500001_add_performance_indexes` `[Ran]`.
+- **Frontend Build (`npm run build`, `vite v8.3.8`):** `2970` modules transformed in `1.29s`, `0` errors; lazy-loaded world chunks split (`LostKingdom-DZXGTRy2.js` `27.65 kB`, `BrokenPresent-CefEnduu.js` `30.26 kB`, `FracturedFuture-JZq14rWP.js` `44.38 kB`, `LastTimeline-CgZX0RPE.js` `15.65 kB`).
+- **Controlled Local Load & Spike Tests (`scratch/load_test_harness.mjs`, single-worker `php artisan serve`):** `315/315` load/spike HTTP requests returned `2xx` (`0` HTTP `429` or `5xx`), `serverAvgMs` stayed `18.9ms–136.1ms` up to `50` VUs and `5 -> 35 -> 5` VU bursts; wall-clock queue time under `php artisan serve` scaled linearly (`11.0s–14.8s` at `50` VUs) documenting the single-worker PHP dev-server limit (see [LOAD_TEST_RESULTS.md](LOAD_TEST_RESULTS.md)).
+- **Live Chrome Headless WebGL & Responsive QA (`live_advanced_ops_smoke.mjs`):** Verified `0px` horizontal overflow across `360x800`, `390x844`, `430x932`, `768x1024`, `1024x768`, `1366x768`, `1440x900`, `1920x1080`, all 5 Live Ops tabs working, `webglReady: true` after world lazy-loading, and `0` console errors.
+
+---
+
+## Verification Archive (`v1.1.2` — Analytics Intelligence)
 - **PHPUnit Backend Suite (`php artisan test`):** **`132 passed` (`2016 assertions`) in `26.17s`** (`0` failures, `0` skipped — includes `AnalyticsIntelligenceTest.php` `4/4`, `AdvancedLiveOpsTest.php` `5/5`, `LiveOpsTest.php` `4/4`).
 - **Migrations (`php artisan migrate:status`):** **`24/24` `[Ran]`** cleanly (Batch 10: `2026_12_01_400001_enhance_analytics_intelligence_tables`).
 - **Frontend Build (`npm run build`, `vite v8.3.8`):** **`2970` modules transformed in `1.19s`**, **0 build errors** (`frontend@1.1.2`).

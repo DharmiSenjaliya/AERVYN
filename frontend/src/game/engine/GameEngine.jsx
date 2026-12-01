@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import GameState from './GameState';
 import DesktopControls from '../controls/DesktopControls';
 import MobileControls from '../controls/MobileControls';
-import LostKingdomScene from '../scenes/LostKingdomScene';
-import BrokenPresentScene from '../scenes/BrokenPresentScene';
-import FracturedFutureScene from '../scenes/FracturedFutureScene';
-import LastTimelineScene from '../scenes/LastTimelineScene';
+const LostKingdomScene = lazy(() => import('../scenes/LostKingdomScene'));
+const BrokenPresentScene = lazy(() => import('../scenes/BrokenPresentScene'));
+const FracturedFutureScene = lazy(() => import('../scenes/FracturedFutureScene'));
+const LastTimelineScene = lazy(() => import('../scenes/LastTimelineScene'));
 import MainMenuScene from '../scenes/MainMenuScene';
 import GameHUD from '../ui/GameHUD';
 import PauseMenu from '../ui/PauseMenu';
@@ -235,16 +235,18 @@ export default function GameEngine() {
       {/* 2. SCENE: Active Gameplay (World 1 or World 2) */}
       {(currentScene === 'playing' || currentScene === 'paused' || currentScene === 'victory' || currentScene === 'gameover') && (
         <>
-          {/* Active World 3D Canvas Scene */}
-          {worldId === 'world_final' ? (
-            <LastTimelineScene mobileInput={mobileInput} />
-          ) : worldId === 'world_3' ? (
-            <FracturedFutureScene mobileInput={mobileInput} />
-          ) : worldId === 'world_2' ? (
-            <BrokenPresentScene mobileInput={mobileInput} />
-          ) : (
-            <LostKingdomScene mobileInput={mobileInput} />
-          )}
+          {/* Active World 3D Canvas Scene (On-Demand Streamed World Chunk) */}
+          <Suspense fallback={null}>
+            {worldId === 'world_final' ? (
+              <LastTimelineScene mobileInput={mobileInput} />
+            ) : worldId === 'world_3' ? (
+              <FracturedFutureScene mobileInput={mobileInput} />
+            ) : worldId === 'world_2' ? (
+              <BrokenPresentScene mobileInput={mobileInput} />
+            ) : (
+              <LostKingdomScene mobileInput={mobileInput} />
+            )}
+          </Suspense>
 
           {/* Cinematic Introduction Cutscene Overlay (when starting New Game) */}
           {showIntro && currentScene === 'playing' && (

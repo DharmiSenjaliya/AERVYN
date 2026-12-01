@@ -90,6 +90,8 @@ class AdminWorldController extends Controller
 
         $oldState = $world->only(['title', 'epoch', 'description', 'display_order', 'is_active', 'required_level']);
         $world->update($validated);
+        \Illuminate\Support\Facades\Cache::forget('aervyn_worlds_meta');
+        \App\Services\Analytics\AnalyticsService::invalidateCache();
 
         AdminActivityLog::log(
             'update_world',

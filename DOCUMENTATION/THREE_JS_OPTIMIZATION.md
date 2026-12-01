@@ -1,0 +1,7 @@
+# AERVYN: ECHOES OF TIME — Three.js & 3D Asset Streaming Optimization (`v1.1.2`)
+
+## Audited & Implemented Controls
+- **On-Demand World Code-Splitting (`GameEngine.jsx`):** Converted `LostKingdomScene`, `BrokenPresentScene`, `FracturedFutureScene`, and `LastTimelineScene` to `React.lazy()` wrapped in `<Suspense fallback={null}>`, splitting build chunks (`LostKingdom` `27.65 kB`, `BrokenPresent` `30.26 kB`, `FracturedFuture` `44.38 kB`, `LastTimeline` `15.65 kB`) so entering World 1 loads only World 1 into memory.
+- **GPU Buffer & Material Lifecycle (`ScenePerformanceHelper.jsx`):** On unmount or world transitions, `SceneLifecycleController` traverses scene meshes and invokes `geometry.dispose()`, texture slot `dispose()`, and `material.dispose()`, preventing GPU VRAM growth across chapter transitions, and binds `webglcontextlost` cleanup cleanly.
+- **Verified Quality Presets (`GraphicsQualityManager.js`):** All 4 options (`LOW`, `MEDIUM`, `HIGH`, `ULTRA`) map to genuine GPU/rendering parameters (`dpr`: `0.75`..`[1,2]`, `shadowMapSize`: `512`..`4096`, `drawDistanceMultiplier`: `0.72`..`1.25`, `cameraFar`, `weatherParticleCount`: `40`..`380`, `starCount`: `700`..`4200`, `anisotropy`: `1`..`16`), automatically falling back from `ultra` -> `high` when hardware capabilities disallow `ultra`.
+- **Audio Engine Lifecycle (`AudioManager.js`, `AudioMixer.js`):** Procedural Web Audio synthesis requires zero heavy static `.mp3` fetches, applies distance attenuation (`calculateSpatialGain`), and suspends cleanly on tab blur (`visibilitychange`).

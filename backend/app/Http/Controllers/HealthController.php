@@ -16,9 +16,12 @@ class HealthController extends Controller
     public function check(): JsonResponse
     {
         $dbStatus = 'error';
+        $dbLatencyMs = null;
         try {
+            $t0 = microtime(true);
             DB::connection()->getPdo();
             DB::select('SELECT 1');
+            $dbLatencyMs = round((microtime(true) - $t0) * 1000, 2);
             $dbStatus = 'ok';
         } catch (Throwable) {
             $dbStatus = 'error';
@@ -53,14 +56,16 @@ class HealthController extends Controller
         return response()->json([
             'status' => $healthy ? ($maintenanceMode ? 'maintenance' : 'ok') : 'degraded',
             'app' => config('app.name', 'AERVYN: ECHOES OF TIME'),
-            'version' => config('app.version', '1.0.0'),
+            'version' => config('app.version', '1.1.2'),
             'environment' => config('app.env', 'production'),
             'maintenance_mode' => $maintenanceMode,
             'timestamp' => now()->toIso8601String(),
             'checks' => [
                 'database' => $dbStatus,
+                'database_latency_ms' => $dbLatencyMs,
                 'cache' => $cacheStatus,
                 'storage' => $storageStatus,
+                'queue_driver' => config('queue.default', 'database'),
             ],
         ], $healthy ? 200 : 503);
     }

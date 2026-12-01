@@ -7,83 +7,87 @@ use App\Models\PlayerProgress;
 use App\Models\User;
 use App\Services\PlayerProgressionService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class PlayerLeaderboardController extends Controller
 {
     /**
-     * Get global leaderboard rankings.
+     * Get global leaderboard rankings (cached public standings for 60s, personal rank computed safely).
      */
     public function index(Request $request)
     {
         $currentUser = $request->user();
         $filter = $request->query('filter', 'xp'); // xp, campaign, achievements
+        if (!in_array($filter, ['xp', 'campaign', 'achievements'], true)) {
+            $filter = 'xp';
+        }
 
-        // Query active players
-        $players = User::where('role', 'player')
-            ->where('is_active', true)
-            ->with(['achievements', 'allProgress'])
-            ->get();
+        $rankedArray = Cache::remember("aervyn_public_leaderboard_{$filter}", 60, function () use ($filter) {
+            $players = User::where('role', 'player')
+                ->where('is_active', true)
+                ->with(['achievements:id', 'allProgress:id,user_id,is_completed,campaign_completed,ending_selected,playtime_seconds'])
+                ->select(['id', 'name', 'display_name', 'avatar', 'xp', 'created_at'])
+                ->orderByDesc('xp')
+                ->limit(150)
+                ->get();
 
-        $rankedList = $players->map(function ($p) {
-            $progression = PlayerProgressionService::getLevelInfo($p->xp);
-            $completedWorlds = $p->allProgress->where('is_completed', true)->count();
-            $campaignCompleted = $p->allProgress->contains('campaign_completed', true);
-            $endingSelected = $p->allProgress->firstWhere('ending_selected', '!==', null)?->ending_selected;
-            $achievementsCount = $p->achievements->count();
-            $totalPlaytime = $p->allProgress->sum('playtime_seconds');
+            $rankedList = $players->map(function ($p) {
+                $progression = PlayerProgressionService::getLevelInfo($p->xp);
+                $completedWorlds = $p->allProgress->where('is_completed', true)->count();
+                $campaignCompleted = $p->allProgress->contains('campaign_completed', true);
+                $endingSelected = $p->allProgress->firstWhere('ending_selected', '!==', null)?->ending_selected;
+                $achievementsCount = $p->achievements->count();
+                $totalPlaytime = $p->allProgress->sum('playtime_seconds');
 
-            return [
-                'user_id' => $p->id,
-                'username' => $p->name,
-                'display_name' => $p->display_name ?: $p->name,
-                'avatar' => $p->avatar ?: 'avatar_chrono_walker',
-                'level' => $progression['level'],
-                'xp' => $p->xp,
-                'rank_title' => $progression['rank_title'],
-                'completed_worlds' => $completedWorlds,
-                'campaign_completed' => $campaignCompleted,
-                'ending_selected' => $endingSelected,
-                'achievements_count' => $achievementsCount,
-                'total_playtime_seconds' => $totalPlaytime,
-                'created_at' => $p->created_at->toFormattedDateString(),
-            ];
+                return [
+                    'user_id' => $p->id,
+                    'username' => $p->name,
+                    'display_name' => $p->display_name ?: $p->name,
+                    'avatar' => $p->avatar ?: 'avatar_chrono_walker',
+                    'level' => $progression['level'],
+                    'xp' => $p->xp,
+                    'rank_title' => $progression['rank_title'],
+                    'completed_worlds' => $completedWorlds,
+                    'campaign_completed' => $campaignCompleted,
+                    'ending_selected' => $endingSelected,
+                    'achievements_count' => $achievementsCount,
+                    'total_playtime_seconds' => $totalPlaytime,
+                    'created_at' => $p->created_at?->toFormattedDateString() ?? 'Recorded',
+                ];
+            });
+
+            if ($filter === 'campaign') {
+                $sorted = $rankedList->sort(function ($a, $b) {
+                    if ($a['campaign_completed'] !== $b['campaign_completed']) {
+                        return $b['campaign_completed'] <=> $a['campaign_completed'];
+                    }
+                    if ($a['completed_worlds'] !== $b['completed_worlds']) {
+                        return $b['completed_worlds'] <=> $a['completed_worlds'];
+                    }
+                    return $b['xp'] <=> $a['xp'];
+                });
+            } elseif ($filter === 'achievements') {
+                $sorted = $rankedList->sort(function ($a, $b) {
+                    if ($a['achievements_count'] !== $b['achievements_count']) {
+                        return $b['achievements_count'] <=> $a['achievements_count'];
+                    }
+                    return $b['xp'] <=> $a['xp'];
+                });
+            } else {
+                $sorted = $rankedList->sortByDesc('xp');
+            }
+
+            $entries = [];
+            $rankIndex = 1;
+            foreach ($sorted->values()->take(100) as $entry) {
+                $entry['rank'] = $rankIndex++;
+                $entries[] = $entry;
+            }
+
+            return $entries;
         });
 
-        // Sort based on filter
-        if ($filter === 'campaign') {
-            $sorted = $rankedList->sort(function ($a, $b) {
-                if ($a['campaign_completed'] !== $b['campaign_completed']) {
-                    return $b['campaign_completed'] <=> $a['campaign_completed'];
-                }
-                if ($a['completed_worlds'] !== $b['completed_worlds']) {
-                    return $b['completed_worlds'] <=> $a['completed_worlds'];
-                }
-                return $b['xp'] <=> $a['xp'];
-            });
-        } elseif ($filter === 'achievements') {
-            $sorted = $rankedList->sort(function ($a, $b) {
-                if ($a['achievements_count'] !== $b['achievements_count']) {
-                    return $b['achievements_count'] <=> $a['achievements_count'];
-                }
-                return $b['xp'] <=> $a['xp'];
-            });
-        } else {
-            // Default: XP
-            $sorted = $rankedList->sortByDesc('xp');
-        }
-
-        $rankedArray = [];
-        $rankIndex = 1;
-        $currentUserRank = null;
-
-        foreach ($sorted->values() as $entry) {
-            $entry['rank'] = $rankIndex;
-            if ($entry['user_id'] === $currentUser->id) {
-                $currentUserRank = $entry;
-            }
-            $rankedArray[] = $entry;
-            $rankIndex++;
-        }
+        $currentUserRank = collect($rankedArray)->firstWhere('user_id', $currentUser->id);
 
         return response()->json([
             'status' => 'success',

@@ -8,4 +8,4 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Schedule::command('live-ops:tick')->everyMinute();
+Schedule::command('live-ops:tick')->everyMinute()->withoutOverlapping(5);

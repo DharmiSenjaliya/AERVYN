@@ -31,6 +31,17 @@ All notable changes to the *AERVYN: ECHOES OF TIME* codebase are documented here
 - **Security Monitoring & Audit Documentation (`AdminSecurityController`, `ActivityLogsPage.jsx`, `SecurityHardeningTest.php`):**
   - Added `/api/admin/security/overview` + live Security Monitoring KPIs inside Admin Activity Logs, and authored `SECURITY_ARCHITECTURE.md`, `SECURITY_HARDENING.md`, `ANTI_CHEAT.md`, `API_SECURITY.md`, `ADMIN_SECURITY.md`, `PLAYER_SECURITY.md`, `ABUSE_PREVENTION.md`, `SECURITY_TESTING.md`, `DEPENDENCY_SECURITY.md`, and `SECURITY_AUDIT_REPORT.md` (`135/135` PHPUnit / `2059` assertions, `1.44s` Vite build).
 
+### Performance Optimization, Database Indexing, Code-Splitting & Load Testing
+- **Safe Incremental Indexes (`2026_12_01_500001_add_performance_indexes.php`):**
+  - Added non-destructive composite indexes checking `SHOW INDEX` before creation: `pp_user_slot_world_idx`, `pp_world_comp_idx`, `gs_user_started_idx`, `gs_world_completed_idx`, `users_role_active_xp_idx`, `le_status_window_idx`, and `ep_event_pts_idx` (`php artisan migrate --force` Batch `11`).
+- **API Caching, Timing & Scheduler (`PerformanceTimingMiddleware`, `PlayerLeaderboardController`, `PlayerDashboardController`, `HealthController`, `AdminWorldController`, `AdminMissionController`, `routes/console.php`):**
+  - Registered `PerformanceTimingMiddleware` emitting `X-Response-Time-Ms` on API responses; added `aervyn_public_leaderboard_{filter}` (`60s` TTL), `aervyn_worlds_meta` (`300s` TTL), and `aervyn_achievements_count` (`300s` TTL) caches with admin mutation invalidation (`AdminWorldController`, `AdminMissionController`, `AnalyticsService::invalidateCache()`).
+  - Updated `HealthController` (`database_latency_ms`, `queue_driver`) and added `withoutOverlapping(5)` on `live-ops:tick` in `routes/console.php`.
+- **On-Demand Three.js World Code-Splitting (`GameEngine.jsx`):**
+  - Lazy-loaded `LostKingdomScene`, `BrokenPresentScene`, `FracturedFutureScene`, and `LastTimelineScene` via `React.lazy()` inside `<Suspense fallback={null}>`, splitting world chunks (`LostKingdom` `27.65 kB`, `BrokenPresent` `30.26 kB`, `FracturedFuture` `44.38 kB`, `LastTimeline` `15.65 kB`) in `1.29s` Vite build while preserving `GraphicsQualityManager` tiers (`low`..`ultra`), `SceneLifecycleController` disposal, and `webglcontextlost` recovery.
+- **Controlled Load Testing & Performance Documentation (`LOAD_TEST_RESULTS.md` + 9 guides):**
+  - Executed controlled 315-request local concurrency/spike tests (`5 -> 35 -> 5` VUs and up to `50` VUs against single-worker `php artisan serve`: `0` HTTP `5xx` or `429` errors; server processing `18.9ms–136.1ms` avg), and published `PERFORMANCE_BASELINE.md`, `LOAD_TEST_PLAN.md`, `LOAD_TEST_RESULTS.md`, `DATABASE_OPTIMIZATION.md`, `API_PERFORMANCE.md`, `THREE_JS_OPTIMIZATION.md`, `MOBILE_PERFORMANCE.md`, `SCALABILITY_ARCHITECTURE.md`, `PRODUCTION_CAPACITY_GUIDE.md`, and `PERFORMANCE_MONITORING.md`.
+
 ---
 
 ## [Version 1.1.1] — 2026-12-01 (Advanced Live Operations Engine & Seasonal Progression)

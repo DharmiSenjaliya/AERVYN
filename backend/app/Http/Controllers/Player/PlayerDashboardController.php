@@ -70,8 +70,9 @@ class PlayerDashboardController extends Controller
             $activeWorldId = 'world_2';
         }
 
+        $allWorlds = \Illuminate\Support\Facades\Cache::remember('aervyn_worlds_meta', 300, fn () => World::orderBy('display_order')->get());
         $activeProgress = $progressByWorld[$activeWorldId] ?? null;
-        $activeWorldModel = World::find($activeWorldId);
+        $activeWorldModel = $allWorlds->firstWhere('id', $activeWorldId);
 
         // 5. Campaign completion percent
         // 4 worlds * 25% each
@@ -81,7 +82,7 @@ class PlayerDashboardController extends Controller
         }
 
         // 6. Achievements summary
-        $totalAchievements = Achievement::count();
+        $totalAchievements = \Illuminate\Support\Facades\Cache::remember('aervyn_achievements_count', 300, fn () => Achievement::count());
         $unlockedAchievements = $user->achievements()->count();
         $recentAchievements = $user->achievements()
             ->orderByPivot('unlocked_at', 'desc')
@@ -92,10 +93,9 @@ class PlayerDashboardController extends Controller
         $recentSessions = GameSession::where('user_id', $user->id)
             ->orderBy('started_at', 'desc')
             ->take(5)
-            ->get();
+            ->get(['id', 'world_id', 'save_slot', 'current_checkpoint', 'started_at', 'ended_at', 'duration_seconds', 'completed']);
 
         // 8. Available Worlds catalog with unlock flags
-        $allWorlds = World::orderBy('display_order')->get();
         $worldCards = $allWorlds->map(function ($w) use ($progressByWorld, $completedWorldsCount) {
             $p = $progressByWorld[$w->id] ?? null;
             $unlocked = true;

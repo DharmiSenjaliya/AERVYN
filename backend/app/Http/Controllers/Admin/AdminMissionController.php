@@ -84,6 +84,8 @@ class AdminMissionController extends Controller
 
         $oldState = $mission->only(['title', 'description', 'objectives', 'xp_reward', 'is_active']);
         $mission->update($validated);
+        \Illuminate\Support\Facades\Cache::forget('aervyn_missions_meta');
+        \App\Services\Analytics\AnalyticsService::invalidateCache();
 
         AdminActivityLog::log(
             'update_mission',

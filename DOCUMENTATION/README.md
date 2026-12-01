@@ -244,3 +244,17 @@ Welcome to the official technical, commercial, and operational documentation rep
     - Replay/social abuse safeguards, P0–P3 operational playbook, and real `npm`/`composer` audit findings.
 88. [SECURITY TESTING & MATRIX](SECURITY_TESTING.md) & [FINAL SECURITY AUDIT REPORT](SECURITY_AUDIT_REPORT.md)
     - Tested control matrix, concrete P1/P2 findings + fixes, remaining risks, and verified regression results.
+
+---
+
+### 14. Performance Optimization, Load Testing & Scalability (`Version 1.1.2`)
+89. [PERFORMANCE BASELINE](PERFORMANCE_BASELINE.md) & [API PERFORMANCE](API_PERFORMANCE.md)
+    - Real local API baseline timings, `PerformanceTimingMiddleware` (`X-Response-Time-Ms`), and response-caching rules.
+90. [DATABASE OPTIMIZATION](DATABASE_OPTIMIZATION.md) & [PERFORMANCE MONITORING](PERFORMANCE_MONITORING.md)
+    - Composite index inventory (`2026_12_01_500001_add_performance_indexes`), `HealthController` DB latency, and scheduler `withoutOverlapping(5)`.
+91. [THREE.JS OPTIMIZATION](THREE_JS_OPTIMIZATION.md) & [MOBILE PERFORMANCE](MOBILE_PERFORMANCE.md)
+    - On-demand lazy world chunk splitting in `GameEngine.jsx`, `GraphicsQualityManager` tiers, WebGL lifecycle disposal, and honest desktop vs physical-device testing boundaries.
+92. [LOAD TEST PLAN](LOAD_TEST_PLAN.md) & [LOAD TEST RESULTS](LOAD_TEST_RESULTS.md)
+    - Controlled warm, concurrency (`5–50` VUs), and spike (`5 -> 35 -> 5` VUs) execution results with server vs wall-clock bottleneck analysis.
+93. [SCALABILITY ARCHITECTURE](SCALABILITY_ARCHITECTURE.md) & [PRODUCTION CAPACITY GUIDE](PRODUCTION_CAPACITY_GUIDE.md)
+    - Production PHP-FPM/OPcache/Nginx/MySQL/Redis scaling topology and unverified vs measured capacity planning guidance.
