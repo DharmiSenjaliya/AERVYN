@@ -19,14 +19,21 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => [
-        env('FRONTEND_URL', 'http://localhost:5173'),
-        'http://127.0.0.1:5173',
-        'http://localhost:5174',
-        'http://127.0.0.1:5174',
-        'http://127.0.0.1:8000',
-        'http://localhost:8000'
-    ],
+    'allowed_origins' => array_values(array_unique(array_filter(array_merge(
+        array_map('trim', explode(',', (string) env('CORS_ALLOWED_ORIGINS', env('FRONTEND_URL', 'http://localhost:5173')))),
+        env('APP_ENV', 'production') === 'production'
+            ? []
+            : [
+                'http://localhost:5173',
+                'http://127.0.0.1:5173',
+                'http://localhost:4173',
+                'http://127.0.0.1:4173',
+                'http://localhost:5174',
+                'http://127.0.0.1:5174',
+                'http://127.0.0.1:8000',
+                'http://localhost:8000',
+            ]
+    )))),
 
     'allowed_origins_patterns' => [],
 

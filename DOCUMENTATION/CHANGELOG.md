@@ -5,6 +5,22 @@ All notable changes to the *AERVYN: ECHOES OF TIME* codebase are documented here
 
 ---
 
+## [Version 1.0.0] — 2026-12-01 (Production Release — Prompt 25)
+**Release Type:** Production Release
+
+### Highlights
+- **Final Campaign & Gameplay Stabilization:** Promoted verified `1.0.0-rc.2` engine, ability cooldown/targeting, Chronarch world-space boss battle, dual endings (`Restore the Timeline` & `Create a New Timeline`), cloud saves, audio cleanup, and camera bounds to final `1.0.0`.
+- **Production Configuration & Security Hardening (`backend/config/cors.php`, `frontend/src/routes/AppRoutes.jsx`):**
+  - Wired `CORS_ALLOWED_ORIGINS` and `FRONTEND_URL` into `backend/config/cors.php` with localhost dev origins disabled automatically when `APP_ENV=production`.
+  - Added friendly direct-URL aliases `/game` (-> `/play`) and `/world-select` (-> `/launcher`) paired with existing route guards.
+- **Unified Version `1.0.0` Across Stack:**
+  - Synchronized `1.0.0` across `frontend/package.json`, `frontend/src/config/appConfig.js`, `frontend/.env.production.example`, `backend/config/app.php`, and `backend/.env.example`.
+- **Production Build, Caching, Migration & Backup/Restore Verification:**
+  - Verified Laravel production caches (`config:cache`, `route:cache`, `view:cache`), `20/20` incremental migrations (`[Ran]`), `114/114` PHPUnit tests (`1705` assertions), `879ms` Vite production build (`0` errors, `0` hardcoded localhost URLs in `dist/assets/*.js`), isolated MySQL dump + schema restore (`40` tables / `545,374` bytes), and live Chrome CDP verification (`/api/health` = `1.0.0`, `/product`, `/buyer-demo`, `/game` -> `/play` WebGL `<canvas>`, `0` console errors).
+- **Final Documentation Complete:** Published `PRODUCTION_MIGRATION_GUIDE.md`, `RELEASE_NOTES_1.0.0.md`, `FINAL_RELEASE_CHECKLIST.md`, updated `RELEASE_MANIFEST.md`, `BACKUP_RESTORE_GUIDE.md`, `ASSET_LICENSES.md`, `TESTING_REPORT.md`, `DOCUMENTATION/README.md`, and root `README.md`.
+
+---
+
 ## [Version 1.0.0-rc.2] — 2026-12-01 (Final RC Stabilization, Bug Fix Sprint, Balance & UX Refinement — Prompt 24)
 
 ### Gameplay, Boss Combat, Audio, Camera & UX Stabilization Fixes

@@ -220,7 +220,9 @@ export default function AppRoutes() {
           }
         />
 
-        {/* 7. Playable 3D Game Full-Screen Canvas */}
+        {/* 7. Playable 3D Game Full-Screen Canvas & Friendly Aliases */}
+        <Route path="/game" element={<Navigate to="/play" replace />} />
+        <Route path="/world-select" element={<Navigate to="/launcher" replace />} />
         <Route path="/play" element={<GameLayout />}>
           <Route index element={<GameView />} />
         </Route>

@@ -78,3 +78,9 @@ Immediately after restoring a backup:
 - [ ] Log in as administrator at `/admin/login`.
 - [ ] Verify player save state resumes accurately at `/player/dashboard`.
 - [ ] Confirm active branding reflects the intended configuration at `/admin/branding`.
+
+---
+
+## 5. Non-Production Restore Drill Record (`v1.0.0` — December 1, 2026)
+- **Dump Execution:** `mysqldump --single-transaction --quick aervyn_db` -> `dump_rc = 0`, `545,374` bytes, `40` `CREATE TABLE` definitions.
+- **Isolated Schema Restore (`aervyn_restore_test`):** Imported dump cleanly (`restore_rc = 0`); verified `40` restored tables (`users = 469`, `player_progress = 212`, `achievements = 7`, `worlds = 1`) via PHP PDO without touching live `aervyn_db`, then cleanly dropped `aervyn_restore_test`.

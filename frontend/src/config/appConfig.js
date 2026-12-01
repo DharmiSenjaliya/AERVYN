@@ -4,7 +4,7 @@
  * Never place secrets or private keys inside VITE_* browser environment variables.
  */
 
-export const APP_VERSION = import.meta.env.VITE_APP_VERSION || '1.0.0-rc.2';
+export const APP_VERSION = import.meta.env.VITE_APP_VERSION || '1.0.0';
 export const APP_NAME = import.meta.env.VITE_APP_NAME || 'AERVYN: ECHOES OF TIME';
 export const APP_ENV = import.meta.env.VITE_APP_ENV || (import.meta.env.DEV ? 'development' : 'production');
 

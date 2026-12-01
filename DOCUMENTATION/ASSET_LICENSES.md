@@ -67,4 +67,4 @@ studio-authored procedural code or permissible under MIT/ISC licenses.
 
 ## 5. Certification of Commercial Readiness
 
-We certify that *AERVYN: ECHOES OF TIME* contains zero unauthorized, ripped, or copyright-infringing assets. The product is commercially sellable to publishers, digital storefronts (Steam, Epic Games Store, web game portals), and enterprise clients.
+We certify that *AERVYN: ECHOES OF TIME* contains zero unauthorized, ripped, or copyright-infringing assets. The product is commercially sellable to publishers, web game portals, and enterprise clients.

@@ -4,10 +4,10 @@
   # AERVYN: ECHOES OF TIME
   ### Official Commercial 3D Adventure & Time Travel Game Product
 
-  **Version 1.0.0-rc.2 — Release Candidate**
+  **Version 1.0.0 — Commercial Production Release**
 
-  [![PHPUnit Tests](https://img.shields.io/badge/PHPUnit-114%2F114%20Passing%20(1695%20assertions)-brightgreen.svg)]()
-  [![Vite Build](https://img.shields.io/badge/Vite%20Build-0%20Errors%20(1.10s)-cyan.svg)]()
+  [![PHPUnit Tests](https://img.shields.io/badge/PHPUnit-114%2F114%20Passing%20(1705%20assertions)-brightgreen.svg)]()
+  [![Vite Build](https://img.shields.io/badge/Vite%20Build-0%20Errors%20(879ms)-cyan.svg)]()
   [![Laravel](https://img.shields.io/badge/Laravel-12.x-red.svg)]()
   [![React](https://img.shields.io/badge/React-19.x-blue.svg)]()
   [![Three.js](https://img.shields.io/badge/Three.js-R187-black.svg)]()

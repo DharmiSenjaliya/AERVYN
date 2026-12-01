@@ -129,28 +129,34 @@ Welcome to the official technical, commercial, and operational documentation rep
 
 ---
 
-### 8. Full QA Automation & Release Candidate Stabilization (`1.0.0-rc.2`)
-42. [RELEASE CANDIDATE SPECIFICATION (`1.0.0-rc.2`)](RELEASE_CANDIDATE.md)
-    - Release Candidate scope, automated verification summary, known limitations, deployment checklist, and rollback reference.
-43. [FINAL RELEASE CANDIDATE CHECKLIST (`1.0.0-rc.2`)](FINAL_RC_CHECKLIST.md)
-    - Go/No-Go readiness checklist confirming database safety, version sync, tests, builds, and runtime verification.
-44. [MASTER QA AUDIT CHECKLIST](QA_MASTER_CHECKLIST.md)
+### 8. Full QA Automation, Stabilization & Production Release (`Version 1.0.0`)
+42. [RELEASE NOTES (`VERSION 1.0.0`)](RELEASE_NOTES_1.0.0.md)
+    - Commercial production summary covering campaign worlds, dual endings, gameplay/audio/social systems, browser requirements, and honest known limitations.
+43. [FINAL PRODUCTION RELEASE CHECKLIST (`v1.0.0`)](FINAL_RELEASE_CHECKLIST.md)
+    - Go-live sign-off checklist across version sync, CORS hardening, route guards, backup/restore drill, tests, caches, and builds.
+44. [PRODUCTION MIGRATION STRATEGY (`v1.0.0`)](PRODUCTION_MIGRATION_GUIDE.md)
+    - Safe incremental `php artisan migrate --force` procedure, maintenance window steps, audit status, and rollback instructions.
+45. [FINAL RELEASE CANDIDATE CHECKLIST (`1.0.0-rc.2`)](FINAL_RC_CHECKLIST.md)
+    - RC2 gate verification prior to `1.0.0` promotion.
+46. [MASTER QA AUDIT CHECKLIST](QA_MASTER_CHECKLIST.md)
     - Evidence-backed verification across auth, saves, IDOR isolation, gameplay worlds 1–4, Chronarch boss, dual endings, DB, and buyer demo.
-45. [GAME BALANCE & COMBAT TUNING REPORT](BALANCE_REPORT.md)
+47. [GAME BALANCE & COMBAT TUNING REPORT](BALANCE_REPORT.md)
     - Chrono Ability cooldown & AoE calibration, World-Space Chronarch Boss Hardcore/Standard tuning, enemy scaling curves, and checkpoint safety.
-46. [UX & EXPERIENCE REFINEMENT REPORT](UX_REFINEMENT_REPORT.md)
+48. [UX & EXPERIENCE REFINEMENT REPORT](UX_REFINEMENT_REPORT.md)
     - World-aware camera bounds, race-free audio fade cleanup, Pause Menu save truthfulness, guard loading UI, and responsive polish.
-47. [BUG FIX RELEASE NOTES (`1.0.0-rc.2`)](BUG_FIX_RELEASE_NOTES.md)
-    - Release notes detailing RC2 fixes across abilities, World 3 boss encounter, camera, audio, pause saves, and physics bounds.
-48. [BUG TRACKING & RESOLUTION REPORT](BUG_TRACKING_REPORT.md)
+49. [BUG FIX RELEASE NOTES](BUG_FIX_RELEASE_NOTES.md)
+    - Release notes detailing fixes across abilities, World 3 boss encounter, camera, audio, pause saves, and physics bounds.
+50. [BUG TRACKING & RESOLUTION REPORT](BUG_TRACKING_REPORT.md)
     - Classified register (`1 P0`, `15 P1`, `6 P2`, `1 P3/Audit Disclosure`) with root causes and verified resolutions.
-49. [REGRESSION TEST REPORT](REGRESSION_TEST_REPORT.md)
-    - Complete regression results across PHPUnit (`114/114` tests / `1695` assertions), Vite build, headless Chrome, and DB integrity.
-50. [SECURITY QA & HARDENING REPORT](SECURITY_QA_REPORT.md)
+51. [REGRESSION TEST REPORT](REGRESSION_TEST_REPORT.md)
+    - Complete regression results across PHPUnit (`114/114` tests), Vite build, headless Chrome, and DB integrity.
+52. [QUALITY ASSURANCE & TESTING REPORT](TESTING_REPORT.md)
+    - Final `1.0.0` verification (`114/114` PHPUnit / `1705` assertions, `879ms` Vite build, isolated restore test, live browser smoke check).
+53. [SECURITY QA & HARDENING REPORT](SECURITY_QA_REPORT.md)
     - Authentication, admin/client route authorization, IDOR checks, anti-exploit XP verification, uploads, and dependency audits.
-51. [PERFORMANCE QA REPORT](PERFORMANCE_QA_REPORT.md)
+54. [PERFORMANCE QA REPORT](PERFORMANCE_QA_REPORT.md)
     - Measured bundle splits, build latency, DB aggregation optimizations, and honest headless CPU rasterizer metrics.
-52. [MOBILE & RESPONSIVE QA REPORT](MOBILE_QA_REPORT.md)
+55. [MOBILE & RESPONSIVE QA REPORT](MOBILE_QA_REPORT.md)
     - Widths `360px`–`1024px` overflow results plus mobile combat/World-4 interaction fixes.
-53. [BROWSER & DESKTOP QA REPORT](BROWSER_QA_REPORT.md)
+56. [BROWSER & DESKTOP QA REPORT](BROWSER_QA_REPORT.md)
     - Live headless Chrome route, WebGL canvas, route-guard redirect, and `/api/health` version verification.

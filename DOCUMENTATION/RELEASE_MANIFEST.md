@@ -1,8 +1,9 @@
 # AERVYN: ECHOES OF TIME — Release Manifest & Commercial Bill of Materials
 **Official Product Name:** AERVYN: ECHOES OF TIME  
-**Commercial Version:** `1.0.0` (single source of truth via `backend/config/app.php` `APP_VERSION` & `frontend/src/config/appConfig.js` `APP_VERSION`)  
-**Release Target:** Commercial Asset Buyout & B2B Web Licensing Master  
-**Release Date:** November 2026
+**Tagline:** CHANGE THE PAST. SURVIVE THE PRESENT. DISCOVER THE FUTURE.  
+**Version:** `1.0.0` (single source of truth via `backend/config/app.php` `APP_VERSION`, `backend/.env.example`, `frontend/package.json`, and `frontend/src/config/appConfig.js`)  
+**Release Type:** Commercial Production Release  
+**Release Date:** December 1, 2026
 
 ---
 
@@ -32,19 +33,19 @@
 
 ---
 
-## 3. Product Scope & Capabilities
-- **Playable Campaign:** 4 fully realized temporal worlds:
-  - *World 1:* The Lost Kingdom (Past • Year -840)
-  - *World 2:* The Broken Present (Current Era • Year 2026)
-  - *World 3:* The Fractured Future (Future Era • Year 2480)
-  - *Final Chapter:* The Last Timeline (Convergence Horizon & The Chronarch Boss Battle)
-- **Campaign Endings:** Dual narrative endings (*Ending A: The Weaver* vs. *Ending B: The Fracture*).
-- **Gamification:** Player leveling, XP progression, 10+ persistent achievements, and global leaderboards.
-- **Online Social Layer:** Search, friend requests, asynchronous time-trial duels, and privacy controls.
-- **Administrative Suite:** 23 operational modules including player management, telemetry, feedback triage, and commercial inquiry CRM.
-- **White-Label Customization:** Optional buyer branding, custom logo/favicon uploads, and CSS color theming.
-- **Buyer Evaluation Demo:** Sandboxed evaluation slice at `/demo` isolated from production databases.
-- **Production Operations & Infrastructure:** `GET /api/health` readiness endpoint, `/api/admin/operations-monitor` admin telemetry panel, 157 registered API endpoints, 20 database migrations (40 MySQL tables), upload script execution blocks (`.htaccess` + Nginx), and MySQL backup/recovery runbooks.
+## 3. Product Scope & Verified Capabilities
+- **Complete Story Campaign (4 Worlds + Final Chapter):**
+  - *World 1:* The Lost Kingdom (Past Era • Rune Dial Puzzle, Guardian Combat, Time Portal)
+  - *World 2:* The Broken Present (City Sector • Ruins, Subterranean Lab, Phase Alignment Puzzle, Time Core)
+  - *World 3:* The Fractured Future (Sky Islands • Resonator Spire, 3-Phase World-Space **Chronarch Boss** Battle)
+  - *Final Chapter:* The Last Timeline (Convergence Horizon • Final Narrative Choice)
+- **Dual Campaign Endings:**
+  - *Ending A:* **Restore the Timeline**
+  - *Ending B:* **Create a New Timeline**
+- **Gameplay & Content Systems:** Side Missions (14), Collectibles (22), Secrets (8), Combat & Chrono Abilities, Enemy AI (7 archetypes), Puzzle System, Branching Dialogue System, Cinematics, Procedural Web Audio System (`AudioMixer`, `MusicManager`, `AmbientManager`, `VoiceManager`), VFX System, Player Journal/Codex, and Inventory.
+- **Account, Cloud Save & Social Layer:** Player Dashboard, 4-Slot Cloud Save & Crash Recovery (Slots 1–3 + New Game+ Slot 4), Achievements, Search, Friend Requests, Asynchronous Challenges, Privacy Settings, and Reporting.
+- **Commercial, Demo & Admin Platform:** 23-Module Admin Panel (`/admin/*`), Operations Monitor (`/api/admin/operations-monitor`), Public Health Check (`/api/health`), Sandboxed Buyer Demo (`/demo` & `/buyer-demo`), Buyer Inquiry CRM, and White-Label Branding Architecture (`/admin/branding`).
+- **Infrastructure Readiness:** 157 registered API endpoints, 20 database migrations (40 MySQL tables), production CORS origin filtering (`backend/config/cors.php`), upload script execution bans (`.htaccess` & Nginx), and verified MySQL backup/restore runbooks.
 
 ---
 
