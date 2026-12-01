@@ -43,17 +43,25 @@ export default function PauseMenu({ onResume = () => {}, onExitToMenu = () => {}
     setSaveStatus('saving');
     try {
       const res = await SaveSystem.saveProgress();
-      setSaveStatus('saved');
-      setSaveMessage(`Saved to Slot ${activeSlot} (Cloud)`);
+      if (res?.status === 'error') {
+        setSaveStatus('error');
+        setSaveMessage(res.message || 'SAVE FAILED — Rejected by Server');
+      } else if (res?.status === 'retrying') {
+        setSaveStatus('retrying');
+        setSaveMessage('SAVE FAILED — Retrying Local Backup');
+      } else {
+        setSaveStatus('saved');
+        setSaveMessage(`Saved to Slot ${activeSlot} (Cloud)`);
+      }
       setTimeout(() => {
         setSaveStatus('idle');
-      }, 2500);
+      }, 3000);
     } catch {
-      setSaveStatus('saved');
-      setSaveMessage('Saved locally (Offline Backup)');
+      setSaveStatus('error');
+      setSaveMessage('SAVE FAILED — Check Connection');
       setTimeout(() => {
         setSaveStatus('idle');
-      }, 2500);
+      }, 3000);
     }
   };
 
@@ -134,17 +142,39 @@ export default function PauseMenu({ onResume = () => {}, onExitToMenu = () => {}
             variant="secondary"
             fullWidth
             size="md"
-            icon={saveStatus === 'saving' ? Loader2 : saveStatus === 'saved' ? CheckCircle2 : Save}
+            icon={
+              saveStatus === 'saving'
+                ? Loader2
+                : saveStatus === 'saved'
+                ? CheckCircle2
+                : saveStatus === 'error' || saveStatus === 'retrying'
+                ? AlertTriangle
+                : Save
+            }
             onClick={handleManualSave}
             disabled={saveStatus === 'saving'}
             style={{
-              borderColor: saveStatus === 'saved' ? 'var(--color-green)' : undefined,
-              color: saveStatus === 'saved' ? 'var(--color-green)' : undefined
+              borderColor:
+                saveStatus === 'saved'
+                  ? 'var(--color-green)'
+                  : saveStatus === 'error'
+                  ? 'var(--color-danger)'
+                  : saveStatus === 'retrying'
+                  ? '#F5B942'
+                  : undefined,
+              color:
+                saveStatus === 'saved'
+                  ? 'var(--color-green)'
+                  : saveStatus === 'error'
+                  ? 'var(--color-danger)'
+                  : saveStatus === 'retrying'
+                  ? '#F5B942'
+                  : undefined
             }}
           >
             {saveStatus === 'saving'
               ? 'Saving to Cloud...'
-              : saveStatus === 'saved'
+              : saveStatus === 'saved' || saveStatus === 'error' || saveStatus === 'retrying'
               ? saveMessage
               : `Save Now (Slot ${activeSlot})`}
           </Button>

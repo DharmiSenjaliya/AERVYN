@@ -24,6 +24,7 @@ import ReplayMenuModal from '../ui/ReplayMenuModal';
 import NewGamePlusModal from '../ui/NewGamePlusModal';
 import TemporalScreenEffects from '../vfx/TemporalScreenEffects';
 import NotificationSystem from '../ui/NotificationSystem';
+import AudioSystem from '../systems/AudioSystem';
 import SaveSystem from '../systems/SaveSystem';
 import StoryManager from '../story/StoryManager';
 import SideMissionManager from '../systems/SideMissionManager';
@@ -130,6 +131,8 @@ export default function GameEngine() {
       window.removeEventListener('keydown', handleKeyDown);
       DesktopControls.destroy();
       SaveSystem.stopAutoSave();
+      AudioSystem.stopMusic(0.3);
+      AudioSystem.stopAmbience(0.3);
       unsub();
     };
   }, []);
@@ -286,6 +289,7 @@ export default function GameEngine() {
               onResume={() => GameState.setScene('playing')}
               onExitToMenu={() => {
                 setShowIntro(false);
+                AudioSystem.setMusicState('EXPLORATION');
                 GameState.setScene('menu');
               }}
             />
@@ -304,17 +308,20 @@ export default function GameEngine() {
             <GameOverScreen
               onRestart={() => {
                 const cp = GameState.getState().checkpoint;
+                AudioSystem.setMusicState('EXPLORATION');
                 GameState.setState({
                   currentScene: 'playing',
                   player: {
                     ...GameState.getState().player,
                     position: [...cp.position],
-                    health: 100
+                    health: 100,
+                    chronoEnergy: 100
                   }
                 });
               }}
               onExit={() => {
                 setShowIntro(false);
+                AudioSystem.setMusicState('EXPLORATION');
                 GameState.setScene('menu');
               }}
             />

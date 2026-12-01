@@ -5,6 +5,29 @@ All notable changes to the *AERVYN: ECHOES OF TIME* codebase are documented here
 
 ---
 
+## [Version 1.0.0-rc.2] — 2026-12-01 (Final RC Stabilization, Bug Fix Sprint, Balance & UX Refinement — Prompt 24)
+
+### Gameplay, Boss Combat, Audio, Camera & UX Stabilization Fixes
+- **Chrono Ability Cooldowns & AoE Targeting (`frontend/src/game/abilities/ChronoAbilityManager.js`):**
+  - Integrated continuous cooldown decay inside the `500ms` passive regen tick (`startPassiveRegen()`) so active abilities unlock cleanly on schedule rather than staying permanently locked.
+  - Resolved omitted `playerPos` parameters cleanly from live `GameState.getState().player.position` coordinates.
+- **Chronarch Boss World-Space Combat & Difficulty Scaling (`frontend/src/game/worlds/fractured-future/boss/ChronarchBoss.jsx`):**
+  - Fixed critical nested-group local-vs-world position mismatch (`bossGroupRef` nested inside `[0, 0, -64]`), restoring melee hit detection, intro cutscene trigger, projectile trajectories/collisions, and ground shockwave damage checks in World 3.
+  - Wired `aervyn:ability-time-pulse` impact damage during Chronarch encounters and added Hardcore (`1.28x` pace / `15 m/s` projectiles) scaling alongside a balanced `4.4s` standard vulnerability window.
+- **World-Aware Third-Person Camera (`frontend/src/game/camera/ThirdPersonCamera.jsx`):**
+  - Replaced hardcoded World 1 outer wall bounds with world-specific bounds (`world_1`, `world_2`, `world_3`, `world_final`) and dynamic floor clearance tracking elevated sky islands.
+- **Race-Free Audio Cleanup & Lifecycle Teardown (`AmbientManager.js`, `MusicManager.js`, `GameEngine.jsx`):**
+  - Eliminated async `setTimeout` node-clearing race conditions on world switches so rapid transitions never silence new ambience/music or leak orphaned oscillators.
+  - Added `AudioSystem.stopMusic()` and `AudioSystem.stopAmbience()` on `GameEngine` unmount and reset music state cleanly to `EXPLORATION` on Pause exit and Game Over checkpoint restart/exit (plus restoring full `chronoEnergy: 100`).
+- **Pause Save Truthfulness, Guard Loading & Boundary Safeguards (`PauseMenu.jsx`, `CharacterController.js`, `AppRoutes.jsx`):**
+  - Displayed distinct Cloud Saved, Offline Retrying, and Save Error states in `PauseMenu.jsx` matching `SaveSystem.saveProgress()`.
+  - Added out-of-bounds/NaN snap-to-checkpoint safety clamp in `CharacterController.js` and replaced blank `null` route-guard loading states with `<LoadingScreen />`.
+- **RC2 Release Candidate Version Bump & Regression Verification:**
+  - Incremented `APP_VERSION` across `backend/config/app.php`, `backend/.env.example`, and `frontend/src/config/appConfig.js` to `1.0.0-rc.2`.
+  - Added Prompt 24 reports (`BALANCE_REPORT.md`, `UX_REFINEMENT_REPORT.md`, `BUG_FIX_RELEASE_NOTES.md`, `FINAL_RC_CHECKLIST.md`) and updated RC2 QA docs (`114/114` PHPUnit tests / `1695` assertions, `npm run build` 0 errors, `20/20` migrations `[Ran]`, `composer audit` 0 advisories).
+
+---
+
 ## [Version 1.0.0-rc.1] — 2026-12-01 (Full QA Automation, Gameplay Bug Fixes & Release Candidate — Prompt 23)
 
 ### Release Candidate Versioning & P0/P1 Bug Fixes

@@ -71,7 +71,7 @@ const GameLauncherPage = lazy(() => import('../pages/launcher/GameLauncherPage')
  */
 function ProtectedRoute({ children }) {
   const { loading, isAuthenticated } = useAuth();
-  if (loading) return null;
+  if (loading) return <LoadingScreen fullScreen={true} message="VERIFYING SESSION..." />;
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
@@ -83,7 +83,7 @@ function ProtectedRoute({ children }) {
  */
 function AdminRoute({ children }) {
   const { loading, isAuthenticated, isAdmin } = useAuth();
-  if (loading) return null;
+  if (loading) return <LoadingScreen fullScreen={true} message="VERIFYING ACCESS..." />;
   if (!isAuthenticated || !isAdmin) {
     return <Navigate to="/admin/login" replace />;
   }

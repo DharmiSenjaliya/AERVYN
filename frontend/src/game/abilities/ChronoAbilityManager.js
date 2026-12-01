@@ -147,6 +147,14 @@ class ChronoAbilityManagerSystem {
           }
         }
 
+        // Tick down active ability cooldowns continuously every 500ms
+        for (const key of Object.keys(this.cooldowns)) {
+          if (this.cooldowns[key] > 0) {
+            this.cooldowns[key] = Math.max(0, Number((this.cooldowns[key] - 0.5).toFixed(2)));
+            changed = true;
+          }
+        }
+
         if (changed) this.notify();
       }
     }, 500);
@@ -191,8 +199,14 @@ class ChronoAbilityManagerSystem {
     // Consume Energy & Set Cooldown
     GameState.consumeChronoEnergy(ability.energyCost);
     this.cooldowns[abilityId] = ability.cooldownSeconds;
+    this.notify();
 
-    const pPos = playerPos ? [playerPos.x, playerPos.y, playerPos.z] : [0, 0, 0];
+    const statePos = GameState.getState().player?.position;
+    const pPos = playerPos
+      ? [playerPos.x ?? playerPos[0] ?? 0, playerPos.y ?? playerPos[1] ?? 0, playerPos.z ?? playerPos[2] ?? 0]
+      : Array.isArray(statePos)
+      ? statePos
+      : [0, 0, 0];
 
     // 4. Execute Ability-specific Mechanics
     switch (abilityId) {

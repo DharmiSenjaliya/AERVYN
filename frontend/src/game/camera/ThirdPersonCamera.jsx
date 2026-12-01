@@ -84,17 +84,25 @@ export default function ThirdPersonCamera({ targetRef }) {
     let idealY = currentTargetPos.current.y + verticalDist;
     let idealZ = currentTargetPos.current.z + horizontalDist * Math.cos(angles.current.yaw);
 
-    // 4. Camera Wall Collision Avoidance (Line-of-sight test against outer castle walls)
-    const wallBounds = 24.5;
-    if (Math.abs(idealX) > wallBounds || idealZ < -33 || idealZ > 21) {
-      targetDist = Math.max(3.0, targetDist * 0.7);
+    // 4. Camera Wall Collision Avoidance (World-aware outer bounds)
+    const worldId = GameState.getState().worldId || 'world_1';
+    const boundsByWorld = {
+      world_1: { maxX: 25.5, minZ: -38, maxZ: 22 },
+      world_2: { maxX: 38, minZ: -52, maxZ: 28 },
+      world_3: { maxX: 46, minZ: -86, maxZ: 38 },
+      world_final: { maxX: 48, minZ: -95, maxZ: 45 }
+    };
+    const bounds = boundsByWorld[worldId] || boundsByWorld.world_1;
+    if (Math.abs(idealX) > bounds.maxX || idealZ < bounds.minZ || idealZ > bounds.maxZ) {
+      targetDist = Math.max(3.2, targetDist * 0.72);
       const hDistClamped = targetDist * Math.cos(angles.current.pitch);
       idealX = currentTargetPos.current.x + hDistClamped * Math.sin(angles.current.yaw);
       idealZ = currentTargetPos.current.z + hDistClamped * Math.cos(angles.current.yaw);
     }
 
-    // Ground clearance clamp (never penetrate floor)
-    if (idealY < 0.65) idealY = 0.65;
+    // Ground clearance clamp (follow character elevation smoothly, never penetrate floor)
+    const minFloorY = Math.max(0.65, target.y - 0.5);
+    if (idealY < minFloorY) idealY = minFloorY;
 
     tempIdealCamPos.current.set(idealX, idealY, idealZ);
 

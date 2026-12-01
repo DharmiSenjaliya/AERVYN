@@ -1,6 +1,6 @@
 # AERVYN: ECHOES OF TIME — Master QA Audit Checklist
 
-**Release Candidate:** `1.0.0-rc.1`  
+**Release Candidate:** `1.0.0-rc.2`  
 **Audit Date:** December 1, 2026  
 **Methodology:** Direct source inspection + automated PHPUnit feature/integration verification + Vite production bundle compilation + live headless Chrome CDP & responsive WebGL audit.
 
@@ -37,8 +37,8 @@
 ## 4. Database, Infrastructure, Build & Commercial Readiness
 | Check | Scope | Evidence / Result | Status |
 |---|---|---|---|
-| Automated PHPUnit suite | `backend/tests/Feature` & `Unit` | `114 passed (1675 assertions)`, 0 failed, 0 skipped (latest run) | PASS |
-| Database integrity & migrations | `aervyn_db` (20 migrations, 40 tables) | `0` orphan progress rows, `0` duplicate `(user_id, world_id, save_slot)` rows; non-destructive `mysqldump` dry-run verified | PASS |
-| Vite production build (`1.0.0-rc.1`) | `frontend/dist/` | Clean build (`1.08s`, 0 build errors); 0 hardcoded backend localhost API URLs in `dist/` | PASS |
-| Live Browser & Responsive Matrix | Chrome Headless (`360px`–`1920px`) | 9/9 public/demo routes + `/player/dashboard` + `/play` World 1 WebGL canvas loaded with 0 console errors & 0px overflow | PASS |
+| Automated PHPUnit suite | `backend/tests/Feature` & `Unit` | `114 passed (1695 assertions)`, 0 failed, 0 skipped (`13.79s`) | PASS |
+| Database integrity & migrations | `aervyn_db` (20 migrations) | `20/20 [Ran]`, `0` orphan rows, `0` duplicate save-slot rows | PASS |
+| Vite production build (`1.0.0-rc.2`) | `frontend/dist/` | Clean build (`1.10s`, `2958` modules, 0 errors); `APP_VERSION` synced to `1.0.0-rc.2` | PASS |
+| Live Browser & Responsive Matrix | Chrome Headless (`360px`, `1366px`, `1920px`) | `/`, `/product` (`1.0.0-rc.2`), `/demo`, `/buyer-demo`, `/presentation`, `/player/dashboard`, `/launcher`, `/play` WebGL canvas loaded with 0 console errors & 0px overflow | PASS |
 | Buyer Demo isolation & Commercial CRM | `/demo`, `/buyer-demo`, `/presentation`, `/admin/inquiries` | Unauthenticated admin/inquiries blocked (`401`); non-admin player blocked (`403`); honeypot & rate-limiting active | PASS |

@@ -132,8 +132,20 @@ export class CharacterController {
       0.55
     );
 
-    playerGroup.position.x = resolved.x;
-    playerGroup.position.z = resolved.z;
+    if (
+      !Number.isFinite(resolved.x) ||
+      !Number.isFinite(resolved.z) ||
+      Math.abs(resolved.x) > 65 ||
+      resolved.z > 60 ||
+      resolved.z < -115
+    ) {
+      const cp = GameState.getState().checkpoint?.position || [0, 0, 6];
+      playerGroup.position.x = cp[0] || 0;
+      playerGroup.position.z = cp[2] || 6;
+    } else {
+      playerGroup.position.x = resolved.x;
+      playerGroup.position.z = resolved.z;
+    }
 
     // 4. Vertical Physics (Jumping, Gravity & Step Elevation)
     if (this.isGrounded) {

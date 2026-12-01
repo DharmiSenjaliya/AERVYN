@@ -1,6 +1,6 @@
 # AERVYN: ECHOES OF TIME — Browser & Desktop QA Report
 
-**Release Candidate:** `1.0.0-rc.1`  
+**Release Candidate:** `1.0.0-rc.2`  
 **Audit Date:** December 1, 2026
 
 ---
@@ -19,4 +19,4 @@
 - **Unauthenticated Route Guards:** Navigating directly to `/player/dashboard` redirected to `/login`; navigating directly to `/admin/dashboard` redirected to `/admin/login`.
 - **Privilege Escalation Guard:** Authenticated player navigating to `/admin/dashboard` redirected to `/admin/login`.
 - **Global Network Error Toast Recovery:** Simulated `aervyn:api-error` (`503`) event displayed the recovery banner with accessible **Retry**, **Launcher**, and **Dashboard** controls.
-- **Version Display Verification:** `/product` rendered centralized Release Candidate identifier `1.0.0-rc.1` dynamically from `appConfig.js`.
+- **Version Display Verification:** `/product` rendered centralized Release Candidate identifier `1.0.0-rc.2` dynamically from `appConfig.js`.

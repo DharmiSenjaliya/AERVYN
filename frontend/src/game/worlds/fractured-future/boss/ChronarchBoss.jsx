@@ -31,13 +31,21 @@ export default function ChronarchBoss({ playerRef }) {
   const [isHurtFlash, setIsHurtFlash] = useState(false);
   const [projectiles, setProjectiles] = useState([]);
 
-  // Attack timer refs
+  // Attack timer refs & reusable world-position vector
   const attackTimer = useRef(0);
   const windowTimer = useRef(0);
   const lastDamageTime = useRef(0);
   const shockwaveScaleRef = useRef(0.1);
   const isDyingRef = useRef(false);
   const hasTriggeredIntroRef = useRef(false);
+  const bossWorldPosRef = useRef(new THREE.Vector3(0, 4.2, -64));
+
+  const getBossWorldPos = () => {
+    if (bossGroupRef.current) {
+      bossGroupRef.current.getWorldPosition(bossWorldPosRef.current);
+    }
+    return bossWorldPosRef.current;
+  };
 
   useEffect(() => {
     const unsub = GameState.subscribe((state) => {
@@ -50,45 +58,75 @@ export default function ChronarchBoss({ playerRef }) {
       if (!GameState.getState().boss.active || isDyingRef.current || CutsceneManager.isPlaying()) return;
 
       const playerPos = playerRef.current.position;
-      const bossPos = bossGroupRef.current.position;
-      const dist = playerPos.distanceTo(bossPos);
+      const bossWorldPos = getBossWorldPos();
+      const horizontalDist = Math.hypot(playerPos.x - bossWorldPos.x, playerPos.z - bossWorldPos.z);
 
-      // Attack connects if player is within 5.2m and boss is vulnerable
-      if (dist <= 5.2 && isVulnerable) {
+      // Attack connects if player is within 6.5m horizontally of the hovering boss and core is vulnerable
+      if (horizontalDist <= 6.5 && isVulnerable) {
         AudioSystem.playBossHurt();
         setIsHurtFlash(true);
         setTimeout(() => setIsHurtFlash(false), 200);
 
         const damageAmount = e.detail?.damage ? Math.round(e.detail.damage * 1.2) : 18;
         CombatManager.spawnDamageFloater(
-          [bossPos.x, bossPos.y + 2.0, bossPos.z],
+          [bossWorldPos.x, bossWorldPos.y + 1.8, bossWorldPos.z],
           damageAmount,
           '#F5B942'
         );
-        TemporalVFXManager.triggerCombatImpact([bossPos.x, bossPos.y + 2.0, bossPos.z], 'chrono', damageAmount);
+        TemporalVFXManager.triggerCombatImpact(
+          [bossWorldPos.x, bossWorldPos.y + 1.8, bossWorldPos.z],
+          'chrono',
+          damageAmount
+        );
 
         GameState.damageBoss(damageAmount);
       }
     };
 
+    const handleTimePulse = (e) => {
+      if (!bossGroupRef.current) return;
+      if (!GameState.getState().boss.active || isDyingRef.current || CutsceneManager.isPlaying()) return;
+      const origin = e.detail?.position || [0, 0, 0];
+      const radius = e.detail?.radius || 7.5;
+      const bossWorldPos = getBossWorldPos();
+      const dist = Math.hypot((origin[0] || 0) - bossWorldPos.x, (origin[2] || 0) - bossWorldPos.z);
+      if (dist <= radius + 2.0) {
+        const pulseDmg = isVulnerable ? e.detail?.damage || 28 : 10;
+        AudioSystem.playBossHurt();
+        setIsHurtFlash(true);
+        setTimeout(() => setIsHurtFlash(false), 200);
+        CombatManager.spawnDamageFloater(
+          [bossWorldPos.x, bossWorldPos.y + 2.0, bossWorldPos.z],
+          pulseDmg,
+          '#00D9FF'
+        );
+        GameState.damageBoss(pulseDmg);
+      }
+    };
+
     window.addEventListener('aervyn:player-attack', handlePlayerAttack);
     window.addEventListener('aervyn:combat-attack', handlePlayerAttack);
+    window.addEventListener('aervyn:ability-time-pulse', handleTimePulse);
 
     return () => {
       unsub();
       window.removeEventListener('aervyn:player-attack', handlePlayerAttack);
       window.removeEventListener('aervyn:combat-attack', handlePlayerAttack);
+      window.removeEventListener('aervyn:ability-time-pulse', handleTimePulse);
     };
   }, [isVulnerable, playerRef]);
 
   useFrame((state, delta) => {
     if (!bossState.active || !bossGroupRef.current) return;
 
-    // Check Boss Intro Cutscene Trigger
+    const bossWorldPos = getBossWorldPos();
+    const isHardcore = GameState.getState().bossDifficulty === 'hardcore';
+    const paceMult = isHardcore ? 1.28 : 1.0;
+
+    // Check Boss Intro Cutscene Trigger (world-space coordinates)
     if (!hasTriggeredIntroRef.current && playerRef?.current) {
       const pPos = playerRef.current.position;
-      const bPos = bossGroupRef.current.position;
-      const dist = Math.hypot(pPos.x - bPos.x, pPos.z - bPos.z);
+      const dist = Math.hypot(pPos.x - bossWorldPos.x, pPos.z - bossWorldPos.z);
 
       if (dist <= 18.0) {
         hasTriggeredIntroRef.current = true;
@@ -147,15 +185,19 @@ export default function ChronarchBoss({ playerRef }) {
 
     // 3. Boss Combat Phase Attack Cycles
     const phase = bossState.phase;
+    const telegraphAt = 4.2 / paceMult;
+    const strikeAt = 5.6 / paceMult;
+    const vulnDuration = isHardcore ? 3.8 : 4.4;
+    const projSpeed = isHardcore ? 15.0 : 12.0;
 
-    // A. Telegraph Warning (starts 1.5s before attack)
-    if (attackTimer.current > 5.5 && !telegraphWarning && !isVulnerable) {
+    // A. Telegraph Warning (clear 1.4s cue before attack)
+    if (attackTimer.current > telegraphAt && !telegraphWarning && !isVulnerable) {
       setTelegraphWarning(true);
       AudioSystem.playBossTelegraph();
     }
 
     // B. Attack Execution Cycle
-    if (attackTimer.current > 7.0 && !isVulnerable) {
+    if (attackTimer.current > strikeAt && !isVulnerable) {
       setTelegraphWarning(false);
       attackTimer.current = 0;
 
@@ -165,42 +207,41 @@ export default function ChronarchBoss({ playerRef }) {
       setShockwaveScale(0.2);
       AudioSystem.playBossAttack();
 
-      // In Phase 2 & 3: Spawn Projectile Barrage towards player
+      // In Phase 2 & 3: Spawn Projectile Barrage towards player (local coords inside [0,0,-64] arena group)
       if (phase >= 2 && playerRef?.current) {
-        const bPos = bossGroupRef.current.position;
+        const localPos = bossGroupRef.current.position;
         const pPos = playerRef.current.position;
-        const dir = new THREE.Vector3().subVectors(pPos, bPos).normalize();
+        const dir = new THREE.Vector3().subVectors(pPos, bossWorldPos).normalize();
 
         const count = phase === 3 ? 4 : 2;
         const newProjectiles = [];
         for (let i = 0; i < count; i++) {
-          const spreadAngle = (i - (count - 1) / 2) * 0.25;
+          const spreadAngle = (i - (count - 1) / 2) * 0.24;
           const projDir = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), spreadAngle);
           newProjectiles.push({
-            id: Math.random().toString(),
-            position: [bPos.x, bPos.y + 0.5, bPos.z],
-            velocity: [projDir.x * 12.0, 0, projDir.z * 12.0],
-            life: 3.0
+            id: `${Date.now()}-${i}`,
+            position: [localPos.x, localPos.y + 0.5, localPos.z],
+            velocity: [projDir.x * projSpeed, 0, projDir.z * projSpeed],
+            life: 3.2
           });
         }
         setProjectiles(newProjectiles);
       }
 
-      // Open 4.0 second Vulnerability Window after attack
+      // Open Vulnerability Window after attack
       setIsVulnerable(true);
       GameState.setBossVulnerable(true);
       windowTimer.current = 0;
 
-      // Floater prompt
-      const bPos = bossGroupRef.current.position;
+      // Floater prompt at world boss coordinates
       CombatManager.spawnDamageFloater(
-        [bPos.x, bPos.y + 2.5, bPos.z],
+        [bossWorldPos.x, bossWorldPos.y + 2.5, bossWorldPos.z],
         'CORE EXPOSED!',
         '#00D9FF'
       );
     }
 
-    // C. Update Active Projectiles
+    // C. Update Active Projectiles (arena origin [0, 0, -64] -> world XZ offset)
     if (projectiles.length > 0) {
       setProjectiles((prev) =>
         prev
@@ -212,12 +253,14 @@ export default function ChronarchBoss({ playerRef }) {
             ];
             const nextLife = p.life - delta;
 
-            // Check collision with player
+            // Check collision with player in world coordinates
             if (playerRef?.current) {
               const pPos = playerRef.current.position;
-              const dist = Math.hypot(pPos.x - nextPos[0], pPos.z - nextPos[2]);
+              const worldProjX = nextPos[0];
+              const worldProjZ = nextPos[2] - 64;
+              const dist = Math.hypot(pPos.x - worldProjX, pPos.z - worldProjZ);
               if (dist < 1.2) {
-                GameState.damagePlayer(12);
+                GameState.damagePlayer(isHardcore ? 16 : 12);
                 return null;
               }
             }
@@ -228,9 +271,9 @@ export default function ChronarchBoss({ playerRef }) {
       );
     }
 
-    // D. Handle Active Shockwave Expansion & Player Damage Collision
+    // D. Handle Active Shockwave Expansion & Player Damage Collision (world space)
     if (shockwaveActive) {
-      const nextWave = shockwaveScaleRef.current + delta * 12;
+      const nextWave = shockwaveScaleRef.current + delta * (isHardcore ? 14 : 12);
       if (nextWave > 15) {
         shockwaveScaleRef.current = 0.1;
         setShockwaveActive(false);
@@ -240,18 +283,16 @@ export default function ChronarchBoss({ playerRef }) {
         setShockwaveScale(nextWave);
       }
 
-      // Check damage collision with player
       if (playerRef?.current) {
         const pPos = playerRef.current.position;
-        const bPos = bossGroupRef.current.position;
-        const dist = Math.hypot(pPos.x - bPos.x, pPos.z - bPos.z);
+        const dist = Math.hypot(pPos.x - bossWorldPos.x, pPos.z - bossWorldPos.z);
 
         // Player takes damage if inside expanding ring and not jumped high
         if (Math.abs(dist - shockwaveScaleRef.current) < 1.3 && pPos.y < 2.5) {
           const now = performance.now();
           if (now - lastDamageTime.current > 1200) {
             lastDamageTime.current = now;
-            GameState.damagePlayer(16);
+            GameState.damagePlayer(isHardcore ? 21 : 16);
           }
         }
       }
@@ -260,7 +301,7 @@ export default function ChronarchBoss({ playerRef }) {
     // E. Handle Vulnerability Window Timeout
     if (isVulnerable) {
       windowTimer.current += delta;
-      if (windowTimer.current > 4.0) {
+      if (windowTimer.current > vulnDuration) {
         setIsVulnerable(false);
         GameState.setBossVulnerable(false);
         attackTimer.current = 0;

@@ -1,18 +1,19 @@
-# AERVYN: ECHOES OF TIME — Release Candidate Specification (`1.0.0-rc.1`)
+# AERVYN: ECHOES OF TIME — Release Candidate Specification (`1.0.0-rc.2`)
 
 **Product:** AERVYN: ECHOES OF TIME  
 **Tagline:** CHANGE THE PAST. SURVIVE THE PRESENT. DISCOVER THE FUTURE.  
-**Release Candidate Version:** `1.0.0-rc.1`  
+**Release Candidate Version:** `1.0.0-rc.2`  
 **Date:** December 1, 2026  
 **Single Source of Truth:**
-- Backend: `APP_VERSION` in `backend/config/app.php` (`'1.0.0-rc.1'`)
-- Frontend: `APP_VERSION` in `frontend/src/config/appConfig.js` (`'1.0.0-rc.1'`)
+- Backend: `APP_VERSION` in `backend/config/app.php` (`'1.0.0-rc.2'`) & `backend/.env.example`
+- Frontend: `APP_VERSION` in `frontend/src/config/appConfig.js` (`'1.0.0-rc.2'`)
 
 ---
 
-## 1. Included Core Capabilities
-- **4-World Story Campaign (`world_1`, `world_2`, `world_3`, `world_final`):** The Lost Kingdom, The Broken Present, The Fractured Future (with 3-phase Chronarch Boss Battle), and The Last Timeline with Dual Endings (`ending_a`, `ending_b`).
-- **Cloud Progression, Multi-Slot Saves & Crash Recovery:** Save Slots 1–3 + dedicated New Game+ Slot 4, offline retry queue with `SAVE FAILED — Retrying...` / `SAVE FAILED` status feedback, and crash recovery.
+## 1. Included Core Capabilities & RC2 Stabilization
+- **4-World Story Campaign (`world_1`, `world_2`, `world_3`, `world_final`):** The Lost Kingdom, The Broken Present, The Fractured Future (with 3-phase World-Space Chronarch Boss Battle & Hardcore scaling), and The Last Timeline with Dual Endings (`ending_a`, `ending_b`).
+- **Chrono Abilities & Camera/Audio Polish (`1.0.0-rc.2`):** Continuous `500ms` cooldown decay & live origin targeting (`ChronoAbilityManager`), world-aware `ThirdPersonCamera` bounds, race-free Web Audio teardown (`AmbientManager`, `MusicManager`, `GameEngine`), and NaN/boundary snap-to-checkpoint safety (`CharacterController`).
+- **Cloud Progression, Multi-Slot Saves & Honest Recovery:** Save Slots 1–3 + dedicated New Game+ Slot 4, offline retry queue with `SAVE FAILED — Retrying...` / `SAVE FAILED` status feedback in HUD & Pause Menu, and crash recovery.
 - **Side Content & Replayability:** 14 side missions, 22 collectibles, 8 secrets, world completion mastery computation, Boss Trials, Speedrun/Combat Challenges, Cinematic Vault, and New Game+.
 - **Player & Social Platform:** Dashboard, profile, achievements, statistics, leaderboards, search, friends, challenges, notifications, privacy settings.
 - **B2B Commercial Sales Platform & Admin Suite:** Public showcase landing page, Interactive Buyer Demo Room (`/buyer-demo`), isolated `/demo` sandbox, 10-section Presentation Deck, Printable Brochure, Trailer, White-Label Branding, Product Content CMS, Buyer Lead CRM, and 23-module Admin Panel with Production Operations Monitor (`/api/admin/operations-monitor`) and public readiness check (`/api/health`).
@@ -20,11 +21,11 @@
 ---
 
 ## 2. Automated Verification Summary
-- **Backend (`php artisan test`):** **`114 passed (1685 assertions)`**, `0` failed, `0` skipped (`47.81s`).
-- **Frontend (`npm run build`):** **`0` errors** (`1.08s`, `2958` modules).
-- **Database Schema (`php artisan migrate:status`):** **`20/20` migrations `[Ran]`**, `40` MySQL tables verified, `0` orphaned progress/session rows, `0` duplicate save-slot rows.
-- **Security Audits:** `composer audit` (`0` advisories); `npm audit --omit=dev` (`1` transitive `cross-spawn <=7.0.6` advisory via `@react-three/drei -> cross-env`, inactive in static browser JS).
-- **Live Browser Check:** Public routes, P0 route guards, player registration, `/player/dashboard`, and `/play` World 1 WebGL `<canvas>` verified in headless Chrome with `0` console errors and `0px` horizontal overflow across `360px`–`1920px`.
+- **Backend (`php artisan test`):** **`114 passed (1695 assertions)`**, `0` failed, `0` skipped (`13.79s`).
+- **Frontend (`npm run build`):** **`0` errors** (`1.10s`, `2958` modules transformed, Vite `v8.3.8`).
+- **Database Schema (`php artisan migrate:status`):** **`20/20` migrations `[Ran]`**, `0` orphaned progress/session rows, `0` duplicate save-slot rows.
+- **Security Audits:** `composer audit` (`0` advisories); `npm audit --omit=dev` (`1` transitive `cross-spawn <=7.0.6` advisory via `@react-three/drei -> cross-env` / `eslint`, inactive in static browser JS).
+- **Live Browser Check:** `/api/health` (`1.0.0-rc.2`), `/product` RC2 display, P0 route guards (`/login` & `/admin/login`), `/demo`, `/buyer-demo`, `/presentation`, registered player `/player/dashboard`, `/launcher`, and `/play` World 1 WebGL `<canvas>` verified in headless Chrome with `0` console errors and `0px` horizontal overflow (`360px`, `1366px`, `1920px`).
 
 ---
 

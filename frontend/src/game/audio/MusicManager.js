@@ -199,29 +199,46 @@ class MusicManagerSystem {
   }
 
   stop(fadeDuration = 0.8) {
-    if (!this.isPlaying) return;
-
-    if (this.nodes) {
-      const ctx = this.mixer.getContext();
-      if (ctx) {
-        this.nodes.padGain.gain.linearRampToValueAtTime(0.001, ctx.currentTime + fadeDuration);
-        this.nodes.pulseGain.gain.linearRampToValueAtTime(0.001, ctx.currentTime + fadeDuration);
-        this.nodes.bossGain.gain.linearRampToValueAtTime(0.001, ctx.currentTime + fadeDuration);
-
-        setTimeout(() => {
-          try {
-            this.nodes.osc1.stop();
-            this.nodes.osc2.stop();
-          } catch {}
-          this.nodes = null;
-          this.isPlaying = false;
-        }, fadeDuration * 1000);
-      }
-    }
-
     if (this.intervalId) {
       clearInterval(this.intervalId);
       this.intervalId = null;
+    }
+
+    if (!this.isPlaying && !this.nodes) return;
+
+    const closingNodes = this.nodes;
+    this.nodes = null;
+    this.isPlaying = false;
+
+    if (closingNodes) {
+      try {
+        const ctx = this.mixer.getContext();
+        if (ctx) {
+          const now = ctx.currentTime;
+          [closingNodes.padGain, closingNodes.pulseGain, closingNodes.bossGain].forEach((g) => {
+            if (g) {
+              g.gain.cancelScheduledValues(now);
+              g.gain.setValueAtTime(Math.max(0.001, g.gain.value || 0.01), now);
+              g.gain.linearRampToValueAtTime(0.001, now + fadeDuration);
+            }
+          });
+
+          setTimeout(() => {
+            try {
+              closingNodes.osc1?.stop();
+              closingNodes.osc2?.stop();
+              closingNodes.padGain?.disconnect();
+              closingNodes.pulseGain?.disconnect();
+              closingNodes.bossGain?.disconnect();
+            } catch {}
+          }, fadeDuration * 1000 + 30);
+        }
+      } catch {
+        try {
+          closingNodes.osc1?.stop();
+          closingNodes.osc2?.stop();
+        } catch {}
+      }
     }
   }
 }

@@ -1,6 +1,6 @@
 # AERVYN: ECHOES OF TIME — Performance QA Report
 
-**Release Candidate:** `1.0.0-rc.1`  
+**Release Candidate:** `1.0.0-rc.2`  
 **Audit Date:** December 1, 2026  
 **Measurement Rule:** Only directly observed measurements are recorded below (`NOT MEASURED` / `ENV CAVEAT` noted explicitly where hardware/network conditions apply).
 

@@ -108,25 +108,41 @@ class AmbientManagerSystem {
   }
 
   stopAmbience(fadeDuration = 0.8) {
-    if (!this.running || !this.nodes) return;
+    if (!this.running || !this.nodes) {
+      this.running = false;
+      this.nodes = null;
+      return;
+    }
+
+    const closingNodes = this.nodes;
+    this.nodes = null;
+    this.running = false;
 
     try {
       const ctx = this.mixer.getContext();
-      if (ctx && this.nodes.masterGain) {
-        this.nodes.masterGain.gain.linearRampToValueAtTime(0.001, ctx.currentTime + fadeDuration);
+      if (ctx && closingNodes.masterGain) {
+        const now = ctx.currentTime;
+        closingNodes.masterGain.gain.cancelScheduledValues(now);
+        closingNodes.masterGain.gain.setValueAtTime(
+          Math.max(0.001, closingNodes.masterGain.gain.value || 0.25),
+          now
+        );
+        closingNodes.masterGain.gain.linearRampToValueAtTime(0.001, now + fadeDuration);
         setTimeout(() => {
           try {
-            this.nodes.noiseSource?.stop();
-            this.nodes.osc1?.stop();
-            this.nodes.osc2?.stop();
+            closingNodes.noiseSource?.stop();
+            closingNodes.osc1?.stop();
+            closingNodes.osc2?.stop();
+            closingNodes.masterGain?.disconnect();
           } catch {}
-          this.nodes = null;
-          this.running = false;
-        }, fadeDuration * 1000);
+        }, fadeDuration * 1000 + 30);
       }
     } catch {
-      this.nodes = null;
-      this.running = false;
+      try {
+        closingNodes.noiseSource?.stop();
+        closingNodes.osc1?.stop();
+        closingNodes.osc2?.stop();
+      } catch {}
     }
   }
 }

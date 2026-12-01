@@ -1,6 +1,6 @@
 # AERVYN: ECHOES OF TIME — Security QA & Hardening Report
 
-**Release Candidate:** `1.0.0-rc.1`  
+**Release Candidate:** `1.0.0-rc.2`  
 **Execution Date:** December 1, 2026
 
 ---

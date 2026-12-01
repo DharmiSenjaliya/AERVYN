@@ -1,6 +1,6 @@
 # AERVYN: ECHOES OF TIME — Mobile & Responsive QA Report
 
-**Release Candidate:** `1.0.0-rc.1`  
+**Release Candidate:** `1.0.0-rc.2`  
 **Audit Date:** December 1, 2026  
 **Tooling:** Headless Chrome Emulation (`--emulation`) across widths `360px`, `390px`, `430px`, `768px`, `1024px`.
 
