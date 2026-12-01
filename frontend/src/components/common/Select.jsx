@@ -1,4 +1,4 @@
-import React from 'react';
+import { useId } from 'react';
 import { ChevronDown } from 'lucide-react';
 
 /**
@@ -19,7 +19,8 @@ export default function Select({
   style = {},
   ...props
 }) {
-  const selectId = id || name || Math.random().toString(36).substring(7);
+  const autoId = useId();
+  const selectId = id || name || autoId;
 
   return (
     <div className={`aervyn-select-group ${className}`} style={{ marginBottom: '1rem', width: '100%', ...style }}>

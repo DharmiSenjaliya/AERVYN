@@ -185,8 +185,11 @@ class SideContentController extends Controller
             $awardedXp = $mission->xp_reward;
             PlayerProgressionService::awardXp($user, $awardedXp, "Completed side mission: {$mission->title}");
 
-            // Update PlayerProgress
+            // Update PlayerProgress for matching world & slot
             $progress = PlayerProgress::where('user_id', $user->id)
+                ->where('save_slot', $slot)
+                ->where('world_id', $mission->world_id)
+                ->first() ?? PlayerProgress::where('user_id', $user->id)
                 ->where('save_slot', $slot)
                 ->first();
 
@@ -331,8 +334,11 @@ class SideContentController extends Controller
         $awardedXp = $collectible->xp_reward ?? 30;
         PlayerProgressionService::awardXp($user, $awardedXp, "Found collectible: {$collectible->name}");
 
-        // Update PlayerProgress inventory & count
+        // Update PlayerProgress inventory & count for collectible's world & slot
         $progress = PlayerProgress::where('user_id', $user->id)
+            ->where('save_slot', $slot)
+            ->where('world_id', $collectible->world_id)
+            ->first() ?? PlayerProgress::where('user_id', $user->id)
             ->where('save_slot', $slot)
             ->first();
 
@@ -464,6 +470,9 @@ class SideContentController extends Controller
         PlayerProgressionService::awardXp($user, $awardedXp, "Uncovered secret: {$secret->title}");
 
         $progress = PlayerProgress::where('user_id', $user->id)
+            ->where('save_slot', $slot)
+            ->where('world_id', $secret->world_id)
+            ->first() ?? PlayerProgress::where('user_id', $user->id)
             ->where('save_slot', $slot)
             ->first();
 
@@ -619,12 +628,14 @@ class SideContentController extends Controller
         $user = $request->user();
         $slot = (int) ($request->input('slot', 1));
 
-        $progress = PlayerProgress::where('user_id', $user->id)
+        $progressRecords = PlayerProgress::where('user_id', $user->id)
             ->where('save_slot', $slot)
-            ->first();
+            ->get();
 
-        $campaignCompleted = $progress?->campaign_completed ?? false;
-        $activeWorld = $progress?->world_id ?? 'world_1';
+        $campaignCompleted = $progressRecords->contains('campaign_completed', true);
+        $activeWorld = $progressRecords->sortByDesc('updated_at')->first()?->world_id ?? 'world_1';
+        $finalRecord = $progressRecords->where('world_id', 'world_final')->first();
+        $finalFlags = is_array($finalRecord?->story_flags) ? $finalRecord->story_flags : [];
 
         // Replayable main missions
         $mainMissions = [
@@ -649,7 +660,7 @@ class SideContentController extends Controller
         $bossReplay = [
             'id' => 'boss_chronarch',
             'title' => 'The Chronarch — Master of the Timeline Engine',
-            'unlocked' => $campaignCompleted || ($progress && $progress->world_id === 'world_final'),
+            'unlocked' => $campaignCompleted || $activeWorld === 'world_final' || (bool) $finalRecord,
             'difficulties' => ['standard', 'hardcore'],
         ];
 
@@ -659,8 +670,8 @@ class SideContentController extends Controller
             ['id' => 'cine_w1_portal', 'title' => 'Opening the First Rift', 'unlocked' => in_array($activeWorld, ['world_2', 'world_3', 'world_final']) || $campaignCompleted, 'duration' => '45s'],
             ['id' => 'cine_w2_collapse', 'title' => 'Fall of the Present Grid', 'unlocked' => in_array($activeWorld, ['world_3', 'world_final']) || $campaignCompleted, 'duration' => '1m 10s'],
             ['id' => 'cine_w3_chronarch', 'title' => 'The Chronarch Decree', 'unlocked' => $activeWorld === 'world_final' || $campaignCompleted, 'duration' => '1m 35s'],
-            ['id' => 'cine_ending_a', 'title' => 'Ending A: Restoring the Timeline', 'unlocked' => $progress?->ending_selected === 'ending_a', 'duration' => '2m 15s'],
-            ['id' => 'cine_ending_b', 'title' => 'Ending B: The New Timeline', 'unlocked' => $progress?->ending_selected === 'ending_b', 'duration' => '2m 20s'],
+            ['id' => 'cine_ending_a', 'title' => 'Ending A: Restoring the Timeline', 'unlocked' => $finalRecord?->ending_selected === 'ending_a' || in_array('ending_a_achieved', $finalFlags, true), 'duration' => '2m 15s'],
+            ['id' => 'cine_ending_b', 'title' => 'Ending B: The New Timeline', 'unlocked' => $finalRecord?->ending_selected === 'ending_b' || in_array('ending_b_achieved', $finalFlags, true), 'duration' => '2m 20s'],
         ];
 
         return response()->json([

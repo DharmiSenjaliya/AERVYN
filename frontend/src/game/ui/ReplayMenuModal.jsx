@@ -61,10 +61,27 @@ export default function ReplayMenuModal({ isOpen, onClose }) {
   const handleStartBossReplay = (difficulty) => {
     AudioSystem.playInteract?.();
     GameState.setWorld('world_3');
+    const prevObjects = GameState.getState().objects || {};
     GameState.setState({
       currentScene: 'playing',
       replayMode: true,
-      bossDifficulty: difficulty
+      bossDifficulty: difficulty,
+      boss: {
+        active: true,
+        name: 'THE CHRONARCH',
+        subtitle: difficulty === 'hardcore' ? 'Hardcore Paradox Trial' : 'Architect of Temporal Stasis',
+        health: 100,
+        maxHealth: 100,
+        phase: 1,
+        isVulnerable: false
+      },
+      objects: {
+        ...prevObjects,
+        archiveTerminalAccessed: true,
+        bossArenaUnlocked: true,
+        bossDefeated: false,
+        timelineEngineRestored: false
+      }
     });
     showGameNotification({
       type: 'mission',

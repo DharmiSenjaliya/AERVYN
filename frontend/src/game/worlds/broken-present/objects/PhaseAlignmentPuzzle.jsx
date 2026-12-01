@@ -30,31 +30,32 @@ export default function PhaseAlignmentPuzzle({ position = [0, 0, -28] }) {
 
         AudioSystem.playPuzzleDial();
 
-        setPhases((prev) => {
-          const next = [(prev[0] + 1) % 3, (prev[1] + 1) % 3, (prev[2] + 2) % 3];
-          const isNowSolved = next[0] === 2 && next[1] === 2 && next[2] === 2;
+        // Each prism locks once it reaches Zero-Point Cyan (phase 2)
+        const next = [
+          phases[0] === 2 ? 2 : (phases[0] + 1) % 3,
+          phases[1] === 2 ? 2 : (phases[1] + 1) % 3,
+          phases[2] === 2 ? 2 : (phases[2] + 1) % 3
+        ];
+        setPhases(next);
 
-          if (isNowSolved) {
-            setSolved(true);
-            AudioSystem.playCollect();
-            GameState.setState({
-              objects: {
-                ...GameState.getState().objects,
-                phasePuzzleSolved: true
-              }
-            });
-            // Advance to Mission 6: Repair the Time Core
-            GameState.advanceStep(6);
-            InteractionSystem.unregister('phase_puzzle');
-          }
-
-          return next;
-        });
+        if (next[0] === 2 && next[1] === 2 && next[2] === 2) {
+          setSolved(true);
+          AudioSystem.playCollect();
+          GameState.setState({
+            objects: {
+              ...GameState.getState().objects,
+              phasePuzzleSolved: true
+            }
+          });
+          // Advance to Mission 6: Repair the Time Core
+          GameState.advanceStep(6);
+          InteractionSystem.unregister('phase_puzzle');
+        }
       }
     });
 
     return () => InteractionSystem.unregister('phase_puzzle');
-  }, [position, solved]);
+  }, [position, solved, phases]);
 
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime;

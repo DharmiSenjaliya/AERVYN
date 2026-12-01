@@ -46,7 +46,7 @@ export default function TimePortal({ position = [0, 5, -31] }) {
     });
 
     InteractionSystem.register('time_portal', {
-      position: [position[0], 0, position[1] + 3],
+      position: [position[0], 0, position[2] + 3],
       radius: 4.2,
       promptText: 'Activate Time Portal',
       onInteract: async () => {

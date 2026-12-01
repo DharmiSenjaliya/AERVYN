@@ -5,6 +5,7 @@ import Logo from '../../components/common/Logo';
 import Badge from '../../components/common/Badge';
 import GameState from '../engine/GameState';
 import AudioSystem from '../systems/AudioSystem';
+import SaveSystem from '../systems/SaveSystem';
 import StoryJournalModal from './StoryJournalModal';
 import api from '../../services/api';
 
@@ -28,8 +29,8 @@ export default function CampaignEndingScreen({ endingKey = 'ending_a', onReplay 
       try {
         const token = localStorage.getItem('aervyn_token');
         if (token) {
-          const res = await api.get('/game/campaign-summary');
-          if (res.data?.success) {
+          const res = await api.get(`/game/campaign-summary?slot=${SaveSystem.getSlot()}`);
+          if (res.data?.status === 'success' || res.data?.success) {
             setSummaryData(res.data.summary);
           }
         }
@@ -61,8 +62,8 @@ export default function CampaignEndingScreen({ endingKey = 'ending_a', onReplay 
     }
   };
 
-  const playtimeFormatted = summaryData?.total_playtime_formatted || '00:45:20';
-  const totalClues = summaryData?.journal_clues_count || 12;
+  const playtimeFormatted = summaryData?.total_playtime_formatted || '0h 00m';
+  const totalClues = summaryData?.story_journal_count ?? (GameState.getState().storyJournal?.length || 0);
 
   return (
     <div

@@ -101,6 +101,15 @@ class InteractionSystemManager {
       // Dispatch reach animation event to character
       window.dispatchEvent(new CustomEvent('aervyn:player-interact'));
       this.activeTarget.onInteract();
+      return;
+    }
+
+    // Fallback for custom proximity prompts (e.g. World 4 Synchronization Matrix & Primordial Core on touch)
+    const customPrompt = GameState.getState().interactionPrompt;
+    if (customPrompt && typeof customPrompt.onInteract === 'function') {
+      AudioSystem.playInteract();
+      window.dispatchEvent(new CustomEvent('aervyn:player-interact'));
+      customPrompt.onInteract();
     }
   }
 }

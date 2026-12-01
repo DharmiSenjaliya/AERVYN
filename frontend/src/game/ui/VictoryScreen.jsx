@@ -75,10 +75,11 @@ export default function VictoryScreen({ worldId = 'world_1', onFreeRoam = () => 
 
   const meta = worldMeta[activeWorld] || worldMeta.world_1;
 
-  const handleNextChapter = () => {
+  const handleNextChapter = async () => {
     AudioSystem.playPortalActivate();
     if (meta.nextWorld) {
       GameState.setWorld(meta.nextWorld);
+      await SaveSystem.loadProgress(meta.nextWorld, SaveSystem.getSlot());
       GameState.setScene('playing');
     } else {
       navigate('/launcher');

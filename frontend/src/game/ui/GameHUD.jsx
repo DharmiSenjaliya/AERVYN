@@ -233,6 +233,44 @@ export default function GameHUD({ onPause = () => {}, isMobile = false }) {
                 <span>Save Delayed (Local)</span>
               </div>
             )}
+
+            {hudState.saveStatus === 'save_failed_retrying' && (
+              <div
+                className="glass-panel animate-pulse"
+                role="status"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '0.4rem 0.75rem',
+                  fontSize: '0.72rem',
+                  color: '#FCA5A5',
+                  border: '1px solid rgba(239, 68, 68, 0.55)'
+                }}
+              >
+                <CloudOff size={13} />
+                <span>SAVE FAILED — Retrying...</span>
+              </div>
+            )}
+
+            {hudState.saveStatus === 'save_failed' && (
+              <div
+                className="glass-panel"
+                role="alert"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '0.4rem 0.75rem',
+                  fontSize: '0.72rem',
+                  color: '#EF4444',
+                  border: '1px solid rgba(239, 68, 68, 0.7)'
+                }}
+              >
+                <CloudOff size={13} />
+                <span>SAVE FAILED</span>
+              </div>
+            )}
           </div>
 
           {/* Top Right Controls: Inventory, Journal, Audio & Pause */}

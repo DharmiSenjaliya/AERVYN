@@ -6,6 +6,7 @@ import DesktopControls from '../controls/DesktopControls';
 import GameState from '../engine/GameState';
 import InteractionSystem from '../systems/InteractionSystem';
 import AudioSystem from '../systems/AudioSystem';
+import CombatManager from '../combat/CombatManager';
 
 /**
  * Enhanced 3D Protagonist Character Model & Procedural Animator
@@ -42,9 +43,14 @@ export default function PlayerCharacter({ playerRef, mobileInput = null }) {
     };
 
     const handleAttackEvent = () => {
-      setIsAttacking(true);
-      AudioSystem.playPlayerAttack();
-      setTimeout(() => setIsAttacking(false), 260);
+      const fired = CombatManager.triggerAttack(
+        playerRef.current?.position,
+        playerRef.current?.rotation?.y || 0
+      );
+      if (fired) {
+        setIsAttacking(true);
+        setTimeout(() => setIsAttacking(false), 260);
+      }
     };
 
     const handleBlockStart = () => {

@@ -72,7 +72,7 @@ class GameController extends Controller
         $user = $request->user();
         $worldId = $request->query('world', 'world_1');
         $slot = (int) ($request->query('slot') ?? $request->query('save_slot') ?? 1);
-        if ($slot < 1 || $slot > 3) {
+        if ($slot < 1 || $slot > 4) {
             $slot = 1;
         }
 
@@ -138,17 +138,17 @@ class GameController extends Controller
         $user = $request->user();
 
         $validated = $request->validate([
-            'world_id' => 'sometimes|string',
-            'save_slot' => 'sometimes|integer|min:1|max:3',
+            'world_id' => 'sometimes|string|in:world_1,world_2,world_3,world_final',
+            'save_slot' => 'sometimes|integer|min:1|max:4',
             'current_step' => 'sometimes|integer|min:1|max:10',
             'completed_objectives' => 'sometimes|array',
             'inventory' => 'sometimes|array',
             'story_journal' => 'sometimes|array',
-            'ending_selected' => 'sometimes|nullable|string',
+            'ending_selected' => 'sometimes|nullable|string|in:ending_a,ending_b',
             'campaign_completed' => 'sometimes|boolean',
             'checkpoint_id' => 'sometimes|string',
             'checkpoint_position' => 'sometimes|array',
-            'playtime_increment' => 'sometimes|integer|min:0',
+            'playtime_increment' => 'sometimes|integer|min:0|max:3600',
             'unlocked_abilities' => 'sometimes|array',
             'combat_stats' => 'sometimes|array',
             'puzzle_states' => 'sometimes|array',
@@ -162,7 +162,7 @@ class GameController extends Controller
 
         $worldId = $validated['world_id'] ?? 'world_1';
         $slot = (int) ($validated['save_slot'] ?? $request->input('slot') ?? 1);
-        if ($slot < 1 || $slot > 3) {
+        if ($slot < 1 || $slot > 4) {
             $slot = 1;
         }
 
@@ -205,6 +205,12 @@ class GameController extends Controller
 
         if (isset($validated['ending_selected'])) {
             $progress->ending_selected = $validated['ending_selected'];
+            $flags = is_array($progress->story_flags) ? $progress->story_flags : [];
+            $achievedFlag = $validated['ending_selected'] === 'ending_b' ? 'ending_b_achieved' : 'ending_a_achieved';
+            if (!in_array($achievedFlag, $flags, true)) {
+                $flags[] = $achievedFlag;
+                $progress->story_flags = array_values(array_unique($flags));
+            }
         }
 
         if (isset($validated['campaign_completed'])) {
@@ -304,14 +310,14 @@ class GameController extends Controller
         $validated = $request->validate([
             'checkpoint_id' => 'required|string',
             'position' => 'required|array',
-            'world_id' => 'sometimes|string',
-            'save_slot' => 'sometimes|integer|min:1|max:3',
+            'world_id' => 'sometimes|string|in:world_1,world_2,world_3,world_final',
+            'save_slot' => 'sometimes|integer|min:1|max:4',
         ]);
 
         $user = $request->user();
         $worldId = $validated['world_id'] ?? 'world_1';
         $slot = (int) ($validated['save_slot'] ?? $request->input('slot') ?? 1);
-        if ($slot < 1 || $slot > 3) {
+        if ($slot < 1 || $slot > 4) {
             $slot = 1;
         }
 
@@ -348,9 +354,16 @@ class GameController extends Controller
     public function completeWorld(Request $request)
     {
         $user = $request->user();
-        $worldId = $request->input('world_id', 'world_1');
-        $slot = (int) ($request->input('save_slot') ?? $request->input('slot') ?? 1);
-        if ($slot < 1 || $slot > 3) {
+        $validated = $request->validate([
+            'world_id' => 'sometimes|string|in:world_1,world_2,world_3,world_final',
+            'save_slot' => 'sometimes|integer|min:1|max:4',
+            'slot' => 'sometimes|integer|min:1|max:4',
+            'ending_selected' => 'sometimes|nullable|string|in:ending_a,ending_b',
+        ]);
+
+        $worldId = $validated['world_id'] ?? 'world_1';
+        $slot = (int) ($validated['save_slot'] ?? $validated['slot'] ?? 1);
+        if ($slot < 1 || $slot > 4) {
             $slot = 1;
         }
 
@@ -373,20 +386,31 @@ class GameController extends Controller
             ], 422);
         }
 
+        $wasAlreadyCompleted = (bool) $progress->is_completed;
         $progress->current_step = $meta['max_step'];
         $progress->is_completed = true;
 
+        $selectedEnding = $validated['ending_selected'] ?? null;
         if ($worldId === 'world_final') {
             $progress->campaign_completed = true;
-            if ($request->has('ending_selected')) {
-                $progress->ending_selected = $request->input('ending_selected');
+            if ($selectedEnding) {
+                $progress->ending_selected = $selectedEnding;
+                $flags = is_array($progress->story_flags) ? $progress->story_flags : [];
+                $achievedFlag = $selectedEnding === 'ending_b' ? 'ending_b_achieved' : 'ending_a_achieved';
+                if (!in_array($achievedFlag, $flags, true)) {
+                    $flags[] = $achievedFlag;
+                    $progress->story_flags = array_values(array_unique($flags));
+                }
             }
         }
 
         $progress->save();
 
-        $xpReward = $meta['xp_reward'];
-        \App\Services\PlayerProgressionService::awardXp($user, $xpReward, "World Completed: {$worldId}");
+        // Prevent duplicate XP farming when re-calling complete-world for an already completed world
+        $xpReward = $wasAlreadyCompleted ? 0 : $meta['xp_reward'];
+        if ($xpReward > 0) {
+            \App\Services\PlayerProgressionService::awardXp($user, $xpReward, "World Completed: {$worldId}");
+        }
         $newAchievements = \App\Services\AchievementService::syncForUser($user);
 
         // Complete session
@@ -407,10 +431,11 @@ class GameController extends Controller
 
         return response()->json([
             'status' => 'success',
+            'already_completed' => $wasAlreadyCompleted,
             'message' => $meta['restore_message'],
             'xp_awarded' => $xpReward,
-            'new_level' => $user->level,
-            'total_xp' => $user->xp,
+            'new_level' => $user->fresh()->level,
+            'total_xp' => $user->fresh()->xp,
             'new_achievements' => $newAchievements,
             'progress' => $progress,
             'save_slot' => $slot,
@@ -425,7 +450,7 @@ class GameController extends Controller
         $user = $request->user();
         $worldId = $request->input('world_id', 'world_1');
         $slot = (int) ($request->input('save_slot') ?? $request->input('slot') ?? 1);
-        if ($slot < 1 || $slot > 3) {
+        if ($slot < 1 || $slot > 4) {
             $slot = 1;
         }
 
@@ -461,7 +486,7 @@ class GameController extends Controller
     {
         $user = $request->user();
         $slot = (int) ($request->query('slot') ?? $request->query('save_slot') ?? 1);
-        if ($slot < 1 || $slot > 3) {
+        if ($slot < 1 || $slot > 4) {
             $slot = 1;
         }
 
@@ -487,6 +512,15 @@ class GameController extends Controller
 
         $completionPercentage = min(100, (int) round((count($worldsCompleted) / 4) * 80 + ($campaignCompleted ? 20 : 0)));
 
+        $finalFlags = is_array($finalProgress?->story_flags) ? $finalProgress->story_flags : [];
+        $endingsUnlocked = [];
+        if ($endingSelected === 'ending_a' || in_array('ending_a_achieved', $finalFlags, true)) {
+            $endingsUnlocked[] = 'ending_a';
+        }
+        if ($endingSelected === 'ending_b' || in_array('ending_b_achieved', $finalFlags, true)) {
+            $endingsUnlocked[] = 'ending_b';
+        }
+
         return response()->json([
             'status' => 'success',
             'save_slot' => $slot,
@@ -501,6 +535,7 @@ class GameController extends Controller
                 'total_playtime_seconds' => $totalPlaytime,
                 'total_playtime_formatted' => sprintf('%dh %02dm', floor($totalPlaytime / 3600), floor(($totalPlaytime % 3600) / 60)),
                 'ending_selected' => $endingSelected,
+                'endings_unlocked' => $endingsUnlocked,
                 'campaign_completed' => $campaignCompleted,
                 'completion_percentage' => $completionPercentage,
                 'story_journal_count' => count($journalEntries),
@@ -787,7 +822,7 @@ class GameController extends Controller
         $validated = $request->validate([
             'encounter_id' => 'required|string',
             'world_id' => 'required|string',
-            'save_slot' => 'sometimes|integer|min:1|max:3',
+            'save_slot' => 'sometimes|integer|min:1|max:4',
             'enemies_defeated' => 'sometimes|integer|min:1',
         ]);
 
@@ -853,8 +888,8 @@ class GameController extends Controller
         $user = $request->user();
         $validated = $request->validate([
             'ability_id' => 'required|string|in:time_pulse,temporal_slow,chrono_dash,time_freeze,temporal_reveal',
-            'world_id' => 'required|string',
-            'save_slot' => 'sometimes|integer|min:1|max:3',
+            'world_id' => 'required|string|in:world_1,world_2,world_3,world_final',
+            'save_slot' => 'sometimes|integer|min:1|max:4',
         ]);
 
         $slot = (int) ($validated['save_slot'] ?? 1);

@@ -126,3 +126,23 @@ Welcome to the official technical, commercial, and operational documentation rep
     - Public `/api/health` readiness checks, `/api/admin/operations-monitor`, daily/security log channels, and sanitized log viewer.
 41. [SECURITY OPERATIONS & HARDENING GUIDE](SECURITY_OPERATIONS.md)
     - Account deactivation login enforcement, rate limits, upload script execution bans (`.htaccess` & Nginx), CORS, and dependency audits.
+
+---
+
+### 8. Full QA Automation & Release Candidate `1.0.0-rc.1` (Prompt 23)
+42. [RELEASE CANDIDATE SPECIFICATION (`1.0.0-rc.1`)](RELEASE_CANDIDATE.md)
+    - Release Candidate scope, automated verification summary, known limitations, deployment checklist, and rollback reference.
+43. [MASTER QA AUDIT CHECKLIST](QA_MASTER_CHECKLIST.md)
+    - Evidence-backed verification across auth, saves, IDOR isolation, gameplay worlds 1–4, Chronarch boss, dual endings, DB, and buyer demo.
+44. [BUG TRACKING & RESOLUTION REPORT](BUG_TRACKING_REPORT.md)
+    - Classified register (`1 P0`, `10 P1`, `4 P2`, `1 P3/Audit Disclosure`) with root causes and verified resolutions.
+45. [REGRESSION TEST REPORT](REGRESSION_TEST_REPORT.md)
+    - Complete regression results across PHPUnit (`114/114` tests / `1685` assertions), Vite build, headless Chrome, and DB integrity.
+46. [SECURITY QA & HARDENING REPORT](SECURITY_QA_REPORT.md)
+    - Authentication, admin/client route authorization, IDOR checks, anti-exploit XP verification, uploads, and dependency audits.
+47. [PERFORMANCE QA REPORT](PERFORMANCE_QA_REPORT.md)
+    - Measured bundle splits, build latency, DB aggregation optimizations, and honest headless CPU rasterizer metrics.
+48. [MOBILE & RESPONSIVE QA REPORT](MOBILE_QA_REPORT.md)
+    - Widths `360px`–`1024px` overflow results plus mobile combat/World-4 interaction fixes.
+49. [BROWSER & DESKTOP QA REPORT](BROWSER_QA_REPORT.md)
+    - Live headless Chrome route, WebGL canvas, route-guard redirect, and global recovery toast verification.

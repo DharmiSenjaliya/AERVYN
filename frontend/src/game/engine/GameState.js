@@ -537,7 +537,7 @@ class GameStateManager {
         boss: {
           ...this.state.boss,
           health: 0,
-          active: false
+          active: true
         },
         objects: {
           ...this.state.objects,
@@ -722,7 +722,7 @@ class GameStateManager {
   }
 
   setSaveSlot(slot) {
-    this.setState({ saveSlot: Math.max(1, Math.min(3, parseInt(slot, 10) || 1)) });
+    this.setState({ saveSlot: Math.max(1, Math.min(4, parseInt(slot, 10) || 1)) });
   }
 
   setSaveStatus(status, details = {}) {

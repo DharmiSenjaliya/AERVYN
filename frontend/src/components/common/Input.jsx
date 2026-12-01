@@ -1,4 +1,4 @@
-import React from 'react';
+import { useId } from 'react';
 
 /**
  * Premium Gaming Input Component
@@ -22,7 +22,8 @@ export default function Input({
   inputStyle = {},
   ...props
 }) {
-  const inputId = id || name || Math.random().toString(36).substring(7);
+  const autoId = useId();
+  const inputId = id || name || autoId;
 
   return (
     <div className={`aervyn-input-group ${className}`} style={{ marginBottom: '1rem', width: '100%', ...style }}>

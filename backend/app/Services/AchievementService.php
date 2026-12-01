@@ -41,9 +41,11 @@ class AchievementService
             $objs = is_array($p->completed_objectives) ? count($p->completed_objectives) : 0;
             $totalObjectivesCount += $objs;
 
-            if ($p->ending_selected === 'ending_a') {
+            $flags = is_array($p->story_flags) ? $p->story_flags : [];
+            if ($p->ending_selected === 'ending_a' || in_array('ending_a_achieved', $flags, true)) {
                 $hasEndingA = true;
-            } elseif ($p->ending_selected === 'ending_b') {
+            }
+            if ($p->ending_selected === 'ending_b' || in_array('ending_b_achieved', $flags, true)) {
                 $hasEndingB = true;
             }
             if ($p->campaign_completed) {

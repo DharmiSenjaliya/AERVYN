@@ -35,12 +35,12 @@ class AudioSystemManager {
 
   getSfxVolume() {
     if (this.isMuted) return 0;
-    return GameState.getState().settings.sfxVolume || 0.8;
+    return GameState.getState().settings.sfxVolume ?? 0.8;
   }
 
   getMusicVolume() {
     if (this.isMuted) return 0;
-    return GameState.getState().settings.musicVolume || 0.5;
+    return GameState.getState().settings.musicVolume ?? 0.5;
   }
 
   setMuted(muted) {

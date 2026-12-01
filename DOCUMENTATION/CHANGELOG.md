@@ -5,6 +5,28 @@ All notable changes to the *AERVYN: ECHOES OF TIME* codebase are documented here
 
 ---
 
+## [Version 1.0.0-rc.1] — 2026-12-01 (Full QA Automation, Gameplay Bug Fixes & Release Candidate — Prompt 23)
+
+### Release Candidate Versioning & P0/P1 Bug Fixes
+- **P0 Route Authorization Guards (`frontend/src/routes/AppRoutes.jsx`):**
+  - Enforced strict authentication and role checks inside `ProtectedRoute` (`-> /login`) and `AdminRoute` (`-> /admin/login`), plus `/dashboard` convenience redirect to `/player/dashboard`.
+- **P1 Campaign Progression & Puzzle Soft-Lock Fixes:**
+  - Fixed World 1 `TimePortal.jsx` Z-coordinate typo (`position[1] + 3` -> `position[2] + 3`) restoring portal interaction at the sanctuary dais.
+  - Fixed mathematically unsolvable dial/prism lock loops in World 1 `PuzzleMechanism.jsx` and World 2 `PhaseAlignmentPuzzle.jsx` and eliminated side effects inside React state updaters.
+  - Fixed `PlayerCharacter.jsx` so desktop `[F]`/click and mobile `ATK` attacks invoke `CombatManager.triggerAttack()` cleanly against `EnemyEntity`.
+  - Fixed World 3 `ChronarchBoss.jsx` & `GameState.js` defeat trigger (`bossState.health <= 0`), preserved boss mount during `cutscene_chronarch_defeat`, and replaced stale `useFrame` shockwave closure with `shockwaveScaleRef`.
+- **P1 Save System, Network Failure Handling, Dual Endings & NG+ Slot 4:**
+  - Prevented duplicate completion XP farming in `GameController::completeWorld`, added `in:ending_a,ending_b` validation, and permanently stored `ending_a_achieved` / `ending_b_achieved` flags (`GameController`, `AchievementService`, `SideContentController::getReplaySummary`) so replaying endings never erases previously earned endings or achievements.
+  - Expanded progression `save_slot` support (`1..4`) across `GameController`, `SaveSystem`, `GameState`, and `NewGamePlusModal` so NG+ Slot 4 persists independently without overwriting Slot 1.
+  - Fixed `CampaignEndingScreen.jsx` backend `status === 'success'` check & slot query, flushed saves before ending completion in `FinalDecisionModal.jsx`, and hydrated next worlds cleanly in `VictoryScreen.jsx`.
+  - Removed fake offline `"WORLD CLEARED"` / `+500 XP` claims on failed completion in `SaveSystem.js` and added `SAVE FAILED — Retrying...` / `SAVE FAILED` HUD indicators in `GameHUD.jsx`.
+  - Fixed `GameEngine.jsx` mount effect dependency bug (`campaignEndingRef`) preventing listener/autosave teardown mid-ending, and reset boss state cleanly when starting Boss Trials in `ReplayMenuModal.jsx`.
+- **P2 Fixes & Expanded QA Suite (`ReleaseCandidateQATest.php`):**
+  - Scoped `SideContentController` progress counters to item `world_id`, added ref-guarded enemy defeat tracking (`EnemyEntity.jsx`), enabled World 4 mobile `[E]` prompt fallback (`InteractionSystem.js`), synced side missions across world switches (`SideMissionTracker.jsx`), fixed `0` volume clamping (`AudioSystem.js`), removed overlapping mobile pause button (`MobileControls.jsx`), and replaced render-time `Math.random()` with `useId()` (`Input.jsx`, `Select.jsx`).
+  - Verified **`114/114` PHPUnit tests (1685 assertions)**, **`0` Vite build errors (`1.08s`)**, clean live headless Chrome route/WebGL checks, and published full QA & RC documentation suite (`QA_MASTER_CHECKLIST.md`, `BUG_TRACKING_REPORT.md`, `REGRESSION_TEST_REPORT.md`, `SECURITY_QA_REPORT.md`, `PERFORMANCE_QA_REPORT.md`, `MOBILE_QA_REPORT.md`, `BROWSER_QA_REPORT.md`, `RELEASE_CANDIDATE.md`).
+
+---
+
 ## [Version 1.7.0] — 2026-12-01 (Production Deployment, Monitoring, Backup/Recovery & Release Infrastructure — Prompt 22)
 
 ### Environment Separation, Centralized Config & Version Source of Truth

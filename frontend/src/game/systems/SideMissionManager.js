@@ -26,9 +26,10 @@ class SideMissionManagerSystem {
     if (this.initialized) return;
     this.initialized = true;
 
-    // Load cached collectibles from localStorage if any
+    const slot = GameState.getState().saveSlot || 1;
+    // Load cached collectibles scoped per save slot
     try {
-      const cached = localStorage.getItem('aervyn_collected_items_cache');
+      const cached = localStorage.getItem(`aervyn_collected_items_cache_slot_${slot}`);
       if (cached) {
         this.collectedIds = new Set(JSON.parse(cached));
       }
@@ -166,7 +167,7 @@ class SideMissionManagerSystem {
         const collected = res.data.collectibles.filter((c) => c.is_collected).map((c) => c.id);
         this.collectedIds = new Set(collected);
         try {
-          localStorage.setItem('aervyn_collected_items_cache', JSON.stringify(collected));
+          localStorage.setItem(`aervyn_collected_items_cache_slot_${slot}`, JSON.stringify(collected));
         } catch {}
         this.notify();
         return res.data;
@@ -195,9 +196,9 @@ class SideMissionManagerSystem {
           duration: 3500
         });
 
-        // Update local cache
+        // Update slot-scoped local cache
         try {
-          localStorage.setItem('aervyn_collected_items_cache', JSON.stringify(Array.from(this.collectedIds)));
+          localStorage.setItem(`aervyn_collected_items_cache_slot_${slot}`, JSON.stringify(Array.from(this.collectedIds)));
         } catch {}
 
         this.notify();

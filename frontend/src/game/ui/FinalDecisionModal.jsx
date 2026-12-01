@@ -6,6 +6,7 @@ import GameState from '../engine/GameState';
 import AudioSystem from '../systems/AudioSystem';
 import CutsceneManager from '../story/CutsceneManager';
 import StoryState from '../story/StoryState';
+import SaveSystem from '../systems/SaveSystem';
 import api from '../../services/api';
 
 /**
@@ -34,11 +35,12 @@ export default function FinalDecisionModal({ isOpen, onClose, onCompleteEnding }
       GameState.setEnding(selectedEnding);
       StoryState.setFlag(selectedEnding === 'ending_b' ? 'chose_ending_b' : 'chose_ending_a');
 
-      // 2. Persist to Laravel Backend
+      // 2. Persist step progress & ending selection safely to active save slot
       try {
+        await SaveSystem.saveProgress();
         await api.post('/game/complete-world', {
           world_id: 'world_final',
-          step_reached: 4,
+          save_slot: SaveSystem.getSlot(),
           ending_selected: selectedEnding
         });
       } catch {}

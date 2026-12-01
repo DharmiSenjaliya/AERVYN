@@ -35,6 +35,7 @@ export default function ChronarchBoss({ playerRef }) {
   const attackTimer = useRef(0);
   const windowTimer = useRef(0);
   const lastDamageTime = useRef(0);
+  const shockwaveScaleRef = useRef(0.1);
   const isDyingRef = useRef(false);
   const hasTriggeredIntroRef = useRef(false);
 
@@ -104,15 +105,18 @@ export default function ChronarchBoss({ playerRef }) {
     attackTimer.current += delta;
 
     // Check Defeat Sequence
-    if (bossState.currentHealth <= 0 && !isDyingRef.current) {
+    if (bossState.health <= 0 && !isDyingRef.current) {
       isDyingRef.current = true;
       setIsVulnerable(false);
+      GameState.setBossVulnerable(false);
       setTelegraphWarning(false);
       setShockwaveActive(false);
       setProjectiles([]);
       AudioSystem.playCollect?.();
       TemporalVFXManager.triggerTimeEcho([0, 4.2, -64], 3.0, '#EF4444');
-      CutsceneManager.playCutscene('cutscene_chronarch_defeat');
+      CutsceneManager.playCutscene('cutscene_chronarch_defeat', () => {
+        GameState.setBossActive(false);
+      });
       return;
     }
 
@@ -156,6 +160,7 @@ export default function ChronarchBoss({ playerRef }) {
       attackTimer.current = 0;
 
       // Primary Ground Shockwave
+      shockwaveScaleRef.current = 0.2;
       setShockwaveActive(true);
       setShockwaveScale(0.2);
       AudioSystem.playBossAttack();
@@ -225,14 +230,15 @@ export default function ChronarchBoss({ playerRef }) {
 
     // D. Handle Active Shockwave Expansion & Player Damage Collision
     if (shockwaveActive) {
-      setShockwaveScale((prev) => {
-        const next = prev + delta * 12;
-        if (next > 15) {
-          setShockwaveActive(false);
-          return 0.1;
-        }
-        return next;
-      });
+      const nextWave = shockwaveScaleRef.current + delta * 12;
+      if (nextWave > 15) {
+        shockwaveScaleRef.current = 0.1;
+        setShockwaveActive(false);
+        setShockwaveScale(0.1);
+      } else {
+        shockwaveScaleRef.current = nextWave;
+        setShockwaveScale(nextWave);
+      }
 
       // Check damage collision with player
       if (playerRef?.current) {
@@ -241,7 +247,7 @@ export default function ChronarchBoss({ playerRef }) {
         const dist = Math.hypot(pPos.x - bPos.x, pPos.z - bPos.z);
 
         // Player takes damage if inside expanding ring and not jumped high
-        if (Math.abs(dist - shockwaveScale) < 1.3 && pPos.y < 2.5) {
+        if (Math.abs(dist - shockwaveScaleRef.current) < 1.3 && pPos.y < 2.5) {
           const now = performance.now();
           if (now - lastDamageTime.current > 1200) {
             lastDamageTime.current = now;

@@ -47,6 +47,11 @@ export default function GameEngine() {
   const [showReplayMenu, setShowReplayMenu] = useState(false);
   const [showNGPlusModal, setShowNGPlusModal] = useState(false);
   const [campaignEndingActive, setCampaignEndingActive] = useState(false);
+  const campaignEndingRef = React.useRef(false);
+
+  useEffect(() => {
+    campaignEndingRef.current = campaignEndingActive;
+  }, [campaignEndingActive]);
 
   useEffect(() => {
     // 0. Initialize Managers
@@ -105,7 +110,8 @@ export default function GameEngine() {
       setCurrentScene(state.currentScene);
       setWorldId(state.worldId);
       setDamageFlash(state.damageFlash);
-      if (state.campaignCompleted && state.endingSelected && !campaignEndingActive) {
+      if (state.campaignCompleted && state.endingSelected && !campaignEndingRef.current) {
+        campaignEndingRef.current = true;
         setCampaignEndingActive(true);
       }
     });
@@ -126,7 +132,7 @@ export default function GameEngine() {
       SaveSystem.stopAutoSave();
       unsub();
     };
-  }, [campaignEndingActive]);
+  }, []);
 
   // Handle Mobile Controls Callbacks
   const handleMobileMove = (vec) => {

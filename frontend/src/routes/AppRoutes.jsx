@@ -70,8 +70,11 @@ const GameLauncherPage = lazy(() => import('../pages/launcher/GameLauncherPage')
  * Route Guard for Authenticated Users
  */
 function ProtectedRoute({ children }) {
-  const { loading } = useAuth();
+  const { loading, isAuthenticated } = useAuth();
   if (loading) return null;
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
   return children;
 }
 
@@ -79,8 +82,11 @@ function ProtectedRoute({ children }) {
  * Route Guard for Administrators
  */
 function AdminRoute({ children }) {
-  const { loading } = useAuth();
+  const { loading, isAuthenticated, isAdmin } = useAuth();
   if (loading) return null;
+  if (!isAuthenticated || !isAdmin) {
+    return <Navigate to="/admin/login" replace />;
+  }
   return children;
 }
 
@@ -109,6 +115,9 @@ export default function AppRoutes() {
 
         {/* 3. Standalone Admin Login */}
         <Route path="/admin/login" element={<AdminLoginPage />} />
+
+        {/* Convenience Dashboard Alias */}
+        <Route path="/dashboard" element={<Navigate to="/player/dashboard" replace />} />
 
         {/* 4. Player Dashboard Portal */}
         <Route

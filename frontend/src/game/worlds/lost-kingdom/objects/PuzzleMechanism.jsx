@@ -9,6 +9,8 @@ import AudioSystem from '../../../systems/AudioSystem';
  * Step 8 in the 10-step sequence
  * Aligns 3 concentric dials to 0 degrees to channel energy to the Time Portal.
  */
+const degToRad = (deg) => (deg * Math.PI) / 180;
+
 export default function PuzzleMechanism({ position = [0, 0, -24] }) {
   const dial1Ref = useRef();
   const dial2Ref = useRef();
@@ -27,50 +29,44 @@ export default function PuzzleMechanism({ position = [0, 0, -24] }) {
 
         AudioSystem.playPuzzleDial();
 
-        setDials((prev) => {
-          // Rotate dials toward 0
-          const d1 = (prev[0] + 90) % 360;
-          const d2 = (prev[1] + 90) % 360;
-          const d3 = (prev[2] + 90) % 360;
+        // Each dial locks at 0° once aligned so [90, 180, 270] solves cleanly in 3 activations
+        const d1 = dials[0] === 0 ? 0 : (dials[0] + 90) % 360;
+        const d2 = dials[1] === 0 ? 0 : (dials[1] + 90) % 360;
+        const d3 = dials[2] === 0 ? 0 : (dials[2] + 90) % 360;
+        const nextDials = [d1, d2, d3];
+        setDials(nextDials);
 
-          const isNowSolved = d1 === 0 && d2 === 0 && d3 === 0;
-
-          if (isNowSolved) {
-            setSolved(true);
-            AudioSystem.playCollect();
-            GameState.setState({
-              objects: {
-                ...GameState.getState().objects,
-                puzzleSolved: true,
-                puzzleDials: [0, 0, 0]
-              }
-            });
-            // Advance mission to Step 9: Activate Time Portal
-            GameState.advanceStep(9);
-            InteractionSystem.unregister('puzzle_console');
-          }
-
-          return [d1, d2, d3];
-        });
+        if (d1 === 0 && d2 === 0 && d3 === 0) {
+          setSolved(true);
+          AudioSystem.playCollect();
+          GameState.setState({
+            objects: {
+              ...GameState.getState().objects,
+              puzzleSolved: true,
+              puzzleDials: [0, 0, 0]
+            }
+          });
+          // Advance mission to Step 9: Activate Time Portal
+          GameState.advanceStep(9);
+          InteractionSystem.unregister('puzzle_console');
+        }
       }
     });
 
     return () => InteractionSystem.unregister('puzzle_console');
-  }, [position, solved]);
+  }, [position, solved, dials]);
 
   useFrame((_, delta) => {
     if (dial1Ref.current) {
-      dial1Ref.current.rotation.z += (THREE_degToRad(dials[0]) - dial1Ref.current.rotation.z) * 10 * delta;
+      dial1Ref.current.rotation.z += (degToRad(dials[0]) - dial1Ref.current.rotation.z) * 10 * delta;
     }
     if (dial2Ref.current) {
-      dial2Ref.current.rotation.z += (THREE_degToRad(dials[1]) - dial2Ref.current.rotation.z) * 10 * delta;
+      dial2Ref.current.rotation.z += (degToRad(dials[1]) - dial2Ref.current.rotation.z) * 10 * delta;
     }
     if (dial3Ref.current) {
-      dial3Ref.current.rotation.z += (THREE_degToRad(dials[2]) - dial3Ref.current.rotation.z) * 10 * delta;
+      dial3Ref.current.rotation.z += (degToRad(dials[2]) - dial3Ref.current.rotation.z) * 10 * delta;
     }
   });
-
-  const THREE_degToRad = (deg) => (deg * Math.PI) / 180;
 
   return (
     <group position={position}>

@@ -28,6 +28,17 @@ export default function SideMissionTracker({ isMobile = false }) {
     SideMissionManager.init();
     SideMissionManager.fetchSideMissions();
 
+    let lastWorld = GameState.getState().worldId;
+    let lastSlot = GameState.getState().saveSlot;
+
+    const unsubGame = GameState.subscribe((state) => {
+      if (state.worldId !== lastWorld || state.saveSlot !== lastSlot) {
+        lastWorld = state.worldId;
+        lastSlot = state.saveSlot;
+        SideMissionManager.fetchSideMissions(state.worldId);
+      }
+    });
+
     const unsub = SideMissionManager.subscribe((snap) => {
       setSnapshot(snap);
       if (!selectedMission && snap.sideMissions.length > 0) {
@@ -43,6 +54,7 @@ export default function SideMissionTracker({ isMobile = false }) {
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
+      unsubGame();
       unsub();
       window.removeEventListener('keydown', handleKeyDown);
     };

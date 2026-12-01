@@ -10,6 +10,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import SideMissionManager from '../systems/SideMissionManager';
+import SaveSystem from '../systems/SaveSystem';
 import GameState from '../engine/GameState';
 import AudioSystem from '../systems/AudioSystem';
 import { showGameNotification } from './NotificationSystem';
@@ -40,9 +41,12 @@ export default function NewGamePlusModal({ isOpen, onClose, onStarted }) {
       if (res?.success) {
         if (onStarted) onStarted(res);
         onClose();
-        // Load into World 1 in NG+ mode
-        GameState.setSaveSlot(res.ng_plus?.slot || 4);
+        // Load into World 1 in dedicated NG+ slot (Slot 4)
+        const ngSlot = res.ng_plus?.slot || 4;
+        SaveSystem.setSlot(ngSlot);
         GameState.setWorld('world_1');
+        GameState.reset();
+        await SaveSystem.loadProgress('world_1', ngSlot);
         GameState.setScene('playing');
       }
     } catch (err) {

@@ -1,8 +1,7 @@
-import React, { useRef } from 'react';
-import { ArrowUp, Zap, Sparkles, Pause, Shield, Wind, Disc } from 'lucide-react';
+import { useRef } from 'react';
+import { ArrowUp, Zap, Sparkles, Shield, Wind, Disc } from 'lucide-react';
 import VirtualJoystick from './VirtualJoystick';
 import InteractionSystem from '../systems/InteractionSystem';
-import GameState from '../engine/GameState';
 import ChronoAbilityManager from '../abilities/ChronoAbilityManager';
 
 /**
@@ -65,33 +64,11 @@ export default function MobileControls({
         zIndex: 50,
         display: 'flex',
         flexDirection: 'column',
-        justifyContent: 'space-between',
+        justifyContent: 'flex-end',
         padding: '1.25rem',
         boxSizing: 'border-box'
       }}
     >
-      {/* Top Right: Mobile Pause Button */}
-      <div style={{ display: 'flex', justifyContent: 'flex-end', pointerEvents: 'auto' }}>
-        <button
-          onClick={() => GameState.setScene('paused')}
-          style={{
-            width: '44px',
-            height: '44px',
-            borderRadius: '50%',
-            background: 'rgba(22, 30, 53, 0.85)',
-            border: '2px solid rgba(0, 217, 255, 0.5)',
-            color: '#FFFFFF',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            boxShadow: '0 0 12px rgba(0, 217, 255, 0.35)'
-          }}
-          aria-label="Pause Game"
-        >
-          <Pause size={20} />
-        </button>
-      </div>
-
       {/* Bottom Controls Area */}
       <div
         style={{

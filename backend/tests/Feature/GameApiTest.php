@@ -81,6 +81,10 @@ class GameApiTest extends TestCase
     {
         $user = User::where('email', 'player@aervyn.local')->first();
 
+        // Reset test run cleanly so fresh completion XP is exercised safely
+        $this->actingAs($user, 'sanctum')
+            ->postJson('/api/game/reset', ['world_id' => 'world_3']);
+
         // Advance to step 6 (boss battle phase)
         $this->actingAs($user, 'sanctum')
             ->postJson('/api/game/save', [
@@ -104,6 +108,10 @@ class GameApiTest extends TestCase
     public function test_authenticated_player_can_complete_final_chapter()
     {
         $user = User::where('email', 'player@aervyn.local')->first();
+
+        // Reset test run cleanly so fresh final chapter completion XP is exercised safely
+        $this->actingAs($user, 'sanctum')
+            ->postJson('/api/game/reset', ['world_id' => 'world_final']);
 
         // Save progress at final decision
         $this->actingAs($user, 'sanctum')

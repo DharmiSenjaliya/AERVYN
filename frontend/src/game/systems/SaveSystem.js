@@ -16,7 +16,7 @@ class SaveSystemManager {
       try {
         const stored = localStorage.getItem('aervyn_active_save_slot');
         const parsed = parseInt(stored, 10);
-        return parsed >= 1 && parsed <= 3 ? parsed : 1;
+        return parsed >= 1 && parsed <= 4 ? parsed : 1;
       } catch {
         return 1;
       }
@@ -36,7 +36,7 @@ class SaveSystemManager {
   }
 
   setSlot(slot) {
-    const s = Math.max(1, Math.min(3, parseInt(slot, 10) || 1));
+    const s = Math.max(1, Math.min(4, parseInt(slot, 10) || 1));
     this.activeSlot = s;
     try {
       localStorage.setItem('aervyn_active_save_slot', s.toString());
@@ -66,13 +66,17 @@ class SaveSystemManager {
       const res = await api.get(`/game/state?world=${activeWorld}&slot=${targetSlot}`);
       if (res.data?.progress) {
         const p = res.data.progress;
+        const cfg = GameState.worldConfigs?.[activeWorld] || GameState.worldConfigs?.world_1;
         GameState.setState({
+          worldId: activeWorld,
+          worldName: cfg?.name || GameState.getState().worldName,
           saveSlot: targetSlot,
           mission: {
-            ...GameState.getState().mission,
+            ...(cfg?.mission || GameState.getState().mission),
             currentStep: p.current_step || 1,
             completedObjectives: p.completed_objectives || [],
             currentObjective:
+              cfg?.mission?.stepDescriptions?.[p.current_step || 1] ||
               GameState.getState().mission.stepDescriptions[p.current_step || 1] ||
               GameState.getState().mission.currentObjective
           },
@@ -84,11 +88,17 @@ class SaveSystemManager {
             chronoShardsCollected: (p.inventory || []).filter((i) => i.type === 'chrono_shard').length
           },
           checkpoint: {
-            id: p.checkpoint_id || 'courtyard_start',
+            id: p.checkpoint_id || cfg?.checkpoint?.id || 'courtyard_start',
             name: 'Last Saved Checkpoint',
             position: p.checkpoint_position
               ? [p.checkpoint_position.x, p.checkpoint_position.y, p.checkpoint_position.z]
-              : [0, 1, 6]
+              : (cfg?.spawn || [0, 1, 6])
+          },
+          player: {
+            ...GameState.getState().player,
+            position: p.checkpoint_position
+              ? [p.checkpoint_position.x, p.checkpoint_position.y, p.checkpoint_position.z]
+              : (cfg?.spawn || GameState.getState().player.position)
           },
           playtimeSeconds: p.playtime_seconds || 0,
           endingSelected: p.ending_selected || null,
@@ -97,7 +107,12 @@ class SaveSystemManager {
           unlockedAbilities: p.unlocked_abilities || ['time_pulse', 'chrono_dash'],
           combatStats: p.combat_stats || { enemiesDefeated: 0, encountersCleared: 0, damageDealt: 0 },
           puzzleStates: p.puzzle_states || {},
-          defeatedEncounters: p.defeated_encounters || []
+          defeatedEncounters: p.defeated_encounters || [],
+          activeChapter: p.active_chapter || GameState.getState().activeChapter,
+          storyFlags: p.story_flags || GameState.getState().storyFlags || [],
+          unlockedLore: p.unlocked_lore || GameState.getState().unlockedLore || [],
+          dialogueState: p.dialogue_state || GameState.getState().dialogueState || {},
+          characterRelationships: p.character_relationships || GameState.getState().characterRelationships || {}
         });
 
         this.notifySaveStatus('saved', { cloud: true });
@@ -155,7 +170,12 @@ class SaveSystemManager {
       unlocked_abilities: state.unlockedAbilities || ['time_pulse', 'chrono_dash'],
       combat_stats: state.combatStats || { enemiesDefeated: 0, encountersCleared: 0, damageDealt: 0 },
       puzzle_states: state.puzzleStates || {},
-      defeated_encounters: state.defeatedEncounters || []
+      defeated_encounters: state.defeatedEncounters || [],
+      active_chapter: state.activeChapter || 'PROLOGUE',
+      story_flags: state.storyFlags || [],
+      unlocked_lore: state.unlockedLore || [],
+      dialogue_state: state.dialogueState || {},
+      character_relationships: state.characterRelationships || {}
     };
 
     // Always backup locally to slot-specific key and active world key
@@ -182,13 +202,23 @@ class SaveSystemManager {
       this.notifySaveStatus('saved', { cloud: true });
       return res.data;
     } catch (err) {
-      console.warn('Backend save failed; queued into offline sync pool:', err.message);
+      const statusCode = err?.response?.status;
+      const isClientRejection = statusCode && statusCode >= 400 && statusCode < 500;
+      if (isClientRejection) {
+        this.notifySaveStatus('save_failed', {
+          cloud: false,
+          message: err?.response?.data?.message || 'Save rejected by server.'
+        });
+        return { status: 'error', message: err?.response?.data?.message || 'SAVE FAILED' };
+      }
+
+      console.warn('Backend save failed; queued into offline retry sync pool:', err.message);
       this.enqueueOfflineSave(payload);
-      this.notifySaveStatus('offline_delayed', {
+      this.notifySaveStatus('save_failed_retrying', {
         cloud: false,
-        message: 'Save cached locally. Will sync when back online.'
+        message: 'SAVE FAILED — Retrying...'
       });
-      return { status: 'cached_locally', payload };
+      return { status: 'retrying', payload };
     }
   }
 
@@ -237,12 +267,13 @@ class SaveSystemManager {
     }
   }
 
-  // Complete World & trigger backend rewards
-  async completeWorld() {
+  // Complete World & trigger verified backend rewards (never fabricate server reward on failure)
+  async completeWorld(worldIdOverride = null) {
     const slot = this.activeSlot;
-    const worldId = GameState.getState().worldId || 'world_1';
+    const worldId = worldIdOverride || GameState.getState().worldId || 'world_1';
 
     try {
+      await this.saveProgress();
       const res = await api.post('/game/complete-world', {
         world_id: worldId,
         save_slot: slot
@@ -250,12 +281,15 @@ class SaveSystemManager {
       this.notifySaveStatus('saved', { cloud: true });
 
       if (typeof window !== 'undefined') {
+        const xpAwarded = res.data?.xp_awarded ?? 0;
         window.dispatchEvent(
           new CustomEvent('aervyn:notify', {
             detail: {
               type: 'achievement',
               title: 'TIMELINE RESTORED',
-              message: 'World stability achieved! +500 Chrono XP',
+              message: xpAwarded > 0
+                ? `World stability achieved! +${xpAwarded} Chrono XP`
+                : 'World completion synchronized with cloud.',
               duration: 4500
             }
           })
@@ -263,24 +297,25 @@ class SaveSystemManager {
       }
       return res.data;
     } catch (err) {
-      console.warn('Complete world offline fallback:', err.message);
+      const errMsg = err?.response?.data?.message || 'SAVE FAILED — Could not verify world completion with server.';
+      this.notifySaveStatus('save_failed', { cloud: false, message: errMsg });
 
       if (typeof window !== 'undefined') {
         window.dispatchEvent(
           new CustomEvent('aervyn:notify', {
             detail: {
-              type: 'achievement',
-              title: 'WORLD CLEARED',
-              message: 'Progression saved to local cache.',
-              duration: 4000
+              type: 'error',
+              title: 'SAVE FAILED',
+              message: errMsg,
+              duration: 5000
             }
           })
         );
       }
       return {
-        status: 'success',
-        xp_awarded: 500,
-        message: 'World Restored (Local Cache)!'
+        status: 'error',
+        xp_awarded: 0,
+        message: errMsg
       };
     }
   }
