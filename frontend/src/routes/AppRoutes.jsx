@@ -31,6 +31,7 @@ const ProfilePage = lazy(() => import('../pages/player/ProfilePage'));
 const StatisticsPage = lazy(() => import('../pages/player/StatisticsPage'));
 const AchievementsPage = lazy(() => import('../pages/player/AchievementsPage'));
 const LeaderboardPage = lazy(() => import('../pages/player/LeaderboardPage'));
+const LiveEventsPage = lazy(() => import('../pages/player/LiveEventsPage'));
 
 // Social Hub Pages
 const SocialHubPage = lazy(() => import('../pages/social/SocialHubPage'));
@@ -61,6 +62,7 @@ const AdminBuyerDemoPage = lazy(() => import('../pages/admin/AdminBuyerDemoPage'
 const AdminBrandingPage = lazy(() => import('../pages/admin/AdminBrandingPage'));
 const AdminProductContentPage = lazy(() => import('../pages/admin/AdminProductContentPage'));
 const AdminSideContentPage = lazy(() => import('../pages/admin/AdminSideContentPage'));
+const AdminLiveOpsPage = lazy(() => import('../pages/admin/AdminLiveOpsPage'));
 
 // 3D Game Engine View & Launcher
 const GameView = lazy(() => import('../pages/game/GameView'));
@@ -134,6 +136,7 @@ export default function AppRoutes() {
           <Route path="statistics" element={<StatisticsPage />} />
           <Route path="achievements" element={<AchievementsPage />} />
           <Route path="leaderboard" element={<LeaderboardPage />} />
+          <Route path="events" element={<LiveEventsPage />} />
           <Route path="settings" element={<ProfilePage />} />
           <Route path="missions" element={<StatisticsPage />} />
           <Route path="worlds" element={<DashboardPage />} />
@@ -181,6 +184,7 @@ export default function AppRoutes() {
           <Route path="secrets" element={<AdminSideContentPage />} />
           <Route path="challenges" element={<AdminSideContentPage />} />
           <Route path="replayability" element={<AdminSideContentPage />} />
+          <Route path="live-ops" element={<AdminLiveOpsPage />} />
           <Route path="ng-plus" element={<AdminSideContentPage />} />
           <Route path="characters" element={<CollectibleManagementPage />} />
           <Route path="enemies" element={<WorldManagementPage />} />

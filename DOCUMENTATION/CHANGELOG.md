@@ -5,10 +5,22 @@ All notable changes to the *AERVYN: ECHOES OF TIME* codebase are documented here
 
 ---
 
-## [Version 1.1.0] — 2026-12-01 (Post-Release Maintenance, Analytics, Feedback & UX Upgrade — Prompt 26)
+## [Version 1.1.0] — 2026-12-01 (Post-Release Maintenance, Analytics, Feedback & Live Operations — Prompts 26–27)
 **Release Type:** Post-Release Minor Upgrade
 
-### Highlights
+### Live Operations, Seasonal Events, Challenges, Chrono Tokens & Retention
+- **Live Operations Architecture & Migration (`2026_12_01_200001_create_live_ops_tables.php`, `LiveOpsService`, `LiveOpsSeeder`):**
+  - Added `live_events`, `live_event_challenges`, `event_rewards`, `event_participants`, `player_event_progress`, `player_event_rewards`, and `event_notifications` plus `users.chrono_tokens`, `active_title`, and `active_frame` without altering the solo campaign.
+  - Seeded original AERVYN seasonal event **THE CHRONO ECLIPSE**, **DAILY TEMPORAL DIRECTIVES** (UTC daily reset), **CONTINUUM VANGUARD TRIALS** (UTC weekly reset), 5 event achievements, and deterministic **Chrono Token Vault** rewards (`100` Badge, `250` Title, `500` Prismatic Frame — zero RNG/loot boxes).
+- **Server-Authoritative Objective Engine & Anti-Cheat (`LiveOpsController`, `GameController`, `SideContentController`, `ChronoAbilityManager.js`):**
+  - Verified gameplay completions (`KILL`, `COLLECT`, `COMPLETE_MISSION`, `COMPLETE_SIDE_MISSION`, `COMPLETE_PUZZLE`, `DISCOVER_LOCATION`, `DEFEAT_BOSS`, `COMPLETE_TIME_TRIAL`, `SURVIVE`, `USE_ABILITY`), enforced canonical UTC clocks, rejected manipulated/negative/huge progress values and double reward claims (`409 Conflict`), and honored `PlayerPrivacySetting` on Event Leaderboards without exposing emails or credentials.
+- **Player & Admin Live Ops UI (`LiveEventsPage.jsx`, `AdminLiveOpsPage.jsx`, `ProfilePage.jsx`):**
+  - Added `/player/events` (**Live Events** hub with live UTC countdowns, challenge progress bars, Token Vault, leaderboard, notifications, and archive) plus Event Wallet/Titles on `/player/profile`.
+  - Added 8-tab `/admin/live-ops` suite (Overview, Events CRUD + Preview + lifecycle validation, Challenges, Rewards, Participants, Leaderboards, Notifications, real DB Analytics) with Admin audit logging (`EVENT_CREATED`, `EVENT_ACTIVATED`, etc.).
+- **Documentation & Testing (`LiveOpsTest.php`, `123/123` PHPUnit / `1875` assertions, `989ms` Vite build):**
+  - Authored `LIVE_OPS_SYSTEM.md`, `EVENT_MANAGEMENT_GUIDE.md`, `CHALLENGE_SYSTEM.md`, `REWARD_SYSTEM.md`, `EVENT_ANALYTICS.md`, `LIVE_OPS_SECURITY.md`, `LIVE_OPS_TESTING.md`, and updated `API_DOCUMENTATION.md`.
+
+### Post-Release Analytics, Save Conflict & Support Upgrades (Prompt 26)
 - **Minimum-Data Production Event Analytics (`telemetry_events`, `TelemetryService`, `AnalyticsController`, `AdminAnalyticsController`, `AnalyticsPage.jsx`):**
   - Implemented allowlisted non-PII event ingestion (`POST /api/analytics/event`) plus server hooks across `AuthController`, `GameController`, `SideContentController`, and `BuyerInquiryController`.
   - Upgraded `/admin/analytics` with **Gameplay & Progression Events**, **Technical & Save Telemetry** (`SAVE_CREATED`, `SAVE_FAILED`, `SAVE_CONFLICT`, `CLIENT_ERROR`), and **Commercial & Demo Funnel** views powered solely by live MySQL rows.

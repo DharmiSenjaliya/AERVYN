@@ -182,3 +182,21 @@ Welcome to the official technical, commercial, and operational documentation rep
     - Change ledger (`v1.0.0 -> v1.1.0`) and standard `Dev -> Staging -> Production` zero-wipe rollout checklist.
 65. [FUTURE CONTENT ROADMAP (`v1.2+`)](FUTURE_CONTENT_ROADMAP.md)
     - Non-breaking future side-mission, secret, challenge, and cosmetic expansion candidates.
+
+---
+
+### 10. Live Operations, Seasonal Events & Retention (`Version 1.1.0`)
+66. [LIVE OPERATIONS SYSTEM ARCHITECTURE](LIVE_OPS_SYSTEM.md)
+    - Modular UTC Live Ops tables, optional campaign isolation, and historical reset architecture.
+67. [EVENT MANAGEMENT GUIDE](EVENT_MANAGEMENT_GUIDE.md)
+    - Lifecycle workflow (`DRAFT -> SCHEDULED -> ACTIVE -> PAUSED/COMPLETED -> ARCHIVED`), preview, and *The Chrono Eclipse*.
+68. [LIVE OPS CHALLENGE & OBJECTIVE ENGINE](CHALLENGE_SYSTEM.md)
+    - Server-authoritative objective triggers (`KILL`, `COLLECT`, `COMPLETE_PUZZLE`, `DEFEAT_BOSS`, etc.) and reset periods.
+69. [LIVE OPS REWARD & CHRONO TOKEN VAULT SYSTEM](REWARD_SYSTEM.md)
+    - Transparent challenge rewards, deterministic Token Vault exchanges (`100`/`250`/`500`), inventory integration, and event achievements.
+70. [LIVE OPS EVENT & RETENTION ANALYTICS](EVENT_ANALYTICS.md)
+    - Real DB participation, challenge completion rate, reward claims, and retention telemetry.
+71. [LIVE OPS SECURITY & ANTI-CHEAT ARCHITECTURE](LIVE_OPS_SECURITY.md)
+    - Anti-cheat validation, rate limits, UTC windows, atomic locks (`409`), and leaderboard privacy filters.
+72. [LIVE OPS VERIFICATION & ANTI-CHEAT REPORT](LIVE_OPS_TESTING.md)
+    - Automated test verification covering lifecycle, anti-cheat exploits, privacy redaction, and Admin isolation.

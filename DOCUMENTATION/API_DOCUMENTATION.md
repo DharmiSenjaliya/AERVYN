@@ -294,3 +294,38 @@ All endpoints require `Authorization: Bearer <admin_token>`:
 | `GET` | `/admin/product-content` | Retrieve editable marketing content and package descriptions |
 | `PUT` | `/admin/product-content` | Update landing page copy without modifying source code |
 | `POST` | `/admin/product-content/reset` | Restore marketing copy to standard AERVYN factory defaults |
+
+---
+
+## 9. Live Operations, Telemetry & Support (`v1.1.0`)
+
+### Minimum-Data Analytics & Player Support
+| Method | Endpoint | Description |
+|---|---|---|
+| `POST` | `/analytics/event` | Record allowlisted non-PII gameplay/demo/error event (rate-limited) |
+| `GET` | `/player/feedback` | List authenticated player's own submitted feedback tickets |
+| `POST` | `/player/feedback` | Submit categorized player feedback ticket (`bug`, `gameplay`, `feature`, `performance`, etc.) |
+
+### Player Live Events, Chrono Token Vault & Leaderboards (Auth + Maintenance Guard)
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/live-ops/events` | Fetch UTC active/archived events, challenges, progress, Token Vault, wallet, & bulletins |
+| `GET` | `/live-ops/events/{slug}/leaderboard` | Privacy-filtered event leaderboard (`highest_score`, `most_challenges_completed`, `fastest_completion`) |
+| `POST` | `/live-ops/challenges/{challengeId}/claim` | Authoritatively claim reward for server-completed challenge (`409` on double claim) |
+| `POST` | `/live-ops/rewards/{rewardId}/redeem` | Exchange deterministic Chrono Tokens for Vault Badge/Title/Frame (`409` if already owned) |
+| `POST` | `/live-ops/actions` | Server-validated gameplay objective action (`USE_ABILITY`, `SURVIVE`, `KILL`; requires active session) |
+| `POST` | `/live-ops/notifications/{id}/read` | Mark player Live Ops notification read |
+
+### Admin Live Operations Suite (`AdminMiddleware`)
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/admin/live-ops/overview` | Fetch all events, challenges, rewards, participants, notifications & real DB Live Ops analytics |
+| `POST` | `/admin/live-ops/events` | Create new draft Live Event with UTC schedule validation |
+| `PUT` | `/admin/live-ops/events/{id}` | Update event details, modifiers, or UTC dates |
+| `POST` | `/admin/live-ops/events/{id}/status` | Transition lifecycle (`draft`, `scheduled`, `active`, `paused`, `completed`, `archived`; validates completeness before publishing) |
+| `POST` | `/admin/live-ops/challenges` | Create challenge directive with validated target & deterministic reward |
+| `PUT` | `/admin/live-ops/challenges/{id}` | Edit challenge details or active state |
+| `POST` | `/admin/live-ops/challenges/{id}/duplicate` | Duplicate existing challenge configuration |
+| `POST` | `/admin/live-ops/rewards` | Add deterministic Vault or milestone reward |
+| `POST` | `/admin/live-ops/notifications` | Broadcast event bulletin notification |
+| `GET` | `/admin/live-ops/events/{slug}/leaderboard` | View ranked event leaderboard from Admin suite |

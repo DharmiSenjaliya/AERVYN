@@ -264,7 +264,13 @@ class GameController extends Controller
         }
 
         if (isset($validated['puzzle_states'])) {
-            $progress->puzzle_states = array_merge($progress->puzzle_states ?? [], $validated['puzzle_states']);
+            $oldPuzzles = $progress->puzzle_states ?? [];
+            $mergedPuzzles = array_merge($oldPuzzles, $validated['puzzle_states']);
+            $progress->puzzle_states = $mergedPuzzles;
+            $newlySolved = count(array_filter($mergedPuzzles)) - count(array_filter($oldPuzzles));
+            if ($newlySolved > 0) {
+                \App\Services\LiveOpsService::recordVerifiedAction($user, 'COMPLETE_PUZZLE', min(3, $newlySolved), $worldId);
+            }
         }
 
         if (isset($validated['defeated_encounters'])) {
@@ -442,6 +448,8 @@ class GameController extends Controller
         $progress->save();
 
         \App\Services\TelemetryService::record('WORLD_COMPLETED', $user->id, $worldId, $slot);
+        \App\Services\LiveOpsService::recordVerifiedAction($user, 'COMPLETE_MISSION', 1, $worldId);
+        \App\Services\LiveOpsService::recordVerifiedAction($user, 'SURVIVE', 1, $worldId);
         if ($worldId === 'world_final' && $selectedEnding) {
             \App\Services\TelemetryService::record(
                 $selectedEnding === 'ending_b' ? 'ENDING_B_COMPLETED' : 'ENDING_A_COMPLETED',
@@ -899,8 +907,13 @@ class GameController extends Controller
             $progress->save();
 
             $xpAward = 150;
-            if (str_contains($encounterId, 'boss') || str_contains($encounterId, 'chronarch') || str_contains($encounterId, 'warden')) {
+            $isBoss = str_contains($encounterId, 'boss') || str_contains($encounterId, 'chronarch') || str_contains($encounterId, 'warden');
+            if ($isBoss) {
                 $xpAward = 350;
+            }
+            \App\Services\LiveOpsService::recordVerifiedAction($user, 'KILL', min(10, max(1, (int) ($validated['enemies_defeated'] ?? 1))), $worldId);
+            if ($isBoss) {
+                \App\Services\LiveOpsService::recordVerifiedAction($user, 'DEFEAT_BOSS', 1, $worldId);
             }
             \App\Services\PlayerProgressionService::awardXp($user, $xpAward, "Combat Encounter Cleared: {$encounterId}");
             $newAchievements = \App\Services\AchievementService::syncForUser($user);

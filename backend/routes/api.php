@@ -5,6 +5,8 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\GameController;
+use App\Http\Controllers\LiveOpsController;
+use App\Http\Controllers\Admin\AdminLiveOpsController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminPlayerController;
@@ -150,6 +152,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/leaderboard', [PlayerLeaderboardController::class, 'index']);
         Route::get('/feedback', [AdminFeedbackController::class, 'myTickets']);
         Route::post('/feedback', [AdminFeedbackController::class, 'storePlayerFeedback'])->middleware('throttle:auth');
+    });
+
+    // Live Operations (Optional Seasonal/Daily/Weekly Events, Challenges, Token Vault & Leaderboards)
+    Route::middleware('maintenance')->prefix('live-ops')->group(function () {
+        Route::get('/events', [LiveOpsController::class, 'index']);
+        Route::get('/events/{slug}/leaderboard', [LiveOpsController::class, 'leaderboard']);
+        Route::post('/challenges/{challengeId}/claim', [LiveOpsController::class, 'claimChallenge'])->middleware('throttle:auth');
+        Route::post('/rewards/{rewardId}/redeem', [LiveOpsController::class, 'redeemReward'])->middleware('throttle:auth');
+        Route::post('/actions', [LiveOpsController::class, 'recordGameplayAction'])->middleware('throttle:api');
+        Route::post('/notifications/{id}/read', [LiveOpsController::class, 'markNotificationRead']);
     });
 
     // Online Social Hub, Friends, Challenges, Notifications & Privacy
@@ -315,5 +327,19 @@ Route::middleware('auth:sanctum')->group(function () {
 
         // 22. New Game+ Profiles
         Route::get('/ng-plus', [AdminNGPlusController::class, 'index']);
+
+        // 23. Live Operations & Seasonal Events Management
+        Route::prefix('live-ops')->group(function () {
+            Route::get('/overview', [AdminLiveOpsController::class, 'index']);
+            Route::post('/events', [AdminLiveOpsController::class, 'storeEvent']);
+            Route::put('/events/{id}', [AdminLiveOpsController::class, 'updateEvent']);
+            Route::post('/events/{id}/status', [AdminLiveOpsController::class, 'transitionEventStatus']);
+            Route::post('/challenges', [AdminLiveOpsController::class, 'storeChallenge']);
+            Route::put('/challenges/{id}', [AdminLiveOpsController::class, 'updateChallenge']);
+            Route::post('/challenges/{id}/duplicate', [AdminLiveOpsController::class, 'duplicateChallenge']);
+            Route::post('/rewards', [AdminLiveOpsController::class, 'storeReward']);
+            Route::post('/notifications', [AdminLiveOpsController::class, 'dispatchNotification']);
+            Route::get('/events/{slug}/leaderboard', [AdminLiveOpsController::class, 'leaderboard']);
+        });
     });
 });

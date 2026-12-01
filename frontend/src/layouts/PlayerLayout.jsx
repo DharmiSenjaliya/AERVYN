@@ -54,6 +54,7 @@ export default function PlayerLayout() {
   const navItems = [
     { label: 'Game Launcher', path: '/launcher', icon: Play },
     { label: 'Dashboard', path: '/player/dashboard', icon: Compass },
+    { label: 'Live Events', path: '/player/events', icon: Zap },
     { label: 'Profile', path: '/player/profile', icon: User },
     { label: 'Achievements', path: '/player/achievements', icon: Award },
     { label: 'Statistics', path: '/player/statistics', icon: BarChart3 },

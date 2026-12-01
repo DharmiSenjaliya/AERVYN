@@ -321,7 +321,26 @@ export default function ProfilePage() {
               <div style={{ fontSize: '0.72rem', color: 'var(--color-text-dim)' }}>BADGES</div>
               <div style={{ fontSize: '1rem', fontWeight: 700, color: '#ffd700' }}>{profileData.achievements_count}</div>
             </div>
+            <div style={{ padding: '0.75rem 0.5rem', backgroundColor: 'rgba(245, 185, 66, 0.07)', borderRadius: '8px' }}>
+              <div style={{ fontSize: '0.72rem', color: '#F5B942' }}>TOKENS</div>
+              <div style={{ fontSize: '1rem', fontWeight: 700, color: '#F5B942' }}>{profileData.chrono_tokens ?? 0}</div>
+            </div>
           </div>
+
+          {(profileData.active_title || profileData.event_rewards?.length > 0) && (
+            <div style={{ marginTop: '0.85rem', padding: '0.75rem', borderRadius: '8px', background: 'rgba(168, 85, 247, 0.08)', border: '1px solid rgba(168, 85, 247, 0.25)', fontSize: '0.78rem' }}>
+              {profileData.active_title && (
+                <div style={{ color: '#C084FC', fontWeight: 700, marginBottom: '0.35rem' }}>
+                  Active Live Ops Title: {profileData.active_title}
+                </div>
+              )}
+              <div style={{ color: 'var(--color-text-muted)' }}>
+                Events Joined: <strong style={{ color: '#FFFFFF' }}>{profileData.event_participations_count ?? 0}</strong> &bull;
+                Event Points: <strong style={{ color: '#00D9FF' }}>{profileData.event_points_total ?? 0}</strong> &bull;
+                Vault Items: <strong style={{ color: '#F5B942' }}>{profileData.event_rewards?.length ?? 0}</strong>
+              </div>
+            </div>
+          )}
         </Card>
 
         {/* Right: Edit Profile Settings Form */}

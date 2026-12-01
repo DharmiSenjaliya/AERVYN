@@ -221,6 +221,7 @@ class SideContentController extends Controller
 
         // Check achievements
         AchievementService::syncForUser($user);
+        \App\Services\LiveOpsService::recordVerifiedAction($user, 'COMPLETE_SIDE_MISSION', 1, $mission->world_id);
 
         return response()->json([
             'success' => true,
@@ -375,6 +376,7 @@ class SideContentController extends Controller
 
         // Check achievements
         AchievementService::syncForUser($user);
+        \App\Services\LiveOpsService::recordVerifiedAction($user, 'COLLECT', 1, $collectible->world_id);
 
         return response()->json([
             'success' => true,
@@ -490,6 +492,7 @@ class SideContentController extends Controller
         }
 
         AchievementService::syncForUser($user);
+        \App\Services\LiveOpsService::recordVerifiedAction($user, 'DISCOVER_LOCATION', 1, $secret->world_id);
 
         return response()->json([
             'success' => true,
@@ -822,6 +825,12 @@ class SideContentController extends Controller
         }
 
         $attempt->save();
+
+        if ($isSuccessful) {
+            \App\Services\LiveOpsService::recordVerifiedAction($user, 'COMPLETE_TIME_TRIAL', 1, null, [
+                'duration_seconds' => (int) ($request->input('completion_time_seconds') ?? 0),
+            ]);
+        }
 
         return response()->json([
             'success' => true,

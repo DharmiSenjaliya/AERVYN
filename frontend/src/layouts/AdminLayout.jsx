@@ -64,6 +64,7 @@ export default function AdminLayout() {
     { label: 'Levels', path: '/admin/levels', icon: Layers },
     { label: 'Missions', path: '/admin/missions', icon: Scroll },
     { label: 'Side Quests & Replay', path: '/admin/replayability', icon: Compass },
+    { label: 'Live Ops & Events', path: '/admin/live-ops', icon: Megaphone },
     { label: 'Characters', path: '/admin/characters', icon: UserCheck },
     { label: 'Enemies', path: '/admin/enemies', icon: Skull },
     { label: 'Items & Catalog', path: '/admin/items', icon: Package },

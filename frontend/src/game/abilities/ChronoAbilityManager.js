@@ -256,6 +256,14 @@ class ChronoAbilityManagerSystem {
         break;
     }
 
+    if (typeof window !== 'undefined' && localStorage.getItem('aervyn_token')) {
+      api.post('/live-ops/actions', {
+        objective_type: 'USE_ABILITY',
+        world_id: GameState.getState().worldId || 'world_1',
+        delta: 1
+      }).catch(() => {});
+    }
+
     this.notify();
     return true;
   }

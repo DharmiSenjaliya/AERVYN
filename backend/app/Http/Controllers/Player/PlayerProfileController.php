@@ -91,6 +91,14 @@ class PlayerProfileController extends Controller
                 'is_ng_plus' => $ngPlusProfile !== null,
                 'ng_plus_cycle' => $ngPlusProfile?->cycle ?? 0,
                 'achievements_count' => $user->achievements()->count(),
+                'chrono_tokens' => (int) ($user->chrono_tokens ?? 0),
+                'active_title' => $user->active_title,
+                'active_frame' => $user->active_frame,
+                'event_rewards' => \App\Models\PlayerEventReward::where('user_id', $user->id)
+                    ->with('reward:id,reward_code,name,reward_type,payload')
+                    ->get(),
+                'event_participations_count' => \App\Models\EventParticipant::where('user_id', $user->id)->count(),
+                'event_points_total' => (int) \App\Models\EventParticipant::where('user_id', $user->id)->sum('event_points'),
                 'progression_summary' => [
                     'overall_completion_percent' => $overallPercent,
                     'worlds' => $worldCompletionMap,
