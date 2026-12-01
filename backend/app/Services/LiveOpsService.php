@@ -227,6 +227,8 @@ class LiveOpsService
                 'created_at' => $nowUtc,
             ]);
 
+            TelemetryService::record('REWARD_CLAIMED', $user->id, null, null, ['step' => $tokensGranted], null, null, $challenge->event_id);
+
             return [
                 'xp_awarded' => $xpGranted,
                 'tokens_awarded' => $tokensGranted,

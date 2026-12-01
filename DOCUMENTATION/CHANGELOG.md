@@ -5,6 +5,24 @@ All notable changes to the *AERVYN: ECHOES OF TIME* codebase are documented here
 
 ---
 
+## [Version 1.1.2] — 2026-12-01 (Analytics Intelligence, Cohort Retention & Product Health)
+**Release Type:** Post-Release Analytics & Telemetry Expansion
+
+### Centralized Analytics Architecture, Privacy & Dashboards
+- **Incremental Schema & Models (`2026_12_01_400001_enhance_analytics_intelligence_tables.php`, `ApplicationError`, `AnalyticsAlert`, `TelemetryEvent`):**
+  - Extended `telemetry_events` (`session_id`, `mission_id`, `event_id`, `app_version`, `platform_category`, `browser_category`, `occurred_at`, composite indexes `telemetry_event_name_created_idx` & `telemetry_user_occurred_idx`) without recreating tables or resetting DB.
+  - Added `application_errors` and `analytics_alerts` tables with zero PII/passwords/stack traces leaked to players.
+- **Modular Services (`app/Services/Analytics/*` & `TelemetryService`):**
+  - Upgraded `TelemetryService` (`record()`, `recordError()`, `<= 2048`-byte scalar metadata validation, `app_version` stamping, non-blocking error isolation).
+  - Built `AnalyticsService`, `RetentionAnalyticsService` (meaningful-activity DAU/WAU/MAU & honest D1/D7/D30 cohorts with `'Insufficient data'` when immature), `GameplayAnalyticsService` (8-stage Player Funnel, World 1–4 comparison, Mission stalls, Puzzles, Combat, **THE CHRONARCH** phase metrics, Achievements, Collectibles, Admin-only Secrets), `PlayerAnalyticsService` (Personal Timeline, Segmentation, Health Indicators, Inactivity Signals, normalized Engagement Score `0–100`), `LiveOpsAnalyticsService` (Seasonal Retention & privacy-safe Social counts), and `ErrorAndReleaseAnalyticsService` (`Today`/`7d`/`30d` trending & release comparison).
+- **Secure APIs & Lazy-Loaded Dashboards (`AnalyticsPage.jsx`, `StatisticsPage.jsx`, `services/analytics.js`):**
+  - Added `POST /api/analytics/error`, personal endpoints `/api/player/{progression,activity,collectibles,events}`, and Admin endpoints `/api/admin/analytics/section/{section}`, `/export` (sanitized CSV/JSON), `/errors/{id}/resolve`, and `/alerts/{id}/acknowledge`.
+  - Upgraded `/admin/analytics` with `Today`/`Yesterday`/`7d`/`30d`/`90d`/`Custom` filters, freshness badge (`LIVE`/`CACHED`), 8 lazy-loaded sections, and sanitized exports; upgraded `/player/statistics` with `Achievements`, `Live Ops Events`, and `Personal Progress Timeline`.
+- **Verification & Documentation (`AnalyticsIntelligenceTest.php`, `132/132` PHPUnit / `2016` assertions, `1.19s` Vite build):**
+  - Published `ANALYTICS_ARCHITECTURE.md`, `PLAYER_ANALYTICS.md`, `GAMEPLAY_ANALYTICS.md`, `RETENTION_ANALYTICS.md`, `ERROR_ANALYTICS.md`, `ANALYTICS_PRIVACY.md`, `ANALYTICS_API.md`, `ANALYTICS_ADMIN_GUIDE.md`, and `ANALYTICS_TESTING.md`, and updated `LIVE_OPS_ANALYTICS.md`.
+
+---
+
 ## [Version 1.1.1] — 2026-12-01 (Advanced Live Operations Engine & Seasonal Progression)
 **Release Type:** Post-Release Live Ops Minor Expansion
 

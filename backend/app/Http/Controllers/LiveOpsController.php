@@ -332,6 +332,7 @@ class LiveOpsController extends Controller
             ->keyBy('challenge_id');
         $participant = EventParticipant::where('user_id', $user->id)->where('event_id', $event->id)->first();
         $eligibility = LiveEventProgressionService::checkEligibility($user, $event);
+        \App\Services\TelemetryService::record('LIVE_EVENT_VIEWED', $user->id, null, null, [], null, null, $event->id);
 
         return response()->json([
             'success' => true,
@@ -505,6 +506,7 @@ class LiveOpsController extends Controller
     public function purchaseShopItem(Request $request, int $itemId): JsonResponse
     {
         $result = LiveEventProgressionService::purchaseShopItem($request->user(), $itemId);
+        \App\Services\TelemetryService::record('EVENT_SHOP_PURCHASED', $request->user()->id, null, null, ['context' => $result['item']->item_code], null, null, $result['item']->event_id);
 
         return response()->json([
             'success' => true,

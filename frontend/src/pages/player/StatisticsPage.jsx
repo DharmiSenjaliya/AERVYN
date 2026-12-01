@@ -204,6 +204,28 @@ export default function StatisticsPage() {
             </div>
           </div>
         </Card>
+
+        <Card style={{ padding: '1rem', display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+          <div style={{ padding: '0.65rem', borderRadius: '8px', backgroundColor: 'rgba(245, 185, 66, 0.12)', color: '#F5B942' }}>
+            <Award size={24} />
+          </div>
+          <div>
+            <div style={{ fontSize: '0.72rem', color: 'var(--color-text-dim)', textTransform: 'uppercase' }}>Achievements</div>
+            <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'white' }}>{stats.achievements_unlocked ?? 0}</div>
+          </div>
+        </Card>
+
+        <Card style={{ padding: '1rem', display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+          <div style={{ padding: '0.65rem', borderRadius: '8px', backgroundColor: 'rgba(0, 217, 255, 0.12)', color: '#00D9FF' }}>
+            <Sparkles size={24} />
+          </div>
+          <div>
+            <div style={{ fontSize: '0.72rem', color: 'var(--color-text-dim)', textTransform: 'uppercase' }}>Live Ops Events</div>
+            <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'white' }}>
+              {stats.live_events_participated ?? 0} Events &bull; {stats.live_challenges_completed ?? 0} Cleared
+            </div>
+          </div>
+        </Card>
       </div>
 
       {/* Campaign Climax & Ending Selection Banner */}
@@ -350,6 +372,42 @@ export default function StatisticsPage() {
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+      </Card>
+
+      {/* Personal Progress Timeline (Recorded Milestones Only) */}
+      <Card title="Personal Progress Timeline" subtitle="Chronological milestones recorded across your campaign">
+        {(!stats.timeline || stats.timeline.length === 0) ? (
+          <div style={{ color: 'var(--color-text-dim)', fontSize: '0.84rem' }}>
+            Begin playing AERVYN to record your personal timeline milestones.
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+            {stats.timeline.map((m, idx) => (
+              <div
+                key={idx}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  padding: '0.65rem 0.85rem',
+                  borderRadius: '8px',
+                  background: 'rgba(255,255,255,0.03)',
+                  border: '1px solid rgba(255,255,255,0.07)',
+                  flexWrap: 'wrap',
+                  gap: '0.5rem',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                  <CheckCircle2 size={15} color="#00D9FF" />
+                  <span style={{ color: '#FFFFFF', fontWeight: 600, fontSize: '0.86rem' }}>{m.title}</span>
+                </div>
+                <span style={{ fontSize: '0.74rem', color: 'var(--color-text-dim)' }}>
+                  {m.occurred_at ? new Date(m.occurred_at).toLocaleDateString() : 'Recorded'}
+                </span>
+              </div>
+            ))}
           </div>
         )}
       </Card>

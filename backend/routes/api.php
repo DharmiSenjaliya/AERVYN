@@ -68,6 +68,7 @@ Route::post('/feedback', [AdminFeedbackController::class, 'store'])->middleware(
 Route::post('/inquiries', [BuyerInquiryController::class, 'store'])->middleware('throttle:auth');
 Route::post('/demo/telemetry', [BuyerInquiryController::class, 'recordDemoTelemetry']);
 Route::post('/analytics/event', [AnalyticsController::class, 'record'])->middleware('throttle:api');
+Route::post('/analytics/error', [AnalyticsController::class, 'recordClientError'])->middleware('throttle:api');
 
 // Buyer Demo & Guided Walkthrough Endpoints
 Route::prefix('buyer-demo')->group(function () {
@@ -147,6 +148,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/profile', [PlayerProfileController::class, 'update']);
         Route::post('/change-password', [PlayerProfileController::class, 'changePassword']);
         Route::get('/statistics', [PlayerStatisticsController::class, 'index']);
+        Route::get('/progression', [PlayerStatisticsController::class, 'progression']);
+        Route::get('/activity', [PlayerStatisticsController::class, 'activity']);
+        Route::get('/collectibles', [PlayerStatisticsController::class, 'collectibles']);
+        Route::get('/events', [PlayerStatisticsController::class, 'events']);
         Route::get('/achievements', [PlayerAchievementController::class, 'index']);
         Route::post('/achievements/check', [PlayerAchievementController::class, 'check']);
         Route::get('/leaderboard', [PlayerLeaderboardController::class, 'index']);
@@ -269,8 +274,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/collectibles/{id}', [AdminCollectibleController::class, 'show']);
         Route::put('/collectibles/{id}', [AdminCollectibleController::class, 'update']);
 
-        // 6. Analytics
+        // 6. Analytics & Product Intelligence
         Route::get('/analytics', [AdminAnalyticsController::class, 'index']);
+        Route::get('/analytics/section/{section}', [AdminAnalyticsController::class, 'section']);
+        Route::get('/analytics/export', [AdminAnalyticsController::class, 'export'])->middleware('throttle:auth');
+        Route::post('/analytics/errors/{id}/resolve', [AdminAnalyticsController::class, 'resolveError']);
+        Route::post('/analytics/alerts/{id}/acknowledge', [AdminAnalyticsController::class, 'acknowledgeAlert']);
 
         // 7. Game Sessions
         Route::get('/sessions', [AdminSessionController::class, 'index']);

@@ -216,3 +216,19 @@ Welcome to the official technical, commercial, and operational documentation rep
     - Non-negative atomic transaction ledger (`EARN`/`SPEND`) and multi-channel deterministic reward unlocks.
 78. [LIVE OPS ADMIN SUITE GUIDE](LIVE_OPS_ADMIN_GUIDE.md) & [LIVE OPS ANALYTICS & DIFFICULTY BALANCE](LIVE_OPS_ANALYTICS.md)
     - 10-tab Admin Live Ops Suite guide, config-only duplication, challenge balance thresholds, and structured audit trail.
+
+---
+
+### 12. Analytics Intelligence, Retention & Product Health (`Version 1.1.2`)
+79. [ANALYTICS ARCHITECTURE](ANALYTICS_ARCHITECTURE.md)
+    - Modular analytics service layer (`AnalyticsService`, `RetentionAnalyticsService`, `GameplayAnalyticsService`, `PlayerAnalyticsService`, `LiveOpsAnalyticsService`, `ErrorAndReleaseAnalyticsService`) and fail-safe ingestion.
+80. [PLAYER ANALYTICS & TIMELINE](PLAYER_ANALYTICS.md)
+    - Personal milestone timeline (`/player/statistics`), behavior segmentation, health indicators, and normalized Engagement Score formula.
+81. [GAMEPLAY, FUNNELS & CHRONARCH BOSS ANALYTICS](GAMEPLAY_ANALYTICS.md)
+    - 8-stage Player Progression Funnel, Worlds 1–4 diagnostics, Puzzle solve flagging, Chronarch Boss phases, and Admin-only Secrets metrics.
+82. [RETENTION & COHORT ANALYTICS](RETENTION_ANALYTICS.md)
+    - Meaningful-activity DAU/WAU/MAU definitions and real D1/D7/D30 cohort retention with zero-fabrication `'Insufficient data'` safeguards.
+83. [ERROR & RELEASE ANALYTICS](ERROR_ANALYTICS.md) & [ANALYTICS PRIVACY POLICY](ANALYTICS_PRIVACY.md)
+    - Structured error trending (`Today`/`7d`/`30d`), release version comparison, secret redaction, and role isolation.
+84. [ANALYTICS REST API](ANALYTICS_API.md), [ADMIN DASHBOARD GUIDE](ANALYTICS_ADMIN_GUIDE.md), & [ANALYTICS TESTING](ANALYTICS_TESTING.md)
+    - Endpoint reference, 8-section lazy dashboard workflow, sanitized CSV/JSON export, and verified automated/Chrome QA.
