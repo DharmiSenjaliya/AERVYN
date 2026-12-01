@@ -41,6 +41,7 @@ import Logo from '../../components/common/Logo';
 import Button from '../../components/common/Button';
 import Card from '../../components/common/Card';
 import Badge from '../../components/common/Badge';
+import CinematicTrailerPlayer from '../../game/cinematics/CinematicTrailerPlayer';
 import { useAudio } from '../../context/AudioContext';
 import { useBranding } from '../../context/BrandingContext';
 import api from '../../services/api';
@@ -63,14 +64,38 @@ export default function LandingPage() {
     overview_heading: 'A High-Performance Web-First 3D Gaming Product',
     overview_text: 'Built from the ground up without heavy external binary bloat, AERVYN pairs a responsive Three.js runtime with a battle-tested Laravel 12 backend to deliver seamless cross-platform performance, instant load times, and an immersive single-player campaign.',
     contact_email: 'sales@aervyn-game.com',
-    contact_phone: '+1 (555) 019-2834'
+    contact_phone: '+1 (555) 019-2834',
+    package_a_name: 'Complete Game Source Code',
+    package_a_price: 'CONTACT FOR PRICING',
+    package_a_desc: 'Full React + Three.js frontend, Laravel 12 API backend, MySQL database schema, 4 story worlds, 23-module admin suite, and technical documentation.',
+    package_b_name: 'Game + Customization',
+    package_b_price: 'CONTACT FOR PRICING',
+    package_b_desc: 'Complete game source plus bespoke engineering hours for branding reskin, theme customization, and custom gameplay integrations.',
+    package_c_name: 'White-Label Edition',
+    package_c_price: 'CONTACT FOR PRICING',
+    package_c_desc: 'Turnkey white-label configuration, isolated buyer branding suite, deployment guidance, and dedicated onboarding support.',
+    trailer_title: 'Cinematic In-Engine 3D Trailer',
+    trailer_subtitle: 'Real-time WebGL flythrough rendered directly from the AERVYN 3D engine with procedural Web Audio.',
+    trailer_default_cut: 'main',
+    gallery_title: 'In-Engine Screenshot Gallery',
+    gallery_subtitle: 'Real screenshots captured directly from AERVYN 3D worlds, gameplay HUD, game launcher, and buyer presentation tools.',
+    world_1_desc: 'Ancient stone fortresses, overgrown mystic sanctums, and forgotten catacombs where the first Chrono Keystone was forged. Master the ancient runic dial mechanism to unseal the timeline gate.',
+    world_2_desc: 'A decaying urban metropolis caught in temporal tremors. Maneuver across collapsed transit corridors, bypass electrified puddles, and rewire corrupted electrical circuit hubs.',
+    world_3_desc: 'A neon-lit cybernetic platform suspended high above an energy abyss. Dodge lethal defense barriers, synchronize quantum frequency nodes, and confront The Chronarch.',
+    world_4_desc: 'Floating celestial platforms adrift at the convergence of all timelines. Master the Zero Horizon convergence and choose between two branching campaign endings.'
   });
 
   useEffect(() => {
     api.get('/config/product-content')
       .then(res => {
-        if (res.data?.data) {
-          setContent(prev => ({ ...prev, ...res.data.data }));
+        const cms = res.data?.content || res.data?.data;
+        if (cms) {
+          setContent(prev => ({
+            ...prev,
+            ...cms,
+            tagline: cms.hero_tagline || cms.tagline || prev.tagline,
+            intro_text: cms.hero_intro || cms.intro_text || prev.intro_text
+          }));
         }
       })
       .catch(() => {
@@ -86,17 +111,20 @@ export default function LandingPage() {
     company: '',
     country: '',
     inquiry_type: 'game_purchase',
-    budget_range: '$10k-$25k',
+    interested_package: 'Complete Game Source Code',
+    project_requirements: '',
+    budget_range: '',
     preferred_contact: 'email',
-    message: ''
+    message: '',
+    _hp_trap: ''
   });
   const [submitting, setSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [submitError, setSubmitError] = useState(null);
 
   // Screenshot Gallery Lightbox State
-  const [activeGalleryTab, setActiveGalleryTab] = useState('worlds');
-  const [lightboxImage, setLightboxImage] = useState(null);
+  const [activeGalleryTab, setActiveGalleryTab] = useState('all');
+  const [lightboxIndex, setLightboxIndex] = useState(null);
 
   // FAQ Accordion State
   const [openFaq, setOpenFaq] = useState(null);
@@ -122,9 +150,12 @@ export default function LandingPage() {
         company: '',
         country: '',
         inquiry_type: 'game_purchase',
-        budget_range: '$10k-$25k',
+        interested_package: 'Complete Game Source Code',
+        project_requirements: '',
+        budget_range: '',
         preferred_contact: 'email',
-        message: ''
+        message: '',
+        _hp_trap: ''
       });
     } catch (err) {
       const msg = err.response?.data?.message || err.message || 'Failed to submit inquiry. Please try again.';
@@ -140,7 +171,8 @@ export default function LandingPage() {
       id: 'world-1',
       title: 'World 1: The Lost Kingdom',
       epoch: 'Past Era • Year -840',
-      description: 'Ancient stone fortresses, overgrown mystic sanctums, and forgotten catacombs where the first Chrono Keystone was forged. Master the ancient runic dial mechanism to unseal the timeline gate.',
+      image: '/assets/screenshots/world-1-lost-kingdom.png',
+      description: content.world_1_desc,
       gradient: 'linear-gradient(135deg, rgba(22, 140, 255, 0.2), rgba(0, 217, 255, 0.05))',
       border: 'var(--border-cyan)',
       tag: 'Ancient Mystery',
@@ -150,7 +182,8 @@ export default function LandingPage() {
       id: 'world-2',
       title: 'World 2: The Broken Present',
       epoch: 'Current Era • Year 2026',
-      description: 'A decaying urban metropolis caught in temporal tremors. Maneuver across collapsed transit corridors, bypass electrified puddles, and rewire corrupted electrical circuit hubs.',
+      image: '/assets/screenshots/world-2-broken-present.png',
+      description: content.world_2_desc,
       gradient: 'linear-gradient(135deg, rgba(245, 185, 66, 0.2), rgba(22, 140, 255, 0.05))',
       border: 'var(--border-gold)',
       tag: 'Urban Ruin',
@@ -160,7 +193,8 @@ export default function LandingPage() {
       id: 'world-3',
       title: 'World 3: The Fractured Future',
       epoch: 'Future Era • Year 2480',
-      description: 'A neon-lit cybernetic platform suspended high above an energy abyss. Dodge lethal defense barriers, synchronize quantum frequency nodes, and defeat robotic security sentries.',
+      image: '/assets/screenshots/world-3-fractured-future.png',
+      description: content.world_3_desc,
       gradient: 'linear-gradient(135deg, rgba(112, 71, 255, 0.2), rgba(0, 217, 255, 0.05))',
       border: 'var(--border-purple)',
       tag: 'Cyber Citadel',
@@ -170,7 +204,8 @@ export default function LandingPage() {
       id: 'world-4',
       title: 'Final Chapter: The Last Timeline',
       epoch: 'Dimensional Rift • Zero Horizon',
-      description: 'Floating celestial platforms adrift at the convergence of all timelines. Face The Chronarch in an epic multi-stage boss confrontation with dual branching campaign endings.',
+      image: '/assets/screenshots/world-final-last-timeline.png',
+      description: content.world_4_desc,
       gradient: 'linear-gradient(135deg, rgba(0, 217, 255, 0.2), rgba(112, 71, 255, 0.05))',
       border: 'var(--border-cyan)',
       tag: 'Final Convergence',
@@ -222,30 +257,97 @@ export default function LandingPage() {
     }
   ];
 
-  // Screenshot Gallery Items
-  const galleryItems = {
-    worlds: [
-      { id: 1, title: 'World 1: Ancient Temple Ruins', subtitle: 'Atmospheric sandstone lighting with runic obelisks', category: 'World 1', gradient: 'from-amber-900/60 to-cyan-900/40' },
-      { id: 2, title: 'World 2: Neon Urban Tremors', subtitle: 'Flooded streets and flickering holographic billboards', category: 'World 2', gradient: 'from-blue-900/60 to-amber-900/40' },
-      { id: 3, title: 'World 3: Cybernetic Platform Core', subtitle: 'Suspended energy grids and quantum defense lasers', category: 'World 3', gradient: 'from-purple-900/60 to-cyan-900/40' },
-      { id: 4, title: 'Final Chapter: The Celestial Rift', subtitle: 'Cosmic nexus with converging timeline fragments', category: 'Final Chapter', gradient: 'from-cyan-900/60 to-purple-900/40' }
-    ],
-    hud: [
-      { id: 5, title: 'Interactive In-Game HUD', subtitle: 'Health gauge, Chrono Energy meter, compass radar, and active quest prompt', category: 'Gameplay HUD', gradient: 'from-cyan-950 to-blue-900' },
-      { id: 6, title: 'Runic Dial Puzzle Interface', subtitle: 'Interactive 3D puzzle overlay with real-time feedback audio', category: 'Puzzle UI', gradient: 'from-indigo-950 to-cyan-900' },
-      { id: 7, title: 'Story Journal & Quest Tracker', subtitle: 'Live mission objectives with chronological codex entries', category: 'Player Journal', gradient: 'from-purple-950 to-blue-950' }
-    ],
-    dashboard: [
-      { id: 8, title: 'Player Dashboard Overview', subtitle: 'Player level, XP progress bar, unlocked achievements, and session timeline', category: 'Player Portal', gradient: 'from-blue-950 to-slate-900' },
-      { id: 9, title: 'Global Leaderboards & Medals', subtitle: 'Competitive speedrun time trials and score rankings', category: 'Competitive', gradient: 'from-amber-950 to-slate-900' },
-      { id: 10, title: 'Online Social Hub & Challenges', subtitle: 'Friend requests, time-trial async challenges, and player search', category: 'Social Hub', gradient: 'from-cyan-950 to-purple-950' }
-    ],
-    admin: [
-      { id: 11, title: '23-Module Admin Console', subtitle: 'Live telemetry, player moderation, mission tuning, and system metrics', category: 'Admin Panel', gradient: 'from-slate-950 to-cyan-950' },
-      { id: 12, title: 'Commercial Lead CRM & Funnel', subtitle: 'B2B inquiry triage, priority tags, follow-up calendar, and safe CSV export', category: 'Lead CRM', gradient: 'from-slate-950 to-purple-950' },
-      { id: 13, title: 'White-Label Branding Suite', subtitle: 'Live theme picker, color customization, logo upload, and brand reset', category: 'White-Label', gradient: 'from-slate-950 to-amber-950' }
-    ]
-  };
+  // Real In-Engine & Application Screenshot Gallery Items
+  const allGalleryItems = [
+    {
+      id: 'gal_w1',
+      group: 'worlds',
+      title: 'World 1: The Lost Kingdom',
+      subtitle: 'Live WebGL capture: sandstone courtyard, runic dial pedestal, and floating Chrono Shards',
+      category: 'World 1',
+      image: '/assets/screenshots/world-1-lost-kingdom.png',
+      alt: '3D viewport capture of World 1 The Lost Kingdom showing stone temple columns, glowing portal, and collectibles'
+    },
+    {
+      id: 'gal_w2',
+      group: 'worlds',
+      title: 'World 2: The Broken Present',
+      subtitle: 'Live WebGL capture: rain-drenched metropolis, ripple anomaly, and underground Time Core approach',
+      category: 'World 2',
+      image: '/assets/screenshots/world-2-broken-present.png',
+      alt: '3D viewport capture of World 2 The Broken Present showing dark ruined cityscape and luminous blue temporal ripple'
+    },
+    {
+      id: 'gal_w3',
+      group: 'worlds',
+      title: 'World 3: The Fractured Future',
+      subtitle: 'Live WebGL capture: floating sky islands, phase energy bridges, and soaring Research Spire',
+      category: 'World 3',
+      image: '/assets/screenshots/world-3-fractured-future.png',
+      alt: '3D viewport capture of World 3 The Fractured Future showing celestial platforms and neon Research Spire'
+    },
+    {
+      id: 'gal_w4',
+      group: 'worlds',
+      title: 'Final Chapter: The Last Timeline',
+      subtitle: 'Live WebGL capture: Zero Horizon synchronization dais and Primordial Chrono Core',
+      category: 'Final Chapter',
+      image: '/assets/screenshots/world-final-last-timeline.png',
+      alt: '3D viewport capture of World 4 The Last Timeline showing golden and violet convergent rings around the Primordial Core'
+    },
+    {
+      id: 'gal_hud',
+      group: 'gameplay',
+      title: 'Interactive Buyer Evaluation Slice',
+      subtitle: 'Real-time objective tracker, slice steps, and zero-PII evaluation HUD',
+      category: 'Gameplay HUD',
+      image: '/assets/screenshots/gameplay-demo-hud.png',
+      alt: 'AERVYN interactive demo evaluation interface showing slice objectives and real-time HUD'
+    },
+    {
+      id: 'gal_launcher',
+      group: 'gameplay',
+      title: 'Multi-Slot Cloud Game Launcher',
+      subtitle: '4-slot cloud save continuum selector, world selector, codex, and controls',
+      category: 'Game Launcher',
+      image: '/assets/screenshots/game-launcher.png',
+      alt: 'AERVYN multi-slot cloud game launcher displaying Slot 1 through Slot 3 and navigation tiles'
+    },
+    {
+      id: 'gal_pres',
+      group: 'commercial',
+      title: 'Executive Buyer Presentation Deck',
+      subtitle: 'Guided 10-section B2B architecture, white-label, and deployment deck',
+      category: 'Presentation',
+      image: '/assets/screenshots/buyer-presentation.png',
+      alt: 'AERVYN interactive B2B commercial presentation slide view'
+    },
+    {
+      id: 'gal_hub',
+      group: 'commercial',
+      title: 'Interactive B2B Buyer Demo Room',
+      subtitle: 'Self-service technical readiness checker, guided walkthrough, and sandbox access',
+      category: 'Buyer Demo Room',
+      image: '/assets/screenshots/buyer-demo-hub.png',
+      alt: 'AERVYN Interactive Product Showcase and browser compatibility checker interface'
+    }
+  ];
+
+  const visibleGalleryItems = activeGalleryTab === 'all'
+    ? allGalleryItems
+    : allGalleryItems.filter((item) => item.group === activeGalleryTab);
+
+  // Keyboard navigation for Screenshot Lightbox
+  useEffect(() => {
+    if (lightboxIndex === null) return;
+    const handleKey = (e) => {
+      if (e.key === 'Escape') setLightboxIndex(null);
+      if (e.key === 'ArrowRight') setLightboxIndex((prev) => (prev + 1) % visibleGalleryItems.length);
+      if (e.key === 'ArrowLeft') setLightboxIndex((prev) => (prev - 1 + visibleGalleryItems.length) % visibleGalleryItems.length);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [lightboxIndex, visibleGalleryItems.length]);
 
   // FAQ Items
   const faqList = [
@@ -357,7 +459,7 @@ export default function LandingPage() {
             {content.intro_text}
           </p>
 
-          {/* 5 Main Action CTAs */}
+          {/* Main Action CTAs */}
           <div
             style={{
               display: 'flex',
@@ -368,41 +470,41 @@ export default function LandingPage() {
               marginBottom: '2rem'
             }}
           >
+            <a href="#trailer" onClick={() => { playPortal(); playClick(); }}>
+              <Button variant="cyan" size="lg" icon={Video} style={{ background: 'linear-gradient(135deg, #168CFF, var(--color-cyan))', fontWeight: 800 }}>
+                WATCH TRAILER
+              </Button>
+            </a>
+
+            <a href="#worlds" onClick={playClick}>
+              <Button variant="outline" size="lg" icon={Globe}>
+                EXPLORE WORLDS
+              </Button>
+            </a>
+
+            <Link to="/demo" onClick={() => { playPortal(); playClick(); }}>
+              <Button variant="cyan" size="lg" icon={Sparkles} style={{ background: 'linear-gradient(135deg, var(--color-cyan), #7047ff)' }}>
+                ENTER DEMO
+              </Button>
+            </Link>
+
             <Link to="/launcher" onClick={() => { playPortal(); playClick(); }}>
-              <Button variant="cyan" size="lg" icon={Play} style={{ background: 'linear-gradient(135deg, #168CFF, var(--color-cyan))', fontWeight: 800 }}>
+              <Button variant="outline" size="lg" icon={Play} className="border-cyan-400 text-cyan-300">
                 GAME LAUNCHER
               </Button>
             </Link>
-
-            <Link to="/buyer-demo" onClick={() => { playPortal(); playClick(); }}>
-              <Button variant="cyan" size="lg" icon={Sparkles} style={{ background: 'linear-gradient(135deg, var(--color-cyan), #7047ff)' }}>
-                BUYER DEMO ROOM
-              </Button>
-            </Link>
-
-            <Link to="/demo" onClick={() => { playPortal(); playClick(); }}>
-              <Button variant="outline" size="lg" icon={Play} className="border-cyan-400 text-cyan-300">
-                PLAY DEMO
-              </Button>
-            </Link>
-
-            <a href="#overview" onClick={playClick}>
-              <Button variant="outline" size="lg" icon={Globe}>
-                EXPLORE PRODUCT
-              </Button>
-            </a>
-
-            <a href="#inquiry" onClick={playClick}>
-              <Button variant="ghost" size="lg" icon={Send} style={{ border: '1px solid var(--border-gold)', color: 'var(--color-gold)' }}>
-                REQUEST A QUOTE
-              </Button>
-            </a>
 
             <Link to="/presentation" onClick={playClick}>
               <Button variant="ghost" size="lg" icon={Monitor} style={{ border: '1px solid var(--border-purple)', color: '#d8b4fe' }}>
                 BUYER PRESENTATION
               </Button>
             </Link>
+
+            <a href="#inquiry" onClick={playClick}>
+              <Button variant="ghost" size="lg" icon={Send} style={{ border: '1px solid var(--border-gold)', color: 'var(--color-gold)' }}>
+                REQUEST A QUOTE
+              </Button>
+            </a>
           </div>
 
           {/* Secondary Quick Jump Navigation Links */}
@@ -577,6 +679,17 @@ export default function LandingPage() {
                   borderColor: w.border
                 }}
               >
+                {w.image && (
+                  <div style={{ marginBottom: '0.9rem', borderRadius: '8px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.12)', aspectRatio: '16/9', backgroundColor: '#050814' }}>
+                    <img
+                      src={w.image}
+                      alt={`${w.title} in-engine 3D environment preview`}
+                      loading="lazy"
+                      decoding="async"
+                      style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                    />
+                  </div>
+                )}
                 <div style={{ marginBottom: '1rem' }}>
                   <span
                     style={{
@@ -659,23 +772,26 @@ export default function LandingPage() {
         <div className="app-container">
           <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
             <Badge variant="cyan" size="sm" style={{ marginBottom: '1rem' }}>
-              VISUAL ASSET SHOWCASE
+              IN-ENGINE & APPLICATION CAPTURES
             </Badge>
-            <h2 style={{ fontSize: '2.2rem', color: '#FFFFFF' }}>Product Screenshot Gallery</h2>
+            <h2 style={{ fontSize: '2.2rem', color: '#FFFFFF' }}>{content.gallery_title}</h2>
             <p style={{ marginTop: '0.5rem', color: 'var(--color-text-muted)' }}>
-              Explore the 3D game worlds, player dashboard, and back-office administrative consoles.
+              {content.gallery_subtitle}
             </p>
 
             {/* Gallery Category Tabs */}
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '0.75rem', marginTop: '2rem', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '0.75rem', marginTop: '2rem', flexWrap: 'wrap' }} role="tablist" aria-label="Screenshot Categories">
               {[
-                { key: 'worlds', label: '3D Story Worlds' },
-                { key: 'hud', label: 'Gameplay HUD & Puzzles' },
-                { key: 'dashboard', label: 'Player Dashboard' },
-                { key: 'admin', label: 'Admin CRM & Analytics' }
+                { key: 'all', label: 'All Captures (8)' },
+                { key: 'worlds', label: '3D Story Worlds (4)' },
+                { key: 'gameplay', label: 'Gameplay & Launcher (2)' },
+                { key: 'commercial', label: 'Buyer Showcase & Deck (2)' }
               ].map(tab => (
                 <button
                   key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeGalleryTab === tab.key}
                   onClick={() => { setActiveGalleryTab(tab.key); playClick(); }}
                   style={{
                     padding: '0.5rem 1.25rem',
@@ -695,65 +811,105 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* Screenshot Cards Grid */}
+          {/* Real Screenshot Cards Grid */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem' }}>
-            {galleryItems[activeGalleryTab]?.map(item => (
-              <div
+            {visibleGalleryItems.map((item, idx) => (
+              <button
                 key={item.id}
-                onClick={() => setLightboxImage(item)}
-                className="group cursor-pointer rounded-lg overflow-hidden border border-gray-800 hover:border-cyan-500/60 transition-all bg-[#0c1222] flex flex-col justify-between"
+                type="button"
+                onClick={() => { playClick(); setLightboxIndex(idx); }}
+                aria-label={`View fullscreen screenshot: ${item.title}`}
+                className="group cursor-pointer rounded-lg overflow-hidden border border-gray-800 hover:border-cyan-500/60 transition-all bg-[#0c1222] flex flex-col justify-between text-left p-0"
               >
-                <div className={`h-48 bg-gradient-to-br ${item.gradient} p-4 flex flex-col justify-between relative`}>
-                  <div className="flex justify-between items-center">
-                    <span className="text-xs uppercase font-mono px-2 py-0.5 rounded bg-black/40 text-cyan-300 border border-cyan-500/30">
+                <div style={{ position: 'relative', width: '100%', aspectRatio: '16 / 9', overflow: 'hidden', backgroundColor: '#050814' }}>
+                  <img
+                    src={item.image}
+                    alt={item.alt}
+                    loading="lazy"
+                    decoding="async"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', transition: 'transform 0.35s ease' }}
+                    className="group-hover:scale-105"
+                  />
+                  <div style={{ position: 'absolute', top: '0.65rem', left: '0.65rem', right: '0.65rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span className="text-xs uppercase font-mono px-2 py-0.5 rounded bg-black/75 text-cyan-300 border border-cyan-500/35">
                       {item.category}
                     </span>
-                    <Maximize2 className="w-4 h-4 text-gray-300 opacity-60 group-hover:opacity-100 transition-opacity" />
+                    <span className="p-1.5 rounded bg-black/65 text-gray-200 border border-white/15">
+                      <Maximize2 className="w-3.5 h-3.5" />
+                    </span>
                   </div>
-                  <div className="text-center my-auto">
-                    <Gamepad2 className="w-10 h-10 text-white/30 mx-auto group-hover:scale-110 transition-transform duration-300" />
-                  </div>
-                  <span className="text-[11px] text-gray-400 italic">Click to expand preview</span>
                 </div>
-                <div className="p-4">
+                <div className="p-4" style={{ width: '100%' }}>
                   <h4 className="font-bold text-sm text-white group-hover:text-cyan-300 transition-colors mb-1">
                     {item.title}
                   </h4>
-                  <p className="text-xs text-gray-400 leading-relaxed">
+                  <p className="text-xs text-gray-400 leading-relaxed m-0">
                     {item.subtitle}
                   </p>
                 </div>
-              </div>
+              </button>
             ))}
           </div>
 
-          {/* Lightbox Modal */}
-          {lightboxImage && (
+          {/* Fullscreen Accessible Lightbox Modal */}
+          {lightboxIndex !== null && visibleGalleryItems[lightboxIndex] && (
             <div
-              className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4"
-              onClick={() => setLightboxImage(null)}
+              role="dialog"
+              aria-modal="true"
+              aria-label={visibleGalleryItems[lightboxIndex].title}
+              className="fixed inset-0 z-50 bg-black/92 backdrop-blur-md flex items-center justify-center p-4"
+              onClick={() => setLightboxIndex(null)}
             >
               <div
-                className="relative max-w-2xl w-full bg-[#0d1326] border border-cyan-500/40 rounded-xl p-6 shadow-2xl"
+                className="relative max-w-5xl w-full bg-[#0d1326] border border-cyan-500/40 rounded-xl p-4 sm:p-6 shadow-2xl"
                 onClick={e => e.stopPropagation()}
               >
-                <button
-                  onClick={() => setLightboxImage(null)}
-                  className="absolute top-4 right-4 text-gray-400 hover:text-white"
-                >
-                  <X className="w-6 h-6" />
-                </button>
-                <span className="text-xs uppercase font-mono px-2 py-1 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/30">
-                  {lightboxImage.category}
-                </span>
-                <h3 className="text-xl font-bold text-white mt-3 mb-2">{lightboxImage.title}</h3>
-                <p className="text-sm text-gray-300 mb-6">{lightboxImage.subtitle}</p>
-                <div className={`h-64 rounded-lg bg-gradient-to-br ${lightboxImage.gradient} flex items-center justify-center border border-gray-700`}>
-                  <div className="text-center p-6">
-                    <Logo size="md" glow={true} showTagline={false} />
-                    <p className="text-xs text-gray-400 mt-4 font-mono">
-                      High-Resolution Visual Render • AERVYN 3D Engine Output
-                    </p>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', gap: '0.75rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                    <span className="text-xs uppercase font-mono px-2 py-1 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/30">
+                      {visibleGalleryItems[lightboxIndex].category}
+                    </span>
+                    <h3 className="text-base sm:text-xl font-bold text-white m-0">
+                      {visibleGalleryItems[lightboxIndex].title}
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Close fullscreen preview"
+                    onClick={() => setLightboxIndex(null)}
+                    className="p-2 rounded-lg text-gray-300 hover:text-white bg-white/5 border border-white/10"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <div style={{ borderRadius: '10px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.12)', backgroundColor: '#040611', maxHeight: '72vh' }}>
+                  <img
+                    src={visibleGalleryItems[lightboxIndex].image}
+                    alt={visibleGalleryItems[lightboxIndex].alt}
+                    style={{ width: '100%', height: 'auto', maxHeight: '72vh', objectFit: 'contain', display: 'block', margin: '0 auto' }}
+                  />
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginTop: '0.9rem' }}>
+                  <p className="text-xs sm:text-sm text-gray-300 m-0">
+                    {visibleGalleryItems[lightboxIndex].subtitle}
+                  </p>
+                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setLightboxIndex((prev) => (prev - 1 + visibleGalleryItems.length) % visibleGalleryItems.length)}
+                    >
+                      Prev
+                    </Button>
+                    <Button
+                      variant="cyan"
+                      size="sm"
+                      onClick={() => setLightboxIndex((prev) => (prev + 1) % visibleGalleryItems.length)}
+                    >
+                      Next
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -762,43 +918,27 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 8. CINEMATIC VIDEO TRAILER PLACEHOLDER */}
-      <section style={{ padding: '5.5rem 0', background: 'var(--bg-secondary)', borderTop: '1px solid var(--border-subtle)' }}>
+      {/* 8. IN-ENGINE 3D CINEMATIC TRAILER EXPERIENCE */}
+      <section id="trailer" style={{ padding: '5.5rem 0', background: 'var(--bg-secondary)', borderTop: '1px solid var(--border-subtle)' }}>
         <div className="app-container">
-          <div style={{ maxWidth: '800px', margin: '0 auto', textAlign: 'center' }}>
-            <Badge variant="purple" size="sm" style={{ marginBottom: '1rem' }}>
-              VIDEO PREVIEW
-            </Badge>
-            <h2 style={{ fontSize: '2.1rem', color: '#FFFFFF', marginBottom: '1rem' }}>
-              Cinematic Gameplay Trailer
-            </h2>
-            <p style={{ color: 'var(--color-text-muted)', marginBottom: '2rem', fontSize: '0.95rem' }}>
-              Witness the temporal shifts, runic puzzles, and Chronarch boss encounter in action.
-            </p>
-
-            {/* Video Poster Frame */}
-            <div className="relative rounded-xl overflow-hidden border border-cyan-500/30 bg-gradient-to-b from-slate-900 to-[#080d1e] p-8 aspect-video flex flex-col items-center justify-center shadow-2xl group">
-              <div className="absolute inset-0 bg-radial from-cyan-500/10 via-transparent to-transparent pointer-events-none" />
-              
-              <Link
-                to="/demo"
-                onClick={() => { playPortal(); playClick(); }}
-                className="w-20 h-20 rounded-full bg-cyan-500/20 border-2 border-cyan-400 flex items-center justify-center text-cyan-300 group-hover:scale-110 group-hover:bg-cyan-500 group-hover:text-black transition-all shadow-lg shadow-cyan-500/30 cursor-pointer"
-              >
-                <Play className="w-8 h-8 fill-current ml-1" />
-              </Link>
-
-              <span className="mt-4 text-sm font-bold uppercase tracking-widest text-white">
-                GAMEPLAY TRAILER COMING SOON
-              </span>
-              <span className="text-xs text-cyan-400 mt-1">
-                Click Play to Launch Live Interactive 3D Demo Now
-              </span>
-
-              <div className="absolute bottom-4 right-4 px-2 py-1 rounded bg-black/60 border border-gray-700 text-[11px] font-mono text-gray-300">
-                02:14 • 1080p 60FPS
-              </div>
+          <div style={{ maxWidth: '980px', margin: '0 auto' }}>
+            <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+              <Badge variant="purple" size="sm" style={{ marginBottom: '1rem' }}>
+                REAL-TIME IN-ENGINE TRAILER
+              </Badge>
+              <h2 style={{ fontSize: '2.1rem', color: '#FFFFFF', marginBottom: '0.75rem' }}>
+                {content.trailer_title}
+              </h2>
+              <p style={{ color: 'var(--color-text-muted)', fontSize: '0.95rem', maxWidth: '720px', margin: '0 auto' }}>
+                {content.trailer_subtitle}
+              </p>
             </div>
+
+            <CinematicTrailerPlayer
+              initialCut={content.trailer_default_cut || 'main'}
+              autoPlay={false}
+              onExploreDemo={() => { window.location.href = '/demo'; }}
+            />
           </div>
         </div>
       </section>
@@ -865,30 +1005,34 @@ export default function LandingPage() {
             </p>
           </div>
 
-          {/* 3 Package Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '2rem', marginBottom: '3.5rem' }}>
+          {/* 3 Package Cards + Support Tier */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.75rem', marginBottom: '3rem' }}>
             {/* Package A */}
             <div className="p-6 rounded-xl bg-gray-900/70 border border-cyan-500/30 flex flex-col justify-between">
               <div>
-                <span className="text-xs font-mono uppercase text-cyan-400 font-bold">PACKAGE A</span>
-                <h3 className="text-xl font-bold text-white mt-1 mb-2">Complete Game Package</h3>
+                <span className="text-xs font-mono uppercase text-cyan-400 font-bold">OPTION 01</span>
+                <h3 className="text-xl font-bold text-white mt-1 mb-2">{content.package_a_name}</h3>
                 <p className="text-xs text-gray-400 mb-4 leading-relaxed">
-                  Turnkey single-player 3D game with all 4 worlds, 23-module admin panel, and complete Laravel 12 + React source.
+                  {content.package_a_desc}
                 </p>
-                <div className="text-2xl font-black text-cyan-300 font-mono mb-4">
-                  Contact for Quote
+                <div className="text-xl font-black text-cyan-300 font-mono mb-4">
+                  {content.package_a_price || 'CONTACT FOR PRICING'}
                 </div>
                 <ul className="space-y-2 text-xs text-gray-300 border-t border-gray-800 pt-4">
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-cyan-400" /> Full Frontend & Backend Source</li>
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-cyan-400" /> All 4 Worlds + Boss Battle</li>
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-cyan-400" /> 23 Admin Modules & CRM</li>
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-cyan-400" /> 59+ Automated Feature Tests</li>
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-cyan-400" /> 100% Royalty-Free Rights</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-cyan-400" /> Full React + Vite Frontend Source</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-cyan-400" /> Full Laravel 12 Backend & Migrations</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-cyan-400" /> All 4 Worlds, Boss & Dual Endings</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-cyan-400" /> Admin Panel, Player App & Documentation</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-cyan-400" /> Zero Platform Seat Royalties</li>
                 </ul>
               </div>
-              <a href="#inquiry" className="mt-6">
+              <a
+                href="#inquiry"
+                onClick={() => setFormData((prev) => ({ ...prev, inquiry_type: 'game_purchase', interested_package: content.package_a_name }))}
+                className="mt-6"
+              >
                 <Button variant="cyan" size="sm" className="w-full">
-                  Inquire for Package A
+                  Inquire for Source Code
                 </Button>
               </a>
             </div>
@@ -899,25 +1043,29 @@ export default function LandingPage() {
                 POPULAR CHOICE
               </span>
               <div>
-                <span className="text-xs font-mono uppercase text-purple-400 font-bold">PACKAGE B</span>
-                <h3 className="text-xl font-bold text-white mt-1 mb-2">Game + Customization</h3>
+                <span className="text-xs font-mono uppercase text-purple-400 font-bold">OPTION 02</span>
+                <h3 className="text-xl font-bold text-white mt-1 mb-2">{content.package_b_name}</h3>
                 <p className="text-xs text-gray-400 mb-4 leading-relaxed">
-                  Complete game source plus bespoke engineering hours for custom puzzle mechanics, branding reskin, or specific API integrations.
+                  {content.package_b_desc}
                 </p>
-                <div className="text-2xl font-black text-purple-300 font-mono mb-4">
-                  Contact for Quote
+                <div className="text-xl font-black text-purple-300 font-mono mb-4">
+                  {content.package_b_price || 'CONTACT FOR PRICING'}
                 </div>
                 <ul className="space-y-2 text-xs text-gray-300 border-t border-gray-800 pt-4">
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-purple-400" /> Everything in Package A</li>
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-purple-400" /> Custom Branding & Logo Assets</li>
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-purple-400" /> Dedicated Custom Development Hours</li>
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-purple-400" /> Assisted Deployment on Your Cloud</li>
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-purple-400" /> 60-Day Technical Support Window</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-purple-400" /> Everything in Complete Game Source</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-purple-400" /> Custom Branding & Logo Adaptation</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-purple-400" /> Theme & Narrative Adjustments</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-purple-400" /> Assisted Cloud Deployment Guidance</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-purple-400" /> Direct Technical Handover Walkthrough</li>
                 </ul>
               </div>
-              <a href="#inquiry" className="mt-6">
+              <a
+                href="#inquiry"
+                onClick={() => setFormData((prev) => ({ ...prev, inquiry_type: 'customization', interested_package: content.package_b_name }))}
+                className="mt-6"
+              >
                 <Button variant="outline" size="sm" className="w-full border-purple-500 text-purple-300">
-                  Inquire for Package B
+                  Inquire for Customization
                 </Button>
               </a>
             </div>
@@ -925,28 +1073,52 @@ export default function LandingPage() {
             {/* Package C */}
             <div className="p-6 rounded-xl bg-gray-900/70 border border-amber-500/30 flex flex-col justify-between">
               <div>
-                <span className="text-xs font-mono uppercase text-amber-400 font-bold">PACKAGE C</span>
-                <h3 className="text-xl font-bold text-white mt-1 mb-2">White-Label Enterprise Edition</h3>
+                <span className="text-xs font-mono uppercase text-amber-400 font-bold">OPTION 03</span>
+                <h3 className="text-xl font-bold text-white mt-1 mb-2">{content.package_c_name}</h3>
                 <p className="text-xs text-gray-400 mb-4 leading-relaxed">
-                  Unrestricted white-label commercial distribution rights, master reskin architecture, multi-tenant deployment guide, and VIP SLA.
+                  {content.package_c_desc}
                 </p>
-                <div className="text-2xl font-black text-amber-300 font-mono mb-4">
-                  Contact for Quote
+                <div className="text-xl font-black text-amber-300 font-mono mb-4">
+                  {content.package_c_price || 'CONTACT FOR PRICING'}
                 </div>
                 <ul className="space-y-2 text-xs text-gray-300 border-t border-gray-800 pt-4">
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-amber-400" /> Full White-Label Branding Engine</li>
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-amber-400" /> Re-licensing & Sub-licensing Rights</li>
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-amber-400" /> Dedicated Architecture Consultation</li>
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-amber-400" /> Custom Database Sharding Config</li>
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-amber-400" /> Priority 24/7 Developer Support</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-amber-400" /> Dynamic White-Label Branding Engine</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-amber-400" /> Feature Flags & Product CMS Controls</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-amber-400" /> Installation & Deployment Automation</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-amber-400" /> Buyer Demo Access Link System</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-amber-400" /> Technical Setup & Deployment Support</li>
                 </ul>
               </div>
-              <a href="#inquiry" className="mt-6">
+              <a
+                href="#inquiry"
+                onClick={() => setFormData((prev) => ({ ...prev, inquiry_type: 'white_label', interested_package: content.package_c_name }))}
+                className="mt-6"
+              >
                 <Button variant="ghost" size="sm" className="w-full border border-amber-500/40 text-amber-300">
-                  Inquire for Package C
+                  Inquire for White-Label
                 </Button>
               </a>
             </div>
+          </div>
+
+          {/* Transparent Handover Deliverables & Third-Party License Notice */}
+          <div className="p-6 rounded-xl bg-[#090e1c] border border-cyan-500/20 mb-10">
+            <h3 className="text-base font-bold text-white uppercase tracking-wider mb-3">
+              What Every Commercial Handover Includes
+            </h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', fontSize: '0.82rem', color: 'var(--color-text-secondary)', marginBottom: '1rem' }}>
+              <div>✓ Frontend Source (React 19 + Vite + R3F)</div>
+              <div>✓ Backend Source (Laravel 12 + Sanctum)</div>
+              <div>✓ MySQL Database Schema & Seeders</div>
+              <div>✓ Enterprise Admin Panel & Lead CRM</div>
+              <div>✓ Player Portal, Launcher & Multi-Slot Saves</div>
+              <div>✓ Complete Game Engine, Side Quests & NG+</div>
+              <div>✓ Technical & Installation Documentation</div>
+              <div>✓ Technical Setup & Deployment Support Option</div>
+            </div>
+            <p className="text-xs text-gray-400 leading-relaxed m-0 border-t border-gray-800 pt-3">
+              <strong>Licensing Transparency:</strong> Buyers receive commercial source rights to original AERVYN application code and game logic. Open-source frameworks and third-party libraries (including React, Three.js, React Three Fiber, Drei, GSAP, Lucide, and Laravel) remain licensed under their respective MIT / open-source licenses; no proprietary ownership is claimed over external libraries.
+            </p>
           </div>
 
           {/* Package Comparison Table */}
@@ -1264,6 +1436,7 @@ export default function LandingPage() {
                         fontSize: '0.92rem'
                       }}
                     >
+                      <option value="">Optional / Not Specified</option>
                       <option value="Under $10k">Under $10,000</option>
                       <option value="$10k-$25k">$10,000 – $25,000</option>
                       <option value="$25k-$50k">$25,000 – $50,000</option>
@@ -1296,14 +1469,84 @@ export default function LandingPage() {
                   </div>
                 </div>
 
-                {/* Inquiry Objective */}
+                {/* Hidden Honeypot Anti-Spam Field */}
+                <input
+                  type="text"
+                  name="_hp_trap"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  value={formData._hp_trap}
+                  onChange={(e) => setFormData({ ...formData, _hp_trap: e.target.value })}
+                  style={{ position: 'absolute', left: '-9999px', opacity: 0, pointerEvents: 'none' }}
+                />
+
+                {/* Inquiry Type & Interested Package */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.25rem' }}>
+                  <div>
+                    <label htmlFor="inq-type" style={{ display: 'block', fontSize: '0.85rem', color: 'var(--color-text-secondary)', marginBottom: '0.4rem' }}>
+                      Inquiry Type *
+                    </label>
+                    <select
+                      id="inq-type"
+                      value={formData.inquiry_type}
+                      onChange={(e) => setFormData({ ...formData, inquiry_type: e.target.value })}
+                      style={{
+                        width: '100%',
+                        padding: '0.75rem 1rem',
+                        backgroundColor: 'rgba(8, 11, 24, 0.8)',
+                        border: '1px solid var(--border-subtle)',
+                        borderRadius: 'var(--radius-sm)',
+                        color: '#FFFFFF',
+                        fontSize: '0.92rem'
+                      }}
+                    >
+                      <option value="game_purchase">Complete Game Purchase</option>
+                      <option value="white_label">White-Label Edition</option>
+                      <option value="customization">Customization</option>
+                      <option value="technical_support">Technical Support</option>
+                      <option value="partnership">Partnership</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="inq-pkg" style={{ display: 'block', fontSize: '0.85rem', color: 'var(--color-text-secondary)', marginBottom: '0.4rem' }}>
+                      Interested Package
+                    </label>
+                    <select
+                      id="inq-pkg"
+                      value={formData.interested_package}
+                      onChange={(e) => setFormData({ ...formData, interested_package: e.target.value })}
+                      style={{
+                        width: '100%',
+                        padding: '0.75rem 1rem',
+                        backgroundColor: 'rgba(8, 11, 24, 0.8)',
+                        border: '1px solid var(--border-subtle)',
+                        borderRadius: 'var(--radius-sm)',
+                        color: '#FFFFFF',
+                        fontSize: '0.92rem'
+                      }}
+                    >
+                      <option value="Complete Game Source Code">{content.package_a_name}</option>
+                      <option value="Game + Customization">{content.package_b_name}</option>
+                      <option value="White-Label Edition">{content.package_c_name}</option>
+                      <option value="Technical Setup & Deployment Support">Technical Setup & Deployment Support</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Project Requirements */}
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--color-text-secondary)', marginBottom: '0.4rem' }}>
-                    Inquiry Objective *
+                  <label htmlFor="inq-reqs" style={{ display: 'block', fontSize: '0.85rem', color: 'var(--color-text-secondary)', marginBottom: '0.4rem' }}>
+                    Project Requirements (Optional)
                   </label>
-                  <select
-                    value={formData.inquiry_type}
-                    onChange={(e) => setFormData({ ...formData, inquiry_type: e.target.value })}
+                  <input
+                    id="inq-reqs"
+                    type="text"
+                    placeholder="e.g. Custom branding, SSO login integration, private cloud deployment..."
+                    value={formData.project_requirements}
+                    onChange={(e) => setFormData({ ...formData, project_requirements: e.target.value })}
                     style={{
                       width: '100%',
                       padding: '0.75rem 1rem',
@@ -1313,23 +1556,16 @@ export default function LandingPage() {
                       color: '#FFFFFF',
                       fontSize: '0.92rem'
                     }}
-                  >
-                    <option value="game_purchase">Package A: Complete Game Source Buyout</option>
-                    <option value="customization">Package B: Game + Customization & Bespoke Dev</option>
-                    <option value="white_label">Package C: White-Label Enterprise Edition</option>
-                    <option value="b2b_licensing">B2B Non-Exclusive Web Licensing</option>
-                    <option value="technical_inquiry">Technical / Engine Evaluation</option>
-                    <option value="partnership">Publishing / Distribution Partnership</option>
-                    <option value="other">General Commercial Inquiry</option>
-                  </select>
+                  />
                 </div>
 
                 {/* Message */}
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--color-text-secondary)', marginBottom: '0.4rem' }}>
-                    Project Requirements & Timeline *
+                  <label htmlFor="inq-msg" style={{ display: 'block', fontSize: '0.85rem', color: 'var(--color-text-secondary)', marginBottom: '0.4rem' }}>
+                    Message & Launch Timeline *
                   </label>
                   <textarea
+                    id="inq-msg"
                     required
                     rows={4}
                     placeholder="Tell us about your organization, anticipated launch timeline, deployment preferences, or specific architectural questions..."

@@ -1,7 +1,7 @@
 /**
  * AERVYN: Echoes of Time - Spatial Collision Detection System
  * Cylindrical player collision against bounding boxes, static world structures,
- * and floor bounds to prevent clipping.
+ * and world bounds to prevent clipping across all 4 timelines.
  */
 
 class CollisionSystemManager {
@@ -9,9 +9,28 @@ class CollisionSystemManager {
     this.colliders = [];
   }
 
-  // Register static bounding box obstacle
+  // Register static bounding box obstacle (replaces existing entry with same id)
   registerBoxCollider(id, minX, maxX, minZ, maxZ) {
+    this.colliders = this.colliders.filter((c) => c.id !== id);
+    if (minX === maxX && minZ === maxZ) return;
     this.colliders.push({ id, minX, maxX, minZ, maxZ });
+  }
+
+  // Cross-world AABB collider signature used by World 3 & World 4 ({ min: [x,y,z], max: [x,y,z] })
+  registerCollider(id, bounds = {}) {
+    const min = bounds.min || [0, 0, 0];
+    const max = bounds.max || [0, 0, 0];
+    this.registerBoxCollider(
+      id,
+      Math.min(min[0], max[0]),
+      Math.max(min[0], max[0]),
+      Math.min(min[2], max[2]),
+      Math.max(min[2], max[2])
+    );
+  }
+
+  unregisterCollider(id) {
+    this.colliders = this.colliders.filter((c) => c.id !== id);
   }
 
   clear() {
@@ -23,10 +42,9 @@ class CollisionSystemManager {
     let resolvedX = targetX;
     let resolvedZ = targetZ;
 
-    // World 1 outer boundary clamp (Courtyard & Inner Sanctum: 80x80 area)
-    const WORLD_BOUNDS = 38;
-    resolvedX = Math.max(-WORLD_BOUNDS, Math.min(WORLD_BOUNDS, resolvedX));
-    resolvedZ = Math.max(-WORLD_BOUNDS, Math.min(WORLD_BOUNDS, resolvedZ));
+    // Multi-world arena boundary clamp (accommodates World 1, World 2, World 3 Boss Arena at z=-64, World Final)
+    resolvedX = Math.max(-48, Math.min(48, resolvedX));
+    resolvedZ = Math.max(-95, Math.min(45, resolvedZ));
 
     // Check against registered obstacles
     for (const box of this.colliders) {

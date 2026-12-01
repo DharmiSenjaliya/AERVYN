@@ -18,6 +18,7 @@ class CinematicCameraSystem {
     this.currentTarget = new THREE.Vector3();
     this.desiredPos = new THREE.Vector3();
     this.desiredTarget = new THREE.Vector3();
+    this.shakeOffset = new THREE.Vector3();
 
     this.shakeIntensity = 0;
     this.lerpSpeed = 4.0;
@@ -115,10 +116,10 @@ class CinematicCameraSystem {
     this.currentPos.lerp(this.desiredPos, this.lerpSpeed * delta);
     this.currentTarget.lerp(this.desiredTarget, this.lerpSpeed * delta);
 
-    // Apply optional camera shake
-    let shakeOffset = new THREE.Vector3();
+    // Apply optional camera shake (reusing pre-allocated vector)
+    this.shakeOffset.set(0, 0, 0);
     if (this.shakeIntensity > 0) {
-      shakeOffset.set(
+      this.shakeOffset.set(
         (Math.random() - 0.5) * this.shakeIntensity,
         (Math.random() - 0.5) * this.shakeIntensity,
         (Math.random() - 0.5) * this.shakeIntensity
@@ -126,7 +127,7 @@ class CinematicCameraSystem {
       this.shakeIntensity = Math.max(0, this.shakeIntensity - delta * 0.5);
     }
 
-    camera.position.copy(this.currentPos).add(shakeOffset);
+    camera.position.copy(this.currentPos).add(this.shakeOffset);
     camera.lookAt(this.currentTarget);
   }
 }

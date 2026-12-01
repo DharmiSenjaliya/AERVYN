@@ -10,7 +10,7 @@ class BuyerInquiryTest extends TestCase
 {
     public function test_visitor_can_submit_buyer_inquiry()
     {
-        $response = $this->postJson('/api/inquiries', [
+        $response = $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.11'])->postJson('/api/inquiries', [
             'name' => 'Marcus Vance',
             'email' => 'm.vance@vancegaming.com',
             'phone' => '+44 20 7946 0912',
@@ -37,7 +37,7 @@ class BuyerInquiryTest extends TestCase
 
     public function test_inquiry_validation_rejects_invalid_payload()
     {
-        $response = $this->postJson('/api/inquiries', [
+        $response = $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.12'])->postJson('/api/inquiries', [
             'name' => 'M',
             'email' => 'not-an-email',
             'inquiry_type' => 'invalid_type',
@@ -160,5 +160,44 @@ class BuyerInquiryTest extends TestCase
         $resetRes = $this->actingAs($admin, 'sanctum')->postJson('/api/admin/product-content/reset');
         $resetRes->assertStatus(200)
             ->assertJsonPath('success', true);
+    }
+
+    public function test_visitor_can_submit_extended_inquiry_fields_and_honeypot_blocks_spam()
+    {
+        // Extended fields + video_call support
+        $response = $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.13'])->postJson('/api/inquiries', [
+            'name' => 'Elena Studio Lead',
+            'email' => 'elena@nordicplay.io',
+            'company' => 'Nordic Play',
+            'country' => 'Sweden',
+            'inquiry_type' => 'technical_support',
+            'interested_package' => 'White-Label Edition',
+            'project_requirements' => 'Need white-label domain deployment and Nginx configuration.',
+            'preferred_contact' => 'video_call',
+            'message' => 'Interested in White-Label deployment schedule for Q2 launch.',
+        ]);
+
+        $response->assertStatus(201)
+            ->assertJsonPath('success', true);
+
+        $this->assertDatabaseHas('buyer_inquiries', [
+            'email' => 'elena@nordicplay.io',
+            'interested_package' => 'White-Label Edition',
+            'preferred_contact' => 'video_call',
+        ]);
+
+        // Honeypot spam trap silently accepts with 201 without persisting spam row
+        $spamRes = $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.14'])->postJson('/api/inquiries', [
+            'name' => 'Spam Bot',
+            'email' => 'bot@spammers.xyz',
+            'inquiry_type' => 'other',
+            'message' => 'Buy cheap SEO backlinks now at spam domain.',
+            '_hp_trap' => 'bot-filled-value',
+        ]);
+
+        $spamRes->assertStatus(201);
+        $this->assertDatabaseMissing('buyer_inquiries', [
+            'email' => 'bot@spammers.xyz',
+        ]);
     }
 }

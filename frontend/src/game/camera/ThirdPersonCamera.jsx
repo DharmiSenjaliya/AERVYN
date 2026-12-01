@@ -26,6 +26,8 @@ export default function ThirdPersonCamera({ targetRef }) {
   const distanceRef = useRef(7.0);
   const currentCamPos = useRef(new THREE.Vector3(0, 5, 12));
   const currentTargetPos = useRef(new THREE.Vector3(0, 1.5, 6));
+  const tempTargetLookAt = useRef(new THREE.Vector3());
+  const tempIdealCamPos = useRef(new THREE.Vector3());
 
   useEffect(() => {
     // 1. Mouse Wheel Zoom Listener
@@ -68,10 +70,10 @@ export default function ThirdPersonCamera({ targetRef }) {
     angles.current.yaw -= mouseDelta.x;
     angles.current.pitch = Math.max(-0.2, Math.min(1.15, angles.current.pitch + mouseDelta.y));
 
-    // 2. Compute character chest look-at target
+    // 2. Compute character chest look-at target (reuses pre-allocated Vector3)
     const target = targetRef.current.position;
-    const targetLookAt = new THREE.Vector3(target.x, target.y + 1.4, target.z);
-    currentTargetPos.current.lerp(targetLookAt, 12 * delta);
+    tempTargetLookAt.current.set(target.x, target.y + 1.4, target.z);
+    currentTargetPos.current.lerp(tempTargetLookAt.current, Math.min(1, 12 * delta));
 
     // 3. Compute spherical coordinates
     let targetDist = distanceRef.current;
@@ -83,7 +85,6 @@ export default function ThirdPersonCamera({ targetRef }) {
     let idealZ = currentTargetPos.current.z + horizontalDist * Math.cos(angles.current.yaw);
 
     // 4. Camera Wall Collision Avoidance (Line-of-sight test against outer castle walls)
-    // If ideal camera position penetrates outside courtyard or into walls, clamp distance
     const wallBounds = 24.5;
     if (Math.abs(idealX) > wallBounds || idealZ < -33 || idealZ > 21) {
       targetDist = Math.max(3.0, targetDist * 0.7);
@@ -95,10 +96,10 @@ export default function ThirdPersonCamera({ targetRef }) {
     // Ground clearance clamp (never penetrate floor)
     if (idealY < 0.65) idealY = 0.65;
 
-    const idealCamPos = new THREE.Vector3(idealX, idealY, idealZ);
+    tempIdealCamPos.current.set(idealX, idealY, idealZ);
 
     // 5. Smooth camera interpolation
-    currentCamPos.current.lerp(idealCamPos, 9 * delta);
+    currentCamPos.current.lerp(tempIdealCamPos.current, Math.min(1, 9 * delta));
     camera.position.copy(currentCamPos.current);
     camera.lookAt(currentTargetPos.current);
 

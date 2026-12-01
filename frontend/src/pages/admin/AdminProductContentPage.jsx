@@ -33,11 +33,24 @@ export default function AdminProductContentPage() {
     contact_email: '',
     contact_phone: '',
     package_a_name: '',
+    package_a_price: '',
     package_a_desc: '',
     package_b_name: '',
+    package_b_price: '',
     package_b_desc: '',
     package_c_name: '',
-    package_c_desc: ''
+    package_c_price: '',
+    package_c_desc: '',
+    trailer_title: '',
+    trailer_subtitle: '',
+    trailer_default_cut: 'main',
+    gallery_title: '',
+    gallery_subtitle: '',
+    world_1_desc: '',
+    world_2_desc: '',
+    world_3_desc: '',
+    world_4_desc: '',
+    presentation_enabled: 'true'
   });
 
   const [loading, setLoading] = useState(true);
@@ -449,7 +462,113 @@ export default function AdminProductContentPage() {
             </div>
           </Card>
 
-          {/* Section 4: Commercial Contact Details */}
+          {/* Section 4: Trailer, Screenshot Gallery & Worlds Showcase CMS */}
+          <Card title="Trailer, Screenshot Gallery & Worlds Showcase">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--color-text-secondary)', marginBottom: '0.35rem' }}>
+                    Trailer Section Title
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.trailer_title || ''}
+                    onChange={(e) => setFormData({ ...formData, trailer_title: e.target.value })}
+                    style={{ width: '100%', padding: '0.65rem 0.9rem', backgroundColor: 'rgba(8, 11, 24, 0.8)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', color: '#FFFFFF' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--color-text-secondary)', marginBottom: '0.35rem' }}>
+                    Default Trailer Cut
+                  </label>
+                  <select
+                    value={formData.trailer_default_cut || 'main'}
+                    onChange={(e) => setFormData({ ...formData, trailer_default_cut: e.target.value })}
+                    style={{ width: '100%', padding: '0.65rem 0.9rem', backgroundColor: 'rgba(8, 11, 24, 0.8)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', color: '#FFFFFF' }}
+                  >
+                    <option value="main">Main Cinematic Trailer (01:00)</option>
+                    <option value="teaser">Short Teaser Cut (00:25)</option>
+                    <option value="buyer">Buyer Presentation Cut (00:40)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--color-text-secondary)', marginBottom: '0.35rem' }}>
+                  Trailer Subtitle
+                </label>
+                <input
+                  type="text"
+                  value={formData.trailer_subtitle || ''}
+                  onChange={(e) => setFormData({ ...formData, trailer_subtitle: e.target.value })}
+                  style={{ width: '100%', padding: '0.65rem 0.9rem', backgroundColor: 'rgba(8, 11, 24, 0.8)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', color: '#FFFFFF' }}
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--color-text-secondary)', marginBottom: '0.35rem' }}>
+                    Screenshot Gallery Title
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.gallery_title || ''}
+                    onChange={(e) => setFormData({ ...formData, gallery_title: e.target.value })}
+                    style={{ width: '100%', padding: '0.65rem 0.9rem', backgroundColor: 'rgba(8, 11, 24, 0.8)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', color: '#FFFFFF' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--color-text-secondary)', marginBottom: '0.35rem' }}>
+                    Package A / B / C Price Labels
+                  </label>
+                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <input
+                      type="text"
+                      placeholder="Pkg A Price"
+                      value={formData.package_a_price || ''}
+                      onChange={(e) => setFormData({ ...formData, package_a_price: e.target.value })}
+                      style={{ flex: 1, padding: '0.65rem 0.6rem', backgroundColor: 'rgba(8, 11, 24, 0.8)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', color: '#FFFFFF', fontSize: '0.8rem' }}
+                    />
+                    <input
+                      type="text"
+                      placeholder="Pkg B Price"
+                      value={formData.package_b_price || ''}
+                      onChange={(e) => setFormData({ ...formData, package_b_price: e.target.value })}
+                      style={{ flex: 1, padding: '0.65rem 0.6rem', backgroundColor: 'rgba(8, 11, 24, 0.8)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', color: '#FFFFFF', fontSize: '0.8rem' }}
+                    />
+                    <input
+                      type="text"
+                      placeholder="Pkg C Price"
+                      value={formData.package_c_price || ''}
+                      onChange={(e) => setFormData({ ...formData, package_c_price: e.target.value })}
+                      style={{ flex: 1, padding: '0.65rem 0.6rem', backgroundColor: 'rgba(8, 11, 24, 0.8)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', color: '#FFFFFF', fontSize: '0.8rem' }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', color: 'var(--color-text-secondary)', marginBottom: '0.3rem' }}>World 1 Description</label>
+                  <textarea rows={2} value={formData.world_1_desc || ''} onChange={(e) => setFormData({ ...formData, world_1_desc: e.target.value })} style={{ width: '100%', padding: '0.55rem', backgroundColor: 'rgba(8, 11, 24, 0.8)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', color: '#FFFFFF', fontSize: '0.84rem' }} />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', color: 'var(--color-text-secondary)', marginBottom: '0.3rem' }}>World 2 Description</label>
+                  <textarea rows={2} value={formData.world_2_desc || ''} onChange={(e) => setFormData({ ...formData, world_2_desc: e.target.value })} style={{ width: '100%', padding: '0.55rem', backgroundColor: 'rgba(8, 11, 24, 0.8)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', color: '#FFFFFF', fontSize: '0.84rem' }} />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', color: 'var(--color-text-secondary)', marginBottom: '0.3rem' }}>World 3 Description</label>
+                  <textarea rows={2} value={formData.world_3_desc || ''} onChange={(e) => setFormData({ ...formData, world_3_desc: e.target.value })} style={{ width: '100%', padding: '0.55rem', backgroundColor: 'rgba(8, 11, 24, 0.8)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', color: '#FFFFFF', fontSize: '0.84rem' }} />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', color: 'var(--color-text-secondary)', marginBottom: '0.3rem' }}>Final Chapter Description</label>
+                  <textarea rows={2} value={formData.world_4_desc || ''} onChange={(e) => setFormData({ ...formData, world_4_desc: e.target.value })} style={{ width: '100%', padding: '0.55rem', backgroundColor: 'rgba(8, 11, 24, 0.8)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', color: '#FFFFFF', fontSize: '0.84rem' }} />
+                </div>
+              </div>
+            </div>
+          </Card>
+
+          {/* Section 5: Commercial Contact Details */}
           <Card title="Commercial Inquiries Contact Channels">
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem' }}>
               <div>

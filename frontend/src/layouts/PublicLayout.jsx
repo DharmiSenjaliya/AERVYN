@@ -21,10 +21,10 @@ export default function PublicLayout() {
 
   const navLinks = [
     { label: 'Home', path: '/' },
+    { label: 'Trailer', path: '/trailer' },
     { label: 'Worlds', path: '/#worlds' },
-    { label: 'Features', path: '/#features' },
-    { label: 'Specs', path: '/#specs' },
-    { label: 'Product Info', path: '/product' },
+    { label: 'Gallery', path: '/#gallery' },
+    { label: 'Presentation', path: '/presentation' },
     { label: 'Demo', path: '/demo' },
     { label: 'Inquiries', path: '/#inquiry' },
   ];
@@ -45,6 +45,11 @@ export default function PublicLayout() {
         position: 'relative'
       }}
     >
+      {/* Accessibility Skip Link */}
+      <a href="#main-content" className="skip-to-content">
+        Skip to Main Content
+      </a>
+
       {/* Top Navigation Bar */}
       <header
         style={{
@@ -214,7 +219,7 @@ export default function PublicLayout() {
       </header>
 
       {/* Main Outlet */}
-      <main style={{ flex: 1 }}>
+      <main id="main-content" tabIndex={-1} style={{ flex: 1 }}>
         <Outlet />
       </main>
 

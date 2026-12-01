@@ -1,4 +1,4 @@
-import React, { useRef, Suspense } from 'react';
+import React, { useRef, useState, Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Stars, PerspectiveCamera } from '@react-three/drei';
 import BrokenPresent from '../worlds/broken-present/BrokenPresent';
@@ -6,21 +6,34 @@ import PlayerCharacter from '../characters/PlayerCharacter';
 import ThirdPersonCamera from '../camera/ThirdPersonCamera';
 import LoadingScreen from '../../components/common/LoadingScreen';
 import useGraphicsSettings from '../engine/useGraphicsSettings';
+import { SceneLifecycleController, WebGLFallback, isWebGLAvailable } from '../engine/ScenePerformanceHelper';
 import WeatherSystem from '../environment/WeatherSystem';
 import LightShaft from '../environment/LightShaft';
 
 /**
  * World 2: The Broken Present - 3D Canvas Scene
  * Enhanced with dynamic rain weather, reflective street puddles,
- * emergency warning light shafts, dark smog fog, and character camera follow.
+ * emergency warning light shafts, dark smog fog, GPU disposal, and character camera follow.
  */
 export default function BrokenPresentScene({ mobileInput = null }) {
   const playerRef = useRef();
   const graphics = useGraphicsSettings();
+  const [contextLost, setContextLost] = useState(false);
+
+  if (!isWebGLAvailable() || contextLost) {
+    return (
+      <WebGLFallback
+        title={contextLost ? '3D Graphics Context Interrupted' : undefined}
+        onRetry={() => setContextLost(false)}
+      />
+    );
+  }
+
+  const fogFar = Math.round(68 * (graphics.fogFarOffset || 1));
 
   return (
     <div style={{ width: '100%', height: '100%', position: 'relative' }}>
-      <Suspense fallback={<LoadingScreen message="Assembling The Broken Present..." />}>
+      <Suspense fallback={<LoadingScreen worldId="world_2" message="Assembling The Broken Present..." />}>
         <Canvas
           shadows={graphics.shadows}
           dpr={graphics.dpr}
@@ -31,9 +44,11 @@ export default function BrokenPresentScene({ mobileInput = null }) {
           }}
           style={{ background: '#050814' }}
         >
+          <SceneLifecycleController onContextLost={() => setContextLost(true)} />
+
           {/* Cyberpunk Dark Fog & Atmosphere */}
           <color attach="background" args={['#050814']} />
-          <fog attach="fog" args={['#050814', 16, 68]} />
+          <fog attach="fog" args={['#050814', 16, fogFar]} />
 
           {/* Deep Smoggy Stars */}
           <Stars radius={85} depth={45} count={Math.min(graphics.starCount, 2200)} factor={3} saturation={0.8} fade speed={1.5} />

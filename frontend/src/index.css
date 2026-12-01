@@ -41,13 +41,51 @@ button {
   font-family: inherit;
   cursor: pointer;
   border: none;
-  outline: none;
   background: transparent;
+}
+
+/* Accessible Keyboard Focus Rings */
+:focus-visible {
+  outline: 2px solid var(--color-cyan);
+  outline-offset: 2px;
+}
+
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible) {
+  outline: none;
 }
 
 input, select, textarea {
   font-family: inherit;
   color: var(--color-text);
+}
+
+/* Skip to Main Content Link for Keyboard & Screen Reader Users */
+.skip-to-content {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 9999;
+  padding: 0.75rem 1.25rem;
+  background: var(--color-cyan);
+  color: #040611;
+  font-weight: 800;
+  border-radius: 0 0 8px 0;
+}
+
+.skip-to-content:focus {
+  left: 0.5rem;
+  top: 0.5rem;
+}
+
+/* Respect OS / Browser Reduced Motion Preference */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Screen Reader Only Utility */

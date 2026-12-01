@@ -1,4 +1,4 @@
-import React, { useRef, Suspense } from 'react';
+import React, { useRef, useState, Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Stars, PerspectiveCamera } from '@react-three/drei';
 import LastTimeline from '../worlds/last-timeline/LastTimeline';
@@ -6,21 +6,34 @@ import PlayerCharacter from '../characters/PlayerCharacter';
 import ThirdPersonCamera from '../camera/ThirdPersonCamera';
 import LoadingScreen from '../../components/common/LoadingScreen';
 import useGraphicsSettings from '../engine/useGraphicsSettings';
+import { SceneLifecycleController, WebGLFallback, isWebGLAvailable } from '../engine/ScenePerformanceHelper';
 import LightShaft from '../environment/LightShaft';
 import WeatherSystem from '../environment/WeatherSystem';
 
 /**
  * World 4: The Last Timeline (The Zero Horizon) - 3D Canvas Scene
  * Transcendent celestial starlight, floating golden/prismatic nexus,
- * golden celestial god-rays, floating chrono dust, and ultimate timeline destiny.
+ * golden celestial god-rays, floating chrono dust, GPU disposal, and ultimate timeline destiny.
  */
 export default function LastTimelineScene({ mobileInput = null }) {
   const playerRef = useRef();
   const graphics = useGraphicsSettings();
+  const [contextLost, setContextLost] = useState(false);
+
+  if (!isWebGLAvailable() || contextLost) {
+    return (
+      <WebGLFallback
+        title={contextLost ? '3D Graphics Context Interrupted' : undefined}
+        onRetry={() => setContextLost(false)}
+      />
+    );
+  }
+
+  const fogFar = Math.round(85 * (graphics.fogFarOffset || 1));
 
   return (
     <div style={{ width: '100%', height: '100%', position: 'relative' }}>
-      <Suspense fallback={<LoadingScreen message="Transcending to The Last Timeline (Zero Horizon)..." />}>
+      <Suspense fallback={<LoadingScreen worldId="world_final" message="Transcending to The Last Timeline (Zero Horizon)..." />}>
         <Canvas
           shadows={graphics.shadows}
           dpr={graphics.dpr}
@@ -31,9 +44,11 @@ export default function LastTimelineScene({ mobileInput = null }) {
           }}
           style={{ background: '#04020C' }}
         >
+          <SceneLifecycleController onContextLost={() => setContextLost(true)} />
+
           {/* Deep Transcendent Void Background & Celestial Fog */}
           <color attach="background" args={['#04020C']} />
-          <fog attach="fog" args={['#04020C', 20, 85]} />
+          <fog attach="fog" args={['#04020C', 20, fogFar]} />
 
           {/* Celestial Cosmic Starfield */}
           <Stars radius={100} depth={55} count={graphics.starCount} factor={4.5} saturation={0.9} fade speed={1.5} />

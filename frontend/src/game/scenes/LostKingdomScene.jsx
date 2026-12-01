@@ -1,4 +1,4 @@
-import React, { useRef, Suspense } from 'react';
+import React, { useRef, useState, Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Stars, PerspectiveCamera } from '@react-three/drei';
 import LostKingdom from '../worlds/lost-kingdom/LostKingdom';
@@ -6,21 +6,34 @@ import PlayerCharacter from '../characters/PlayerCharacter';
 import ThirdPersonCamera from '../camera/ThirdPersonCamera';
 import LoadingScreen from '../../components/common/LoadingScreen';
 import useGraphicsSettings from '../engine/useGraphicsSettings';
+import { SceneLifecycleController, WebGLFallback, isWebGLAvailable } from '../engine/ScenePerformanceHelper';
 import LightShaft from '../environment/LightShaft';
 import WeatherSystem from '../environment/WeatherSystem';
 
 /**
  * World 1: The Lost Kingdom 3D Canvas Scene
  * Enhanced with layered warm daylight, cool shadow fills,
- * volumetric sunlight shafts, atmospheric mist, and graphics preset scaling.
+ * volumetric sunlight shafts, atmospheric mist, GPU resource disposal, and graphics preset scaling.
  */
 export default function LostKingdomScene({ mobileInput = null }) {
   const playerRef = useRef();
   const graphics = useGraphicsSettings();
+  const [contextLost, setContextLost] = useState(false);
+
+  if (!isWebGLAvailable() || contextLost) {
+    return (
+      <WebGLFallback
+        title={contextLost ? '3D Graphics Context Interrupted' : undefined}
+        onRetry={() => setContextLost(false)}
+      />
+    );
+  }
+
+  const fogFar = Math.round(70 * (graphics.fogFarOffset || 1));
 
   return (
     <div style={{ width: '100%', height: '100%', position: 'relative' }}>
-      <Suspense fallback={<LoadingScreen message="Assembling The Lost Kingdom..." />}>
+      <Suspense fallback={<LoadingScreen worldId="world_1" message="Assembling The Lost Kingdom..." />}>
         <Canvas
           shadows={graphics.shadows}
           dpr={graphics.dpr}
@@ -31,9 +44,11 @@ export default function LostKingdomScene({ mobileInput = null }) {
           }}
           style={{ background: '#080B18' }}
         >
+          <SceneLifecycleController onContextLost={() => setContextLost(true)} />
+
           {/* Atmospheric Cinematic Environment */}
           <color attach="background" args={['#080B18']} />
-          <fog attach="fog" args={['#080B18', 18, 70]} />
+          <fog attach="fog" args={['#080B18', 18, fogFar]} />
 
           {/* Celestial Cosmic Sky */}
           <Stars radius={90} depth={50} count={graphics.starCount} factor={4} saturation={0.6} fade speed={1.2} />

@@ -1,4 +1,4 @@
-import React, { useRef, Suspense } from 'react';
+import React, { useRef, useState, Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Stars, PerspectiveCamera } from '@react-three/drei';
 import FracturedFuture from '../worlds/fractured-future/FracturedFuture';
@@ -6,21 +6,34 @@ import PlayerCharacter from '../characters/PlayerCharacter';
 import ThirdPersonCamera from '../camera/ThirdPersonCamera';
 import LoadingScreen from '../../components/common/LoadingScreen';
 import useGraphicsSettings from '../engine/useGraphicsSettings';
+import { SceneLifecycleController, WebGLFallback, isWebGLAvailable } from '../engine/ScenePerformanceHelper';
 import WeatherSystem from '../environment/WeatherSystem';
 import LightShaft from '../environment/LightShaft';
 
 /**
  * World 3: The Fractured Future - 3D Canvas Scene
  * Enhanced with deep cosmic violet and cyan atmospheric lighting,
- * temporal storm surges, energy light shafts, floating islands, and boss orchestration.
+ * temporal storm surges, energy light shafts, GPU disposal, and boss orchestration.
  */
 export default function FracturedFutureScene({ mobileInput = null }) {
   const playerRef = useRef();
   const graphics = useGraphicsSettings();
+  const [contextLost, setContextLost] = useState(false);
+
+  if (!isWebGLAvailable() || contextLost) {
+    return (
+      <WebGLFallback
+        title={contextLost ? '3D Graphics Context Interrupted' : undefined}
+        onRetry={() => setContextLost(false)}
+      />
+    );
+  }
+
+  const fogFar = Math.round(75 * (graphics.fogFarOffset || 1));
 
   return (
     <div style={{ width: '100%', height: '100%', position: 'relative' }}>
-      <Suspense fallback={<LoadingScreen message="Transcending to The Fractured Future..." />}>
+      <Suspense fallback={<LoadingScreen worldId="world_3" message="Transcending to The Fractured Future..." />}>
         <Canvas
           shadows={graphics.shadows}
           dpr={graphics.dpr}
@@ -31,9 +44,11 @@ export default function FracturedFutureScene({ mobileInput = null }) {
           }}
           style={{ background: '#060412' }}
         >
+          <SceneLifecycleController onContextLost={() => setContextLost(true)} />
+
           {/* Deep Cosmic Void Background & Atmospheric Fog */}
           <color attach="background" args={['#060412']} />
-          <fog attach="fog" args={['#060412', 18, 75]} />
+          <fog attach="fog" args={['#060412', 18, fogFar]} />
 
           {/* Celestial Cosmic Starfield */}
           <Stars radius={95} depth={50} count={graphics.starCount} factor={4} saturation={0.9} fade speed={2.0} />

@@ -11,22 +11,34 @@ class BuyerInquiryController extends Controller
 {
     /**
      * Store commercial buyer inquiry / B2B licensing request.
+     * Supports honeypot spam trap, full B2B field set, and CRM priority triage.
      */
     public function store(Request $request): JsonResponse
     {
+        // Silent spam-bot trap (legitimate users leave _hp_trap / website_url blank)
+        if ($request->filled('_hp_trap') || $request->filled('website_url')) {
+            return response()->json([
+                'success' => true,
+                'status' => 'success',
+                'message' => 'Thank you for your inquiry.',
+            ], 201);
+        }
+
         $validated = $request->validate([
             'name' => 'required|string|min:2|max:100',
             'email' => 'required|email|max:150',
             'phone' => 'nullable|string|max:50',
             'company' => 'nullable|string|max:150',
             'country' => 'nullable|string|max:100',
-            'inquiry_type' => 'required|string|in:game_purchase,b2b_licensing,customization,reskin,white_label,technical_inquiry,partnership,other',
+            'inquiry_type' => 'required|string|in:game_purchase,b2b_licensing,customization,reskin,white_label,technical_inquiry,technical_support,partnership,other',
+            'interested_package' => 'nullable|string|max:100',
+            'project_requirements' => 'nullable|string|max:2000',
             'budget_range' => 'nullable|string|max:50',
-            'preferred_contact' => 'nullable|string|in:email,phone,whatsapp',
+            'preferred_contact' => 'nullable|string|in:email,phone,whatsapp,video_call',
             'message' => 'required|string|min:10|max:3000',
         ]);
 
-        // Auto-assign high priority for direct game buyouts or large budgets
+        // Auto-assign high priority for direct game buyouts or white-label licensing
         $priority = 'medium';
         if (in_array($validated['inquiry_type'], ['game_purchase', 'white_label'])) {
             $priority = 'high';
@@ -39,6 +51,8 @@ class BuyerInquiryController extends Controller
             'company' => isset($validated['company']) ? strip_tags($validated['company']) : null,
             'country' => isset($validated['country']) ? strip_tags($validated['country']) : null,
             'inquiry_type' => $validated['inquiry_type'],
+            'interested_package' => isset($validated['interested_package']) ? strip_tags($validated['interested_package']) : null,
+            'project_requirements' => isset($validated['project_requirements']) ? strip_tags($validated['project_requirements']) : null,
             'budget_range' => isset($validated['budget_range']) ? strip_tags($validated['budget_range']) : null,
             'preferred_contact' => $validated['preferred_contact'] ?? 'email',
             'message' => strip_tags($validated['message']),

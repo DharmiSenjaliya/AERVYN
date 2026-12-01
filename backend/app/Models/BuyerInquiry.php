@@ -16,6 +16,8 @@ class BuyerInquiry extends Model
         'company',
         'country',
         'inquiry_type',
+        'interested_package',
+        'project_requirements',
         'budget_range',
         'preferred_contact',
         'message',

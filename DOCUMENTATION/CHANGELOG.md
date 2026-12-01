@@ -5,6 +5,40 @@ All notable changes to the *AERVYN: ECHOES OF TIME* codebase are documented here
 
 ---
 
+## [Version 1.6.0] — 2026-12-01 (Cinematic Trailer, Real Screenshot Gallery, Performance Optimization & Final Release Polish — Prompt 21)
+
+### Critical Engine & CMS Bug Fixes (Audit Resolution)
+- **Fixed World 3 (`FracturedFuture`) Mount Crash & Traversal Bounds (`InteractionSystem.js`, `CollisionSystem.js`):**
+  - Implemented `registerInteractiveObject` / `unregisterInteractiveObject` and positional `register` signature aliases so all World 3 interactive objects, `NPCEntity`, and `TemporalObject` run without errors.
+  - Implemented `registerCollider` / `unregisterCollider` and expanded multi-world Z bounds (`-95` to `45`) for Research Spire and Chronarch Boss Arena traversal.
+- **Fixed Product Content CMS Key Mapping (`AdminProductContentController.php`, `AdminProductContentPage.jsx`, `LandingPage.jsx`):**
+  - Normalized `content`/`data` and `hero_tagline`/`tagline`, `hero_intro`/`intro_text` API keys and expanded CMS controls for trailer cuts, package pricing (`CONTACT FOR PRICING` default), gallery copy, and world descriptions.
+- **Fixed Buyer Inquiry Validation & Spam Hardening (`BuyerInquiryController.php`, `BuyerInquiry.php`, migration `2026_12_01_000001`):**
+  - Added `interested_package`, `project_requirements`, `video_call` contact option, `technical_support` inquiry type, and `_hp_trap` honeypot spam defense.
+
+### Cinematic Trailer, Screenshot Gallery & Buyer Presentation
+- **Real-Time In-Engine 3D Trailer (`CinematicTrailerPlayer.jsx`, `/trailer`):**
+  - Multi-act Three.js camera flythroughs across Opening Void, World 1, World 2, World 3, Zero Horizon, and Official Logo Reveal with 3 cuts (Main 01:00, Teaser 00:25, Buyer Showcase 00:40), synchronized Web Audio (`MusicManager` + `AmbientManager` + `SFXManager`), subtitles (`CC`), mute, fullscreen, replay, and WebGL-unavailable fallback.
+- **Real In-Engine Screenshot Gallery (`public/assets/screenshots/`):**
+  - Captured 8 real `1280x720` PNG screenshots directly from the compiled Vite build across all 4 3D worlds, gameplay demo HUD, game launcher, buyer demo hub, and buyer presentation mode.
+  - Added category filtering, `loading="lazy"`, descriptive `alt` text, and keyboard-accessible fullscreen lightbox (`Esc`, `ArrowLeft`, `ArrowRight`).
+- **10-Section Buyer Presentation Mode (`BuyerPresentationPage.jsx`):**
+  - Upgraded to 10 structured slides including Deployment Overview, keyboard navigation, fullscreen mode, presenter notes drawer, and read-only safeguards.
+
+### Performance, Graphics, Loading UX, Accessibility & SEO
+- **Bundle & Three.js Optimization (`vite.config.js`, `AppRoutes.jsx`, `ScenePerformanceHelper.jsx`):**
+  - Converted routes to `React.lazy()` + `Suspense` and added Rollup manual vendor chunk splitting (entry JS reduced from 2.44 MB single bundle to 64.85 kB).
+  - Added `SceneLifecycleController` GPU geometry/material/texture disposal on world unmount, WebGL context-loss fallback (`WebGLFallback`), and eliminated per-frame `Vector3` heap allocations in `ThirdPersonCamera.jsx` and `CinematicCamera.js`.
+  - Removed redundant 3 MB `aervyn-logo.png.png` duplicate while preserving official `aervyn-logo.png`.
+- **Hardware-Adaptive Graphics Profiles (`GraphicsQualityManager.js`, `GameSettings.jsx`):**
+  - Added WebGL2 / core count / texture-size capability detection restricting `ULTRA` to capable desktop GPUs, and wired `shadowsEnabled`, `bloomEffects`, `targetFps`, `anisotropy`, and `fogFarOffset` directly to WebGL scenes.
+- **Polished Loading UX (`LoadingScreen.jsx`):**
+  - Honest measurable vs indeterminate progress (zero fabricated percentages), world-specific theming, and stalled-load retry recovery.
+- **Accessibility & SEO (`index.html`, `index.css`, `PublicLayout.jsx`, `robots.txt`, `sitemap.xml`):**
+  - Removed `user-scalable=no`, restored `:focus-visible` outlines, added skip-to-content link, `@media (prefers-reduced-motion: reduce)`, canonical URL, factual JSON-LD schema, Open Graph/Twitter branding, `robots.txt`, and `sitemap.xml`.
+
+---
+
 ## [Version 1.5.0] — 2026-11-30 (Side Missions, Collectibles, Environmental Secrets, Replayability Suite & New Game+ — Prompt 20)
 
 ### Side Missions Architecture

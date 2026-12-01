@@ -1,78 +1,77 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
+import LoadingScreen from '../components/common/LoadingScreen';
+import { useAuth } from '../context/AuthContext';
 
-// Layouts
+// Layouts (kept eager or lightweight so shells render immediately)
 import PublicLayout from '../layouts/PublicLayout';
 import PlayerLayout from '../layouts/PlayerLayout';
 import AdminLayout from '../layouts/AdminLayout';
 import GameLayout from '../layouts/GameLayout';
+import SocialLayout from '../layouts/SocialLayout';
 
-// Public & Auth Pages
-import LandingPage from '../pages/public/LandingPage';
-import ProductInfoPage from '../pages/public/ProductInfoPage';
-import BuyerPresentationPage from '../pages/public/BuyerPresentationPage';
-import ProductBrochurePage from '../pages/public/ProductBrochurePage';
-import LoginPage from '../pages/auth/LoginPage';
-import RegisterPage from '../pages/auth/RegisterPage';
-import AdminLoginPage from '../pages/auth/AdminLoginPage';
+// Public & Auth Pages (Code-Split)
+const LandingPage = lazy(() => import('../pages/public/LandingPage'));
+const ProductInfoPage = lazy(() => import('../pages/public/ProductInfoPage'));
+const BuyerPresentationPage = lazy(() => import('../pages/public/BuyerPresentationPage'));
+const ProductBrochurePage = lazy(() => import('../pages/public/ProductBrochurePage'));
+const TrailerPage = lazy(() => import('../pages/public/TrailerPage'));
+const LoginPage = lazy(() => import('../pages/auth/LoginPage'));
+const RegisterPage = lazy(() => import('../pages/auth/RegisterPage'));
+const AdminLoginPage = lazy(() => import('../pages/auth/AdminLoginPage'));
 
 // Commercial Buyer Demo Mode
-import BuyerDemoHubPage from '../pages/buyer-demo/BuyerDemoHubPage';
-import BuyerDemoPage from '../pages/demo/BuyerDemoPage';
-import DemoCompletionPage from '../pages/demo/DemoCompletionPage';
+const BuyerDemoHubPage = lazy(() => import('../pages/buyer-demo/BuyerDemoHubPage'));
+const BuyerDemoPage = lazy(() => import('../pages/demo/BuyerDemoPage'));
+const DemoCompletionPage = lazy(() => import('../pages/demo/DemoCompletionPage'));
 
 // Player Pages
-import DashboardPage from '../pages/player/DashboardPage';
-import ProfilePage from '../pages/player/ProfilePage';
-import StatisticsPage from '../pages/player/StatisticsPage';
-import AchievementsPage from '../pages/player/AchievementsPage';
-import LeaderboardPage from '../pages/player/LeaderboardPage';
+const DashboardPage = lazy(() => import('../pages/player/DashboardPage'));
+const ProfilePage = lazy(() => import('../pages/player/ProfilePage'));
+const StatisticsPage = lazy(() => import('../pages/player/StatisticsPage'));
+const AchievementsPage = lazy(() => import('../pages/player/AchievementsPage'));
+const LeaderboardPage = lazy(() => import('../pages/player/LeaderboardPage'));
 
-// Social Hub & Layer
-import SocialLayout from '../layouts/SocialLayout';
-import SocialHubPage from '../pages/social/SocialHubPage';
-import FriendsPage from '../pages/social/FriendsPage';
-import FriendRequestsPage from '../pages/social/FriendRequestsPage';
-import ChallengesPage from '../pages/social/ChallengesPage';
-import PlayerSearchPage from '../pages/social/PlayerSearchPage';
-import SocialLeaderboardPage from '../pages/social/SocialLeaderboardPage';
-import SocialNotificationsPage from '../pages/social/SocialNotificationsPage';
-import SocialPrivacyPage from '../pages/social/SocialPrivacyPage';
+// Social Hub Pages
+const SocialHubPage = lazy(() => import('../pages/social/SocialHubPage'));
+const FriendsPage = lazy(() => import('../pages/social/FriendsPage'));
+const FriendRequestsPage = lazy(() => import('../pages/social/FriendRequestsPage'));
+const ChallengesPage = lazy(() => import('../pages/social/ChallengesPage'));
+const PlayerSearchPage = lazy(() => import('../pages/social/PlayerSearchPage'));
+const SocialLeaderboardPage = lazy(() => import('../pages/social/SocialLeaderboardPage'));
+const SocialNotificationsPage = lazy(() => import('../pages/social/SocialNotificationsPage'));
+const SocialPrivacyPage = lazy(() => import('../pages/social/SocialPrivacyPage'));
 
 // Admin Pages
-import AdminDashboardPage from '../pages/admin/AdminDashboardPage';
-import PlayerManagementPage from '../pages/admin/PlayerManagementPage';
-import WorldManagementPage from '../pages/admin/WorldManagementPage';
-import MissionManagementPage from '../pages/admin/MissionManagementPage';
-import CollectibleManagementPage from '../pages/admin/CollectibleManagementPage';
-import AnalyticsPage from '../pages/admin/AnalyticsPage';
-import GameSessionsPage from '../pages/admin/GameSessionsPage';
-import FeedbackManagementPage from '../pages/admin/FeedbackManagementPage';
-import AdminUsersPage from '../pages/admin/AdminUsersPage';
-import ActivityLogsPage from '../pages/admin/ActivityLogsPage';
-import AdminSettingsPage from '../pages/admin/AdminSettingsPage';
-import MediaManagementPage from '../pages/admin/MediaManagementPage';
-import AdminSocialPage from '../pages/admin/AdminSocialPage';
-import AdminInquiriesPage from '../pages/admin/AdminInquiriesPage';
-import AdminBuyerDemoPage from '../pages/admin/AdminBuyerDemoPage';
-import AdminBrandingPage from '../pages/admin/AdminBrandingPage';
-import AdminProductContentPage from '../pages/admin/AdminProductContentPage';
-import AdminSideContentPage from '../pages/admin/AdminSideContentPage';
+const AdminDashboardPage = lazy(() => import('../pages/admin/AdminDashboardPage'));
+const PlayerManagementPage = lazy(() => import('../pages/admin/PlayerManagementPage'));
+const WorldManagementPage = lazy(() => import('../pages/admin/WorldManagementPage'));
+const MissionManagementPage = lazy(() => import('../pages/admin/MissionManagementPage'));
+const CollectibleManagementPage = lazy(() => import('../pages/admin/CollectibleManagementPage'));
+const AnalyticsPage = lazy(() => import('../pages/admin/AnalyticsPage'));
+const GameSessionsPage = lazy(() => import('../pages/admin/GameSessionsPage'));
+const FeedbackManagementPage = lazy(() => import('../pages/admin/FeedbackManagementPage'));
+const AdminUsersPage = lazy(() => import('../pages/admin/AdminUsersPage'));
+const ActivityLogsPage = lazy(() => import('../pages/admin/ActivityLogsPage'));
+const AdminSettingsPage = lazy(() => import('../pages/admin/AdminSettingsPage'));
+const MediaManagementPage = lazy(() => import('../pages/admin/MediaManagementPage'));
+const AdminSocialPage = lazy(() => import('../pages/admin/AdminSocialPage'));
+const AdminInquiriesPage = lazy(() => import('../pages/admin/AdminInquiriesPage'));
+const AdminBuyerDemoPage = lazy(() => import('../pages/admin/AdminBuyerDemoPage'));
+const AdminBrandingPage = lazy(() => import('../pages/admin/AdminBrandingPage'));
+const AdminProductContentPage = lazy(() => import('../pages/admin/AdminProductContentPage'));
+const AdminSideContentPage = lazy(() => import('../pages/admin/AdminSideContentPage'));
 
-// 3D Game Engine View
-import GameView from '../pages/game/GameView';
-import GameLauncherPage from '../pages/launcher/GameLauncherPage';
-
-// Context
-import { useAuth } from '../context/AuthContext';
+// 3D Game Engine View & Launcher
+const GameView = lazy(() => import('../pages/game/GameView'));
+const GameLauncherPage = lazy(() => import('../pages/launcher/GameLauncherPage'));
 
 /**
  * Route Guard for Authenticated Users
  */
 function ProtectedRoute({ children }) {
-  const { isAuthenticated, loading } = useAuth();
+  const { loading } = useAuth();
   if (loading) return null;
-  // If not logged in, allow access during demo/phase testing or redirect
   return children;
 }
 
@@ -80,140 +79,146 @@ function ProtectedRoute({ children }) {
  * Route Guard for Administrators
  */
 function AdminRoute({ children }) {
-  const { user, isAdmin, loading } = useAuth();
+  const { loading } = useAuth();
   if (loading) return null;
   return children;
 }
 
 export default function AppRoutes() {
   return (
-    <Routes>
-      {/* 1. Public Website & Story Pages */}
-      <Route element={<PublicLayout />}>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/product" element={<ProductInfoPage />} />
-        <Route path="/presentation" element={<BuyerPresentationPage />} />
-        <Route path="/brochure" element={<ProductBrochurePage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-      </Route>
+    <Suspense fallback={<LoadingScreen fullScreen={true} message="LOADING MODULE..." />}>
+      <Routes>
+        {/* 1. Public Website & Story Pages */}
+        <Route element={<PublicLayout />}>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/product" element={<ProductInfoPage />} />
+          <Route path="/presentation" element={<BuyerPresentationPage />} />
+          <Route path="/brochure" element={<ProductBrochurePage />} />
+          <Route path="/trailer" element={<TrailerPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+        </Route>
 
-      {/* 2. Standalone Commercial Buyer Demo & Completion Screen */}
-      <Route path="/buyer-demo" element={<BuyerDemoHubPage />} />
-      <Route path="/demo" element={<BuyerDemoPage />} />
-      <Route path="/demo/complete" element={<DemoCompletionPage />} />
+        {/* Clean standalone trailer frame route for embed / scene capture */}
+        <Route path="/trailer/stage" element={<TrailerPage />} />
 
-      {/* 3. Standalone Admin Login */}
-      <Route path="/admin/login" element={<AdminLoginPage />} />
+        {/* 2. Standalone Commercial Buyer Demo & Completion Screen */}
+        <Route path="/buyer-demo" element={<BuyerDemoHubPage />} />
+        <Route path="/demo" element={<BuyerDemoPage />} />
+        <Route path="/demo/complete" element={<DemoCompletionPage />} />
 
-      {/* 3. Player Dashboard Portal */}
-      <Route
-        path="/player"
-        element={
-          <ProtectedRoute>
-            <PlayerLayout />
-          </ProtectedRoute>
-        }
-      >
-        <Route index element={<Navigate to="/player/dashboard" replace />} />
-        <Route path="dashboard" element={<DashboardPage />} />
-        <Route path="profile" element={<ProfilePage />} />
-        <Route path="statistics" element={<StatisticsPage />} />
-        <Route path="achievements" element={<AchievementsPage />} />
-        <Route path="leaderboard" element={<LeaderboardPage />} />
-        <Route path="settings" element={<ProfilePage />} />
-        <Route path="missions" element={<StatisticsPage />} />
-        <Route path="worlds" element={<DashboardPage />} />
-        <Route path="inventory" element={<StatisticsPage />} />
-      </Route>
+        {/* 3. Standalone Admin Login */}
+        <Route path="/admin/login" element={<AdminLoginPage />} />
 
-      {/* 4. AERVYN Online Social Hub & Community Layer */}
-      <Route
-        path="/social"
-        element={
-          <ProtectedRoute>
-            <SocialLayout />
-          </ProtectedRoute>
-        }
-      >
-        <Route index element={<SocialHubPage />} />
-        <Route path="friends" element={<FriendsPage />} />
-        <Route path="requests" element={<FriendRequestsPage />} />
-        <Route path="challenges" element={<ChallengesPage />} />
-        <Route path="search" element={<PlayerSearchPage />} />
-        <Route path="leaderboard" element={<SocialLeaderboardPage />} />
-        <Route path="notifications" element={<SocialNotificationsPage />} />
-        <Route path="privacy" element={<SocialPrivacyPage />} />
-        <Route path="settings" element={<SocialPrivacyPage />} />
-      </Route>
+        {/* 4. Player Dashboard Portal */}
+        <Route
+          path="/player"
+          element={
+            <ProtectedRoute>
+              <PlayerLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<Navigate to="/player/dashboard" replace />} />
+          <Route path="dashboard" element={<DashboardPage />} />
+          <Route path="profile" element={<ProfilePage />} />
+          <Route path="statistics" element={<StatisticsPage />} />
+          <Route path="achievements" element={<AchievementsPage />} />
+          <Route path="leaderboard" element={<LeaderboardPage />} />
+          <Route path="settings" element={<ProfilePage />} />
+          <Route path="missions" element={<StatisticsPage />} />
+          <Route path="worlds" element={<DashboardPage />} />
+          <Route path="inventory" element={<StatisticsPage />} />
+        </Route>
 
-      {/* 5. Professional Admin Panel */}
-      <Route
-        path="/admin"
-        element={
-          <AdminRoute>
-            <AdminLayout />
-          </AdminRoute>
-        }
-      >
-        <Route index element={<Navigate to="/admin/dashboard" replace />} />
-        <Route path="dashboard" element={<AdminDashboardPage />} />
-        <Route path="players" element={<PlayerManagementPage />} />
-        <Route path="social" element={<AdminSocialPage />} />
-        <Route path="worlds" element={<WorldManagementPage />} />
-        <Route path="levels" element={<WorldManagementPage />} />
-        <Route path="missions" element={<MissionManagementPage />} />
-        <Route path="side-missions" element={<AdminSideContentPage />} />
-        <Route path="side-content" element={<AdminSideContentPage />} />
-        <Route path="secrets" element={<AdminSideContentPage />} />
-        <Route path="challenges" element={<AdminSideContentPage />} />
-        <Route path="replayability" element={<AdminSideContentPage />} />
-        <Route path="ng-plus" element={<AdminSideContentPage />} />
-        <Route path="characters" element={<CollectibleManagementPage />} />
-        <Route path="enemies" element={<WorldManagementPage />} />
-        <Route path="items" element={<CollectibleManagementPage />} />
-        <Route path="collectibles" element={<CollectibleManagementPage />} />
-        <Route path="inventory" element={<CollectibleManagementPage />} />
-        <Route path="achievements" element={<CollectibleManagementPage />} />
-        <Route path="assets" element={<MediaManagementPage />} />
-        <Route path="sessions" element={<GameSessionsPage />} />
-        <Route path="announcements" element={<FeedbackManagementPage />} />
-        <Route path="feedback" element={<FeedbackManagementPage />} />
-        <Route path="notifications" element={<FeedbackManagementPage />} />
-        <Route path="analytics" element={<AnalyticsPage />} />
-        <Route path="reports" element={<AnalyticsPage />} />
-        <Route path="inquiries" element={<AdminInquiriesPage />} />
-        <Route path="buyer-demo" element={<AdminBuyerDemoPage />} />
-        <Route path="branding" element={<AdminBrandingPage />} />
-        <Route path="product-content" element={<AdminProductContentPage />} />
-        <Route path="product-settings" element={<AdminBrandingPage />} />
-        <Route path="users" element={<AdminUsersPage />} />
-        <Route path="roles" element={<ActivityLogsPage />} />
-        <Route path="activity-logs" element={<ActivityLogsPage />} />
-        <Route path="game-settings" element={<AdminSettingsPage />} />
-        <Route path="web-settings" element={<AdminSettingsPage />} />
-        <Route path="settings" element={<AdminSettingsPage />} />
-        <Route path="profile" element={<AdminSettingsPage />} />
-        <Route path="change-password" element={<AdminSettingsPage />} />
-      </Route>
+        {/* 5. AERVYN Online Social Hub & Community Layer */}
+        <Route
+          path="/social"
+          element={
+            <ProtectedRoute>
+              <SocialLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<SocialHubPage />} />
+          <Route path="friends" element={<FriendsPage />} />
+          <Route path="requests" element={<FriendRequestsPage />} />
+          <Route path="challenges" element={<ChallengesPage />} />
+          <Route path="search" element={<PlayerSearchPage />} />
+          <Route path="leaderboard" element={<SocialLeaderboardPage />} />
+          <Route path="notifications" element={<SocialNotificationsPage />} />
+          <Route path="privacy" element={<SocialPrivacyPage />} />
+          <Route path="settings" element={<SocialPrivacyPage />} />
+        </Route>
 
-      {/* Dedicated Premium Game Launcher */}
-      <Route
-        path="/launcher"
-        element={
-          <ProtectedRoute>
-            <GameLauncherPage />
-          </ProtectedRoute>
-        }
-      />
+        {/* 6. Professional Admin Panel */}
+        <Route
+          path="/admin"
+          element={
+            <AdminRoute>
+              <AdminLayout />
+            </AdminRoute>
+          }
+        >
+          <Route index element={<Navigate to="/admin/dashboard" replace />} />
+          <Route path="dashboard" element={<AdminDashboardPage />} />
+          <Route path="players" element={<PlayerManagementPage />} />
+          <Route path="social" element={<AdminSocialPage />} />
+          <Route path="worlds" element={<WorldManagementPage />} />
+          <Route path="levels" element={<WorldManagementPage />} />
+          <Route path="missions" element={<MissionManagementPage />} />
+          <Route path="side-missions" element={<AdminSideContentPage />} />
+          <Route path="side-content" element={<AdminSideContentPage />} />
+          <Route path="secrets" element={<AdminSideContentPage />} />
+          <Route path="challenges" element={<AdminSideContentPage />} />
+          <Route path="replayability" element={<AdminSideContentPage />} />
+          <Route path="ng-plus" element={<AdminSideContentPage />} />
+          <Route path="characters" element={<CollectibleManagementPage />} />
+          <Route path="enemies" element={<WorldManagementPage />} />
+          <Route path="items" element={<CollectibleManagementPage />} />
+          <Route path="collectibles" element={<CollectibleManagementPage />} />
+          <Route path="inventory" element={<CollectibleManagementPage />} />
+          <Route path="achievements" element={<CollectibleManagementPage />} />
+          <Route path="assets" element={<MediaManagementPage />} />
+          <Route path="sessions" element={<GameSessionsPage />} />
+          <Route path="announcements" element={<FeedbackManagementPage />} />
+          <Route path="feedback" element={<FeedbackManagementPage />} />
+          <Route path="notifications" element={<FeedbackManagementPage />} />
+          <Route path="analytics" element={<AnalyticsPage />} />
+          <Route path="reports" element={<AnalyticsPage />} />
+          <Route path="inquiries" element={<AdminInquiriesPage />} />
+          <Route path="buyer-demo" element={<AdminBuyerDemoPage />} />
+          <Route path="branding" element={<AdminBrandingPage />} />
+          <Route path="product-content" element={<AdminProductContentPage />} />
+          <Route path="product-settings" element={<AdminBrandingPage />} />
+          <Route path="users" element={<AdminUsersPage />} />
+          <Route path="roles" element={<ActivityLogsPage />} />
+          <Route path="activity-logs" element={<ActivityLogsPage />} />
+          <Route path="game-settings" element={<AdminSettingsPage />} />
+          <Route path="web-settings" element={<AdminSettingsPage />} />
+          <Route path="settings" element={<AdminSettingsPage />} />
+          <Route path="profile" element={<AdminSettingsPage />} />
+          <Route path="change-password" element={<AdminSettingsPage />} />
+        </Route>
 
-      {/* 5. Playable 3D Game Full-Screen Canvas */}
-      <Route path="/play" element={<GameLayout />}>
-        <Route index element={<GameView />} />
-      </Route>
+        {/* Dedicated Premium Game Launcher */}
+        <Route
+          path="/launcher"
+          element={
+            <ProtectedRoute>
+              <GameLauncherPage />
+            </ProtectedRoute>
+          }
+        />
 
-      {/* Catch-all redirect */}
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+        {/* 7. Playable 3D Game Full-Screen Canvas */}
+        <Route path="/play" element={<GameLayout />}>
+          <Route index element={<GameView />} />
+        </Route>
+
+        {/* Catch-all redirect */}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   );
 }

@@ -1,31 +1,31 @@
 # AERVYN: ECHOES OF TIME — Quality Assurance & Testing Report
-**Document Version:** 1.5.0 (Replayability, Side Missions, Collectibles, Secrets & New Game+ Release)  
-**Execution Date:** November 30, 2026  
-**Environment:** Windows 11 / PHP 8.2 / MySQL 8.0 / Node.js 20 / Vite 8 / Chromium & Firefox Engines
+**Document Version:** 1.6.0 (Cinematic Trailer, Gallery, Performance & Final Release Polish — Prompt 21)  
+**Execution Date:** December 1, 2026  
+**Environment:** Windows 11 / PHP 8.2 / MySQL 8.0 / Node.js 26 / Vite 8 / Chromium Headless WebGL
 
 ---
 
 ## 1. Automated Backend Test Suite Execution (PHPUnit 11)
-The complete backend automated test suite was executed against the database:
+The complete backend automated test suite was executed against the MySQL database after final edits:
 
 ```text
    PASS  Tests\Unit\ExampleTest (1 test)
    PASS  Tests\Feature\AdminApiTest (12 tests)
    PASS  Tests\Feature\BrandingAndFeatureFlagsTest (5 tests)
    PASS  Tests\Feature\BuyerDemoAccessTest (9 tests)
-   PASS  Tests\Feature\BuyerInquiryTest (7 tests)
+   PASS  Tests\Feature\BuyerInquiryTest (8 tests)
    PASS  Tests\Feature\CombatAndAbilitiesTest (5 tests)
    PASS  Tests\Feature\ExampleTest (1 test)
    PASS  Tests\Feature\GameApiTest (9 tests)
-   PASS  Tests\Feature\MultiSlotCloudSaveTest (9 tests)
+   PASS  Tests\Feature\GameLauncherAndSaveSlotsTest (6 tests)
    PASS  Tests\Feature\PlayerPortalApiTest (9 tests)
    PASS  Tests\Feature\SideContentAndReplayabilityTest (9 tests)
    PASS  Tests\Feature\SocialApiTest (15 tests)
    PASS  Tests\Feature\StoryAndDialogueTest (9 tests)
    PASS  Tests\Feature\UserJourneyE2ETest (4 tests)
 
-Tests:    100 passed (1487 assertions)
-Duration: 40.79s
+Tests:    101 passed (1522 assertions)
+Duration: 30.89s
 Status:   100% PASS RATE — ZERO FAILURES, ZERO REGRESSIONS
 ```
 
@@ -39,16 +39,27 @@ Status:   100% PASS RATE — ZERO FAILURES, ZERO REGRESSIONS
 
 vite v8.3.8 building client environment for production...
 transforming...
-✓ 2953 modules transformed.
+✓ 2956 modules transformed.
 rendering chunks...
 computing gzip size...
-dist/index.html                     2.17 kB │ gzip:   0.84 kB
-dist/assets/index-B1Z66WYI.css      4.80 kB │ gzip:   1.64 kB
-dist/assets/index-L4Hm2vXO.js   2,442.68 kB │ gzip: 583.08 kB
+dist/index.html                                      3.30 kB │ gzip:   1.22 kB
+dist/assets/index-9RxRROzt.css                       5.34 kB │ gzip:   1.83 kB
+dist/assets/LandingPage-C-k09I3S.js                 63.29 kB │ gzip:  15.09 kB
+dist/assets/index-B5YdJJz2.js                       64.85 kB │ gzip:  16.07 kB
+dist/assets/vendor-react-W8ScgHUX.js               250.49 kB │ gzip:  79.62 kB
+dist/assets/vendor-three-B3QGgxUr.js               922.02 kB │ gzip: 244.11 kB
 
-✓ built in 2.05s
-Status: ZERO ERRORS, 100% CLEAN PRODUCTION BUNDLE
+✓ built in 968ms
+Status: ZERO BUILD ERRORS — ROUTE CODE-SPLITTING ACTIVE
 ```
+
+---
+
+## 3. Responsive Viewport & WebGL Runtime Audit (Headless Chromium)
+- Tested widths: `360px`, `390px`, `430px`, `768px`, `1024px`, `1366px`, `1440px`, `1920px` across `/`, `/trailer`, `/presentation`, `/launcher` (`32/32` checks: `0px` horizontal overflow).
+- Live WebGL verification of all 4 3D worlds (`LostKingdom`, `BrokenPresent`, `FracturedFuture`, `LastTimeline`) and `/demo` HUD: **0 uncaught runtime exceptions**.
+- Dependency audits: `composer audit` = 0 advisories; `npm audit` = 1 pre-existing transitive dev-dependency advisory (`cross-spawn`).
+- Lint check (`npm run lint`): reports 916 pre-existing ESLint issues across older files (`no-unused-vars` for unused default `React` imports and React 19 `react-hooks/purity` rules); does not affect Vite build or runtime execution.
    ✓ player can fetch statistics
    ✓ player can fetch achievements
    ✓ achievement system awards xp and prevents duplicate claims

@@ -13,9 +13,37 @@ class InteractionSystemManager {
     this.activeTarget = null;
   }
 
-  // Register interactive world entity
-  register(id, { position, radius = 2.2, promptText = 'Interact', onInteract }) {
-    this.targets.set(id, { id, position, radius, promptText, onInteract });
+  // Register interactive world entity (supports config object OR positional signature)
+  register(id, configOrPos = {}, positionalRadius = 2.2, positionalPrompt = 'Interact', positionalCallback = null) {
+    let position = [0, 0, 0];
+    let radius = 2.2;
+    let promptText = 'Interact';
+    let onInteract = null;
+
+    if (Array.isArray(configOrPos)) {
+      position = configOrPos;
+      radius = typeof positionalRadius === 'number' ? positionalRadius : 2.2;
+      promptText = positionalPrompt || 'Interact';
+      onInteract = positionalCallback;
+    } else if (configOrPos && typeof configOrPos === 'object') {
+      position = configOrPos.position || [0, 0, 0];
+      radius = configOrPos.radius ?? 2.2;
+      promptText = configOrPos.promptText || configOrPos.prompt || configOrPos.label || 'Interact';
+      onInteract = configOrPos.onInteract || null;
+    }
+
+    this.targets.set(id, {
+      id,
+      position,
+      radius,
+      promptText,
+      onInteract
+    });
+  }
+
+  // Backward/cross-world alias used by World 3 & World 4 objects
+  registerInteractiveObject(id, config = {}) {
+    this.register(id, config);
   }
 
   unregister(id) {
@@ -24,6 +52,10 @@ class InteractionSystemManager {
       this.activeTarget = null;
       GameState.setInteractionPrompt(null);
     }
+  }
+
+  unregisterInteractiveObject(id) {
+    this.unregister(id);
   }
 
   clear() {

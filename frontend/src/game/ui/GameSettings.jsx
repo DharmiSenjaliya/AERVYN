@@ -105,8 +105,13 @@ export default function GameSettings({ onClose = () => {} }) {
     AudioSystem.setVoiceVolume?.(settings.muted ? 0 : settings.voiceVolume / 100);
     AudioSystem.setUIVolume?.(settings.muted ? 0 : settings.uiVolume / 100);
 
-    // Apply to GameState
-    GraphicsQualityManager.setQuality(settings.graphicsQuality);
+    // Apply to GameState & GraphicsQualityManager (real WebGL overrides)
+    GraphicsQualityManager.setQuality(settings.graphicsQuality, {
+      shadowsEnabled: settings.shadowsEnabled,
+      bloomEffects: settings.bloomEffects,
+      targetFps: settings.targetFps,
+      reducedMotion: settings.reducedMotion
+    });
     GameState.setState({
       settings: {
         ...GameState.getState().settings,
@@ -298,32 +303,50 @@ export default function GameSettings({ onClose = () => {} }) {
         {activeCategory === 'graphics' && (
           <>
             <div>
-              <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF', marginBottom: '0.4rem' }}>
-                Preset Quality
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
+                <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF' }}>
+                  Preset Quality
+                </span>
+                <span style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)' }}>
+                  {GraphicsQualityManager.getCapabilities().ultraSupported
+                    ? 'Desktop GPU Detected (All Tiers Supported)'
+                    : 'Mobile/Integrated Profile (Ultra Disabled)'}
+                </span>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.5rem' }}>
-                {['low', 'medium', 'high', 'ultra'].map((q) => (
-                  <button
-                    key={q}
-                    type="button"
-                    onClick={() => setSettings({ ...settings, graphicsQuality: q })}
-                    style={{
-                      padding: '0.5rem',
-                      borderRadius: 'var(--radius-xs)',
-                      fontSize: '0.75rem',
-                      fontWeight: 700,
-                      textTransform: 'uppercase',
-                      cursor: 'pointer',
-                      background: settings.graphicsQuality === q
-                        ? 'linear-gradient(135deg, #168CFF, #00D9FF)'
-                        : 'rgba(255, 255, 255, 0.04)',
-                      color: settings.graphicsQuality === q ? '#080B18' : 'var(--color-text-muted)',
-                      border: settings.graphicsQuality === q ? '1px solid #00D9FF' : '1px solid var(--border-subtle)'
-                    }}
-                  >
-                    {q}
-                  </button>
-                ))}
+                {['low', 'medium', 'high', 'ultra'].map((q) => {
+                  const ultraBlocked = q === 'ultra' && !GraphicsQualityManager.getCapabilities().ultraSupported;
+                  return (
+                    <button
+                      key={q}
+                      type="button"
+                      disabled={ultraBlocked}
+                      title={ultraBlocked ? 'Ultra preset requires desktop WebGL2 hardware with >=4 CPU cores' : `Select ${q.toUpperCase()} preset`}
+                      onClick={() => setSettings({
+                        ...settings,
+                        graphicsQuality: q,
+                        shadowsEnabled: q !== 'low',
+                        bloomEffects: q !== 'low'
+                      })}
+                      style={{
+                        padding: '0.5rem',
+                        borderRadius: 'var(--radius-xs)',
+                        fontSize: '0.75rem',
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        cursor: ultraBlocked ? 'not-allowed' : 'pointer',
+                        opacity: ultraBlocked ? 0.45 : 1,
+                        background: settings.graphicsQuality === q
+                          ? 'linear-gradient(135deg, #168CFF, #00D9FF)'
+                          : 'rgba(255, 255, 255, 0.04)',
+                        color: settings.graphicsQuality === q ? '#080B18' : 'var(--color-text-muted)',
+                        border: settings.graphicsQuality === q ? '1px solid #00D9FF' : '1px solid var(--border-subtle)'
+                      }}
+                    >
+                      {q}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
