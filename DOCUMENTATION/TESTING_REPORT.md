@@ -1,11 +1,19 @@
 # AERVYN: ECHOES OF TIME — Quality Assurance & Testing Report
-**Document Version:** `1.1.0` (Prompt 26 Post-Release Upgrade, Maintenance & Analytics Verification)  
+**Document Version:** `1.1.1` (Advanced Live Operations Engine Verification)  
 **Execution Date:** December 1, 2026  
 **Environment:** Windows 11 / PHP 8.2 / MySQL 8.0 / Node.js v26.13.0 / Vite v8.3.8 / Chrome Headless WebGL
 
 ---
 
-## 1. Automated Backend Test Suite Execution (PHPUnit 11)
+## Latest Verification Summary (`v1.1.1` — Advanced Live Operations)
+- **PHPUnit Backend Suite (`php artisan test`):** **`128 passed` (`1930 assertions`) in `17.31s`** (`0` failures, `0` skipped — includes `LiveOpsTest.php` 4/4 + `AdvancedLiveOpsTest.php` 5/5).
+- **Migrations (`php artisan migrate:status`):** **`23/23` `[Ran]`** cleanly (Batch 9: `2026_12_01_300001_extend_advanced_live_ops_tables`).
+- **Frontend Build (`npm run build`, `vite v8.3.8`):** **`2970` modules transformed in `1.00s`**, **0 build errors** (`frontend@1.1.1`).
+- **Live Chrome Headless WebGL & Responsive QA (`scratch/live_advanced_ops_smoke.mjs`):** Verified `/player/events` with **`0px` overflow** across `360x800`, `390x844`, `430x932`, `768x1024`, `1024x768`, `1366x768`, `1440x900`, `1920x1080`, all 5 sub-tabs (`LIVE NOW`, `UPCOMING`, `SEASON PROGRESS`, `EVENT SHOP`, `EVENT HISTORY`), `/play` World 1 WebGL `<canvas>` active, and **`0` console errors**.
+
+---
+
+## 1. Automated Backend Test Suite Execution (v1.1.0 Baseline Archive)
 Executed against live MySQL schema `aervyn_db` after final `1.1.0` promotion:
 
 ```text

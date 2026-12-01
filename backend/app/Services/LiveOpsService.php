@@ -66,6 +66,12 @@ class LiveOpsService
                     continue;
                 }
 
+                // Respect optional eligibility rules (e.g. minimum level / completed world)
+                $eligibility = LiveEventProgressionService::checkEligibility($user, $event);
+                if (!$eligibility['eligible']) {
+                    continue;
+                }
+
                 $periodKey = $event->resolveCurrentPeriodKey();
                 $participant = EventParticipant::firstOrCreate(
                     ['event_id' => $event->id, 'user_id' => $user->id],
@@ -184,12 +190,22 @@ class LiveOpsService
             $pointsGranted = $challenge->points_reward;
 
             $lockedUser = User::where('id', $user->id)->lockForUpdate()->first();
-            $lockedUser->chrono_tokens = (int) ($lockedUser->chrono_tokens ?? 0) + $tokensGranted;
-            $lockedUser->save();
+            $newBalance = (int) ($lockedUser->chrono_tokens ?? 0);
+            if ($tokensGranted > 0) {
+                $newBalance = LiveEventProgressionService::creditTokens(
+                    $lockedUser,
+                    $tokensGranted,
+                    "challenge_claim:{$challenge->id}",
+                    $event->id,
+                    "prog_{$prog->id}"
+                );
+            }
 
             if ($xpGranted > 0) {
                 PlayerProgressionService::awardXp($lockedUser, $xpGranted, "Live Ops Challenge: {$challenge->title}");
             }
+
+            $seasonSummary = LiveEventProgressionService::awardSeasonalXp($lockedUser, $xpGranted, $event);
 
             $participant = EventParticipant::firstOrCreate(
                 ['event_id' => $event->id, 'user_id' => $user->id],
@@ -215,8 +231,9 @@ class LiveOpsService
                 'xp_awarded' => $xpGranted,
                 'tokens_awarded' => $tokensGranted,
                 'points_awarded' => $pointsGranted,
-                'total_chrono_tokens' => (int) $lockedUser->fresh()->chrono_tokens,
+                'total_chrono_tokens' => $newBalance,
                 'event_points' => $participant->event_points,
+                'seasonal_progression' => $seasonSummary,
                 'unlocked_achievements' => $unlockedAchievements,
             ];
         });
@@ -239,17 +256,20 @@ class LiveOpsService
                 abort(409, 'You already own this reward.');
             }
 
-            $lockedUser = User::where('id', $user->id)->lockForUpdate()->first();
             $cost = (int) ($reward->token_cost ?? 0);
             if ($cost <= 0) {
                 abort(422, 'This reward is earned through challenge completion, not token exchange.');
             }
 
-            if ((int) ($lockedUser->chrono_tokens ?? 0) < $cost) {
-                abort(422, "Insufficient Chrono Tokens. Required: {$cost}.");
-            }
+            LiveEventProgressionService::spendTokens(
+                $user,
+                $cost,
+                "vault_redeem:{$reward->reward_code}",
+                $reward->event_id,
+                "reward_{$reward->id}"
+            );
 
-            $lockedUser->chrono_tokens -= $cost;
+            $lockedUser = User::where('id', $user->id)->lockForUpdate()->first();
             $payload = is_array($reward->payload) ? $reward->payload : [];
 
             if ($reward->reward_type === 'title' && !empty($payload['title'])) {
@@ -357,11 +377,18 @@ class LiveOpsService
             ->with(['user:id,name,display_name,avatar,active_title,active_frame,level']);
 
         if ($category === 'fastest_completion') {
-            $query->whereNotNull('best_time_seconds')->orderBy('best_time_seconds');
+            $query->whereNotNull('best_time_seconds')
+                ->orderBy('best_time_seconds')
+                ->orderByDesc('event_points')
+                ->orderBy('last_activity_at');
         } elseif ($category === 'most_challenges_completed') {
-            $query->orderByDesc('challenges_completed')->orderByDesc('event_points');
+            $query->orderByDesc('challenges_completed')
+                ->orderByDesc('event_points')
+                ->orderBy('last_activity_at');
         } else {
-            $query->orderByDesc('event_points')->orderByDesc('challenges_completed');
+            $query->orderByDesc('event_points')
+                ->orderByRaw('COALESCE(best_time_seconds, 999999) ASC')
+                ->orderBy('last_activity_at');
         }
 
         $rows = $query->limit(50)->get();

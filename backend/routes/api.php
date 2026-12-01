@@ -154,14 +154,47 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/feedback', [AdminFeedbackController::class, 'storePlayerFeedback'])->middleware('throttle:auth');
     });
 
-    // Live Operations (Optional Seasonal/Daily/Weekly Events, Challenges, Token Vault & Leaderboards)
+    // Live Operations (Optional Seasonal/Daily/Weekly Events, Challenges, Token Vault, Event Shop & Season Track)
     Route::middleware('maintenance')->prefix('live-ops')->group(function () {
         Route::get('/events', [LiveOpsController::class, 'index']);
+        Route::get('/events/{slug}', [LiveOpsController::class, 'showEvent']);
+        Route::get('/events/{slug}/challenges', [LiveOpsController::class, 'eventChallenges']);
+        Route::get('/events/{slug}/progress', [LiveOpsController::class, 'eventProgress']);
+        Route::get('/events/{slug}/rewards', [LiveOpsController::class, 'eventRewards']);
+        Route::get('/events/{slug}/shop', [LiveOpsController::class, 'eventShop']);
+        Route::post('/events/{slug}/challenges/{challengeId}/complete', [LiveOpsController::class, 'completeChallengeVerified'])->middleware('throttle:auth');
         Route::get('/events/{slug}/leaderboard', [LiveOpsController::class, 'leaderboard']);
         Route::post('/challenges/{challengeId}/claim', [LiveOpsController::class, 'claimChallenge'])->middleware('throttle:auth');
         Route::post('/rewards/{rewardId}/redeem', [LiveOpsController::class, 'redeemReward'])->middleware('throttle:auth');
+        Route::get('/shop', [LiveOpsController::class, 'eventShop']);
+        Route::post('/shop/{itemId}/purchase', [LiveOpsController::class, 'purchaseShopItem'])->middleware('throttle:auth');
+        Route::get('/season', [LiveOpsController::class, 'seasonProgression']);
+        Route::post('/season/levels/{level}/claim', [LiveOpsController::class, 'claimSeasonLevel'])->middleware('throttle:auth');
+        Route::get('/history', [LiveOpsController::class, 'history']);
+        Route::get('/notification-preferences', [LiveOpsController::class, 'getNotificationPreferences']);
+        Route::put('/notification-preferences', [LiveOpsController::class, 'updateNotificationPreferences']);
         Route::post('/actions', [LiveOpsController::class, 'recordGameplayAction'])->middleware('throttle:api');
         Route::post('/notifications/{id}/read', [LiveOpsController::class, 'markNotificationRead']);
+    });
+
+    // Canonical /api/live-events & /api/live-season REST endpoints
+    Route::middleware('maintenance')->prefix('live-events')->group(function () {
+        Route::get('/', [LiveOpsController::class, 'index']);
+        Route::get('/history', [LiveOpsController::class, 'history']);
+        Route::get('/shop', [LiveOpsController::class, 'eventShop']);
+        Route::post('/shop/{itemId}/purchase', [LiveOpsController::class, 'purchaseShopItem'])->middleware('throttle:auth');
+        Route::get('/{slug}', [LiveOpsController::class, 'showEvent']);
+        Route::get('/{slug}/challenges', [LiveOpsController::class, 'eventChallenges']);
+        Route::post('/{slug}/challenges/{challengeId}/complete', [LiveOpsController::class, 'completeChallengeVerified'])->middleware('throttle:auth');
+        Route::get('/{slug}/progress', [LiveOpsController::class, 'eventProgress']);
+        Route::get('/{slug}/rewards', [LiveOpsController::class, 'eventRewards']);
+        Route::get('/{slug}/shop', [LiveOpsController::class, 'eventShop']);
+        Route::get('/{slug}/leaderboard', [LiveOpsController::class, 'leaderboard']);
+    });
+
+    Route::middleware('maintenance')->prefix('live-season')->group(function () {
+        Route::get('/', [LiveOpsController::class, 'seasonProgression']);
+        Route::post('/levels/{level}/claim', [LiveOpsController::class, 'claimSeasonLevel'])->middleware('throttle:auth');
     });
 
     // Online Social Hub, Friends, Challenges, Notifications & Privacy
@@ -333,12 +366,25 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/overview', [AdminLiveOpsController::class, 'index']);
             Route::post('/events', [AdminLiveOpsController::class, 'storeEvent']);
             Route::put('/events/{id}', [AdminLiveOpsController::class, 'updateEvent']);
+            Route::post('/events/{id}/duplicate', [AdminLiveOpsController::class, 'duplicateEvent']);
             Route::post('/events/{id}/status', [AdminLiveOpsController::class, 'transitionEventStatus']);
             Route::post('/challenges', [AdminLiveOpsController::class, 'storeChallenge']);
             Route::put('/challenges/{id}', [AdminLiveOpsController::class, 'updateChallenge']);
             Route::post('/challenges/{id}/duplicate', [AdminLiveOpsController::class, 'duplicateChallenge']);
+            Route::get('/templates', [AdminLiveOpsController::class, 'templates']);
+            Route::post('/templates', [AdminLiveOpsController::class, 'storeTemplate']);
+            Route::post('/templates/{id}/toggle', [AdminLiveOpsController::class, 'toggleTemplate']);
+            Route::get('/seasons', [AdminLiveOpsController::class, 'seasons']);
+            Route::post('/seasons', [AdminLiveOpsController::class, 'storeSeason']);
+            Route::post('/seasons/{id}/levels', [AdminLiveOpsController::class, 'storeSeasonLevel']);
+            Route::get('/shop-items', [AdminLiveOpsController::class, 'shopItems']);
+            Route::post('/shop-items', [AdminLiveOpsController::class, 'storeShopItem']);
+            Route::put('/shop-items/{id}', [AdminLiveOpsController::class, 'updateShopItem']);
             Route::post('/rewards', [AdminLiveOpsController::class, 'storeReward']);
             Route::post('/notifications', [AdminLiveOpsController::class, 'dispatchNotification']);
+            Route::get('/audit-logs', [AdminLiveOpsController::class, 'auditLogs']);
+            Route::get('/analytics', [AdminLiveOpsController::class, 'analyticsDetail']);
+            Route::post('/scheduler/tick', [AdminLiveOpsController::class, 'runScheduler']);
             Route::get('/events/{slug}/leaderboard', [AdminLiveOpsController::class, 'leaderboard']);
         });
     });

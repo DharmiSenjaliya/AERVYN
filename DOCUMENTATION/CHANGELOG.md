@@ -5,6 +5,25 @@ All notable changes to the *AERVYN: ECHOES OF TIME* codebase are documented here
 
 ---
 
+## [Version 1.1.1] — 2026-12-01 (Advanced Live Operations Engine & Seasonal Progression)
+**Release Type:** Post-Release Live Ops Minor Expansion
+
+### Advanced Live Operations, Seasonal Track, Event Shop & UTC Automation
+- **Incremental Schema & Core Services (`2026_12_01_300001_extend_advanced_live_ops_tables.php`, `LiveEventProgressionService`, `LiveOpsSeeder`):**
+  - Extended `live_events` and `live_event_challenges` with `visibility`, `priority`, `replay_policy`, XP caps (`daily_xp_cap`, `weekly_xp_cap`, `event_xp_cap`), `min_player_level`, `required_world_id`, and `cooldown_minutes`.
+  - Added 8 non-duplicated tables (`live_event_templates`, `live_seasons`, `live_season_levels`, `player_season_progress`, `live_event_shop_items`, `live_event_currency_transactions`, `live_event_audit_logs`, `live_event_notification_preferences`).
+  - Seeded **8 event templates**, upcoming scheduled event **THE RIFT CALIBRATION**, free deterministic **Season 1: Convergence of Echoes** (`Levels 1–10`, `150 XP/level`), and **6 published Event Shop items** with zero RNG/loot boxes.
+- **Automated UTC Scheduler, Eligibility & Currency Ledger (`ProcessLiveOpsLifecycle`, `routes/console.php`):**
+  - Registered `live-ops:tick` running `everyMinute()` in UTC to transition `scheduled -> active`, `active -> completed`, send deduplicated ending-soon alerts, and lock ended seasons (`is_immutable = true`).
+  - Implemented row-locked (`lockForUpdate()`) Chrono Token ledger (`EARN`/`SPEND`), eligibility validation, config-only Admin event duplication, 3-tier leaderboard tie-breaking, and `LiveEventAuditLog`.
+- **Modular Live Ops Player Hub & 10-Tab Admin Suite (`frontend/src/components/live-ops/*`, `AdminLiveOpsPage.jsx`):**
+  - Refactored `/player/events` into `<LiveOpsHub />` with `LIVE NOW`, `UPCOMING`, `SEASON PROGRESS`, `EVENT SHOP`, `EVENT HISTORY`, `<EventLeaderboard />`, `<EventNotification />` + preference toggles, and `<EventCountdown />`.
+  - Expanded `/admin/live-ops` into 10 management tabs (`Overview`, `Events`, `Templates`, `Challenges`, `Seasonal Track`, `Event Shop`, `Participants`, `Leaderboards`, `Analytics & Difficulty`, `Notifications & Audit`) + manual scheduler tick trigger.
+- **Verification & Documentation (`AdvancedLiveOpsTest.php`, `128/128` PHPUnit / `1930` assertions, `1.00s` Vite build):**
+  - Published `ADVANCED_LIVE_OPS.md`, `SEASONAL_PROGRESSION.md`, `EVENT_SHOP.md`, `EVENT_SCHEDULING.md`, `EVENT_CURRENCY.md`, `EVENT_REWARDS.md`, `LIVE_OPS_ADMIN_GUIDE.md`, and `LIVE_OPS_ANALYTICS.md`, and updated `LIVE_OPS_SECURITY.md`, `LIVE_OPS_TESTING.md`, and `API_DOCUMENTATION.md`.
+
+---
+
 ## [Version 1.1.0] — 2026-12-01 (Post-Release Maintenance, Analytics, Feedback & Live Operations — Prompts 26–27)
 **Release Type:** Post-Release Minor Upgrade
 

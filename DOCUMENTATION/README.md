@@ -200,3 +200,19 @@ Welcome to the official technical, commercial, and operational documentation rep
     - Anti-cheat validation, rate limits, UTC windows, atomic locks (`409`), and leaderboard privacy filters.
 72. [LIVE OPS VERIFICATION & ANTI-CHEAT REPORT](LIVE_OPS_TESTING.md)
     - Automated test verification covering lifecycle, anti-cheat exploits, privacy redaction, and Admin isolation.
+
+---
+
+### 11. Advanced Live Operations Engine (`Version 1.1.1`)
+73. [ADVANCED LIVE OPERATIONS ARCHITECTURE](ADVANCED_LIVE_OPS.md)
+    - Templates, seasonal track, currency ledger, automated UTC scheduler, eligibility rules, and modular UI architecture.
+74. [DETERMINISTIC SEASONAL PROGRESSION TRACK](SEASONAL_PROGRESSION.md)
+    - Free 10-level Season 1 track (`Convergence of Echoes`), Server XP caps, idempotent claims, and immutable season archiving.
+75. [DETERMINISTIC EVENT SHOP](EVENT_SHOP.md)
+    - Fixed-price Chrono Token shop purchases with zero RNG/loot boxes, stock caps, and inventory integration.
+76. [AUTOMATED UTC EVENT SCHEDULING](EVENT_SCHEDULING.md)
+    - `php artisan live-ops:tick` cron automation for scheduled starts, expirations, ending-soon bulletins, and season archiving.
+77. [CHRONO TOKEN CURRENCY LEDGER](EVENT_CURRENCY.md) & [EVENT REWARDS ARCHITECTURE](EVENT_REWARDS.md)
+    - Non-negative atomic transaction ledger (`EARN`/`SPEND`) and multi-channel deterministic reward unlocks.
+78. [LIVE OPS ADMIN SUITE GUIDE](LIVE_OPS_ADMIN_GUIDE.md) & [LIVE OPS ANALYTICS & DIFFICULTY BALANCE](LIVE_OPS_ANALYTICS.md)
+    - 10-tab Admin Live Ops Suite guide, config-only duplication, challenge balance thresholds, and structured audit trail.

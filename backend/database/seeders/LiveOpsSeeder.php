@@ -7,6 +7,10 @@ use App\Models\EventNotification;
 use App\Models\EventReward;
 use App\Models\LiveEvent;
 use App\Models\LiveEventChallenge;
+use App\Models\LiveEventShopItem;
+use App\Models\LiveEventTemplate;
+use App\Models\LiveSeason;
+use App\Models\LiveSeasonLevel;
 use Illuminate\Database\Seeder;
 
 class LiveOpsSeeder extends Seeder
@@ -334,6 +338,114 @@ class LiveOpsSeeder extends Seeder
                 'message' => 'Optional seasonal directives, Chrono Token Vault rewards, and event rankings are live now.',
                 'created_at' => $nowUtc,
             ]);
+        }
+
+        // 7. Seed Upcoming Scheduled Special Event (for UPCOMING hub & scheduler)
+        $upcoming = LiveEvent::updateOrCreate(
+            ['slug' => 'the-rift-calibration'],
+            [
+                'name' => 'THE RIFT CALIBRATION',
+                'description' => 'Upcoming time-limited temporal calibration directive across Puzzle & Time Trial sectors.',
+                'type' => 'time_limited',
+                'status' => 'scheduled',
+                'starts_at' => $nowUtc->copy()->addDays(1),
+                'ends_at' => $nowUtc->copy()->addDays(8),
+                'reset_period' => 'none',
+                'replay_policy' => 'one_time',
+                'theme_color' => '#00D9FF',
+                'banner_url' => '/assets/screenshots/world-final-last-timeline.png',
+                'icon' => 'clock',
+                'rules' => ['Activates automatically at scheduled UTC start timestamp.'],
+                'modifiers' => ['double_xp' => true],
+            ]
+        );
+        LiveEventChallenge::firstOrCreate(
+            ['event_id' => $upcoming->id, 'title' => 'Calibrate 2 Horizon Prisms'],
+            [
+                'description' => 'Complete 2 puzzle mechanisms cleanly during calibration.',
+                'category' => 'puzzle',
+                'objective_type' => 'COMPLETE_PUZZLE',
+                'difficulty' => 'normal',
+                'target_count' => 2,
+                'points_reward' => 150,
+                'xp_reward' => 250,
+                'token_reward' => 75,
+                'is_active' => true,
+            ]
+        );
+
+        // 8. Seed 8 Reusable Event Templates
+        $templates = [
+            ['slug' => 'tpl-exploration', 'name' => 'Exploration Anomaly Sweep', 'category' => 'exploration', 'description' => 'Discover hidden rooms, locations, and anomalies across timelines.', 'default_event_type' => 'special', 'default_challenges' => [['title' => 'Uncover Secret Anomaly', 'objective_type' => 'DISCOVER_LOCATION', 'target_count' => 2, 'difficulty' => 'normal']]],
+            ['slug' => 'tpl-combat', 'name' => 'Combat Vanguard Surge', 'category' => 'combat', 'description' => 'Defeat hostiles, elites, and boss guardians.', 'default_event_type' => 'weekly', 'default_challenges' => [['title' => 'Neutralize Temporal Hostiles', 'objective_type' => 'KILL', 'target_count' => 10, 'difficulty' => 'normal']]],
+            ['slug' => 'tpl-puzzle', 'name' => 'Temporal Logic Protocol', 'category' => 'puzzle', 'description' => 'Solve alignment mechanisms and phase prism chains.', 'default_event_type' => 'challenge_event', 'default_challenges' => [['title' => 'Complete Alignment Puzzles', 'objective_type' => 'COMPLETE_PUZZLE', 'target_count' => 2, 'difficulty' => 'hard']]],
+            ['slug' => 'tpl-time-trial', 'name' => 'Horizon Speed Trial', 'category' => 'time_trial', 'description' => 'Clear missions and trials under strict time limits.', 'default_event_type' => 'time_limited', 'default_challenges' => [['title' => 'Clear Speedrun Benchmark', 'objective_type' => 'COMPLETE_TIME_TRIAL', 'target_count' => 1, 'difficulty' => 'hard']]],
+            ['slug' => 'tpl-collection', 'name' => 'Relic Reclamation', 'category' => 'collection', 'description' => 'Gather Chrono Shards, Memory Fragments, and Ancient Relics.', 'default_event_type' => 'daily', 'default_challenges' => [['title' => 'Collect Temporal Relics', 'objective_type' => 'COLLECT', 'target_count' => 3, 'difficulty' => 'easy']]],
+            ['slug' => 'tpl-survival', 'name' => 'Zero-Death Endurance', 'category' => 'survival', 'description' => 'Survive temporal distortions cleanly without falling.', 'default_event_type' => 'special', 'default_challenges' => [['title' => 'Survive Timeline Breach', 'objective_type' => 'SURVIVE', 'target_count' => 1, 'difficulty' => 'hard']]],
+            ['slug' => 'tpl-ability', 'name' => 'Chrono Conduit Mastery', 'category' => 'ability', 'description' => 'Channel Time Pulse, Temporal Slow, Dash, Freeze & Reveal.', 'default_event_type' => 'daily', 'default_challenges' => [['title' => 'Activate Chrono Abilities', 'objective_type' => 'USE_ABILITY', 'target_count' => 8, 'difficulty' => 'easy']]],
+            ['slug' => 'tpl-story', 'name' => 'Echoes Archive Spotlight', 'category' => 'story', 'description' => 'Complete focused story & side mission threads.', 'default_event_type' => 'story_event', 'default_challenges' => [['title' => 'Resolve Timeline Mission', 'objective_type' => 'COMPLETE_SIDE_MISSION', 'target_count' => 1, 'difficulty' => 'normal']]],
+        ];
+        foreach ($templates as $tpl) {
+            LiveEventTemplate::updateOrCreate(['slug' => $tpl['slug']], array_merge($tpl, ['is_active' => true]));
+        }
+
+        // 9. Seed Active Seasonal Progression Track: Season 1 — Convergence of Echoes (Free Deterministic Levels 1–10)
+        $season = LiveSeason::updateOrCreate(
+            ['slug' => 'season-1-convergence-of-echoes'],
+            [
+                'name' => 'Season 1: Convergence of Echoes',
+                'description' => 'Complete any optional Live Ops challenges to earn Event XP, climb free Season Levels 1–10, and claim deterministic Chrono Tokens, Titles, Badges, and Profile Frames.',
+                'banner_url' => '/assets/screenshots/world-3-fractured-future.png',
+                'starts_at' => $nowUtc->copy()->subDays(2),
+                'ends_at' => $nowUtc->copy()->addDays(28),
+                'status' => 'active',
+                'max_level' => 10,
+                'xp_per_level' => 150,
+                'featured_achievements' => ['chrono_eclipse_participant', 'chrono_eclipse_master', 'temporal_explorer_live'],
+                'is_immutable' => false,
+            ]
+        );
+
+        $levelDefs = [
+            1 => ['name' => 'Initiate Welcome Bonus', 'type' => 'chrono_tokens', 'tokens' => 25, 'xp' => 50, 'payload' => []],
+            2 => ['name' => 'Rift Walker Badge', 'type' => 'badge', 'tokens' => 40, 'xp' => 75, 'payload' => ['badge_id' => 'season_1_rift_walker']],
+            3 => ['name' => 'Chrono Cache (50 Tokens)', 'type' => 'chrono_tokens', 'tokens' => 50, 'xp' => 100, 'payload' => []],
+            4 => ['name' => 'Title: Echo Seeker', 'type' => 'title', 'tokens' => 30, 'xp' => 100, 'payload' => ['title' => 'Echo Seeker']],
+            5 => ['name' => 'Stellar Conduit Frame', 'type' => 'profile_frame', 'tokens' => 60, 'xp' => 125, 'payload' => ['frame_id' => 'frame_stellar_conduit']],
+            6 => ['name' => 'Relay Fragment Relic', 'type' => 'collectible', 'tokens' => 50, 'xp' => 125, 'payload' => ['collectible_id' => 's1_relay_fragment']],
+            7 => ['name' => 'Title: Anomaly Sentinel', 'type' => 'title', 'tokens' => 65, 'xp' => 150, 'payload' => ['title' => 'Anomaly Sentinel']],
+            8 => ['name' => 'Chrono Reserve (100 Tokens)', 'type' => 'chrono_tokens', 'tokens' => 100, 'xp' => 150, 'payload' => []],
+            9 => ['name' => 'Spectral Aura Theme', 'type' => 'cosmetic', 'tokens' => 80, 'xp' => 200, 'payload' => ['cosmetic_id' => 'spectral_aura_cyan']],
+            10 => ['name' => 'Grand Master Frame & Title', 'type' => 'profile_frame', 'tokens' => 150, 'xp' => 300, 'payload' => ['frame_id' => 'frame_convergence_master', 'title' => 'Convergence Sovereign']],
+        ];
+        foreach ($levelDefs as $lvl => $def) {
+            LiveSeasonLevel::updateOrCreate(
+                ['season_id' => $season->id, 'level' => $lvl],
+                [
+                    'xp_required' => ($lvl - 1) * 150,
+                    'reward_name' => $def['name'],
+                    'reward_type' => $def['type'],
+                    'token_amount' => $def['tokens'],
+                    'xp_bonus' => $def['xp'],
+                    'payload' => $def['payload'],
+                ]
+            );
+        }
+
+        // 10. Seed Deterministic Event Shop Catalog (Zero Loot Boxes / Fixed Exact Token Costs)
+        $shopItems = [
+            ['item_code' => 'shop_badge_eclipse_watch', 'name' => 'Badge: Eclipse Watcher', 'description' => 'Fixed token exchange unlocking the Eclipse Watcher emblem.', 'category' => 'badges', 'reward_type' => 'badge', 'token_cost' => 100, 'payload' => ['badge_id' => 'eclipse_watch']],
+            ['item_code' => 'shop_title_continuum_scribe', 'name' => 'Title: Continuum Scribe', 'description' => 'Equip the Continuum Scribe operative title on profile & leaderboards.', 'category' => 'titles', 'reward_type' => 'title', 'token_cost' => 200, 'payload' => ['title' => 'Continuum Scribe']],
+            ['item_code' => 'shop_frame_temporal_gold', 'name' => 'Temporal Explorer Frame', 'description' => 'Signature gold-cyan horizon profile border.', 'category' => 'profile', 'reward_type' => 'profile_frame', 'token_cost' => 250, 'payload' => ['frame_id' => 'frame_temporal_gold']],
+            ['item_code' => 'shop_cosmetic_violet_wake', 'name' => 'Cosmetic: Violet Rift Wake', 'description' => 'Custom violet particle trail theme saved to your explorer inventory.', 'category' => 'cosmetics', 'reward_type' => 'cosmetic', 'token_cost' => 350, 'payload' => ['cosmetic_id' => 'violet_rift_wake']],
+            ['item_code' => 'shop_collectible_zero_shard', 'name' => 'Special Relic: Zero Horizon Shard', 'description' => 'Commemorative seasonal artifact stored directly in your inventory.', 'category' => 'collectibles', 'reward_type' => 'collectible', 'token_cost' => 300, 'payload' => ['collectible_id' => 'zero_horizon_shard']],
+            ['item_code' => 'shop_special_chrono_emblem', 'name' => 'AERVYN Vanguard Seal', 'description' => 'Collectors seal commemorating participation in Season 1.', 'category' => 'special', 'reward_type' => 'special', 'token_cost' => 500, 'payload' => ['seal_id' => 'vanguard_s1']],
+        ];
+        foreach ($shopItems as $si) {
+            LiveEventShopItem::updateOrCreate(
+                ['item_code' => $si['item_code']],
+                array_merge($si, ['event_id' => $seasonal->id, 'is_published' => true, 'is_active' => true])
+            );
         }
     }
 }

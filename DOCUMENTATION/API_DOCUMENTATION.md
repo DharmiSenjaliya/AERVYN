@@ -306,26 +306,38 @@ All endpoints require `Authorization: Bearer <admin_token>`:
 | `GET` | `/player/feedback` | List authenticated player's own submitted feedback tickets |
 | `POST` | `/player/feedback` | Submit categorized player feedback ticket (`bug`, `gameplay`, `feature`, `performance`, etc.) |
 
-### Player Live Events, Chrono Token Vault & Leaderboards (Auth + Maintenance Guard)
+### Player Live Events, Season Track, Event Shop & Leaderboards (Auth + Maintenance Guard)
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/live-ops/events` | Fetch UTC active/archived events, challenges, progress, Token Vault, wallet, & bulletins |
-| `GET` | `/live-ops/events/{slug}/leaderboard` | Privacy-filtered event leaderboard (`highest_score`, `most_challenges_completed`, `fastest_completion`) |
+| `GET` | `/live-ops/events` / `/live-events` | Fetch UTC active/upcoming/archived events, active season track, Event Shop, wallet, transactions & notification prefs |
+| `GET` | `/live-events/{slug}` | Single event details with server-computed player eligibility & challenge progress |
+| `GET` | `/live-events/{slug}/challenges` / `/progress` / `/rewards` | Scoped event challenges, progress rows, and reward items |
+| `POST` | `/live-events/{slug}/challenges/{challengeId}/complete` | Server-verified completion & reward claim (`403` ineligible, `422` incomplete, `409` duplicate claim) |
 | `POST` | `/live-ops/challenges/{challengeId}/claim` | Authoritatively claim reward for server-completed challenge (`409` on double claim) |
 | `POST` | `/live-ops/rewards/{rewardId}/redeem` | Exchange deterministic Chrono Tokens for Vault Badge/Title/Frame (`409` if already owned) |
+| `GET` | `/live-events/shop` / `/live-events/{slug}/shop` | List published deterministic Event Shop items |
+| `POST` | `/live-events/shop/{itemId}/purchase` | Purchase deterministic Event Shop item using Chrono Tokens (`404` unpublished, `422` insufficient funds, `409` duplicate) |
+| `GET` | `/live-season` | Fetch active deterministic Seasonal Progression track (Levels 1–10) & XP progress |
+| `POST` | `/live-season/levels/{level}/claim` | Claim unlocked Seasonal Level milestone reward (`409` duplicate claim, `422` level unreached) |
+| `GET` | `/live-events/history` | Past/archived events, immutable past seasons, and Chrono Token currency ledger |
+| `GET` / `PUT` | `/live-ops/notification-preferences` | Read or update per-category Live Ops notification toggles |
+| `GET` | `/live-ops/events/{slug}/leaderboard` | Privacy-filtered event leaderboard (`highest_score`, `most_event_points`, `fastest_completion`, `most_challenges_completed`) |
 | `POST` | `/live-ops/actions` | Server-validated gameplay objective action (`USE_ABILITY`, `SURVIVE`, `KILL`; requires active session) |
 | `POST` | `/live-ops/notifications/{id}/read` | Mark player Live Ops notification read |
 
 ### Admin Live Operations Suite (`AdminMiddleware`)
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/admin/live-ops/overview` | Fetch all events, challenges, rewards, participants, notifications & real DB Live Ops analytics |
-| `POST` | `/admin/live-ops/events` | Create new draft Live Event with UTC schedule validation |
-| `PUT` | `/admin/live-ops/events/{id}` | Update event details, modifiers, or UTC dates |
-| `POST` | `/admin/live-ops/events/{id}/status` | Transition lifecycle (`draft`, `scheduled`, `active`, `paused`, `completed`, `archived`; validates completeness before publishing) |
-| `POST` | `/admin/live-ops/challenges` | Create challenge directive with validated target & deterministic reward |
-| `PUT` | `/admin/live-ops/challenges/{id}` | Edit challenge details or active state |
-| `POST` | `/admin/live-ops/challenges/{id}/duplicate` | Duplicate existing challenge configuration |
+| `GET` | `/admin/live-ops/overview` | Fetch events, templates, seasons, shop items, participants, audit logs & challenge difficulty balance KPIs |
+| `POST` / `PUT` | `/admin/live-ops/events` / `/{id}` | Create/edit events with visibility, priority, replay policy, XP caps, level & world eligibility rules |
+| `POST` | `/admin/live-ops/events/{id}/duplicate` | Duplicate config & challenges into draft/preview ONLY (never copies player progress) |
+| `POST` | `/admin/live-ops/events/{id}/status` | Transition lifecycle (`draft`, `scheduled`, `active`, `paused`, `completed`, `archived`; validates completeness) |
+| `POST` / `PUT` | `/admin/live-ops/challenges` / `/{id}` / `/{id}/duplicate` | Create, edit, or duplicate challenge directives |
+| `GET` / `POST` | `/admin/live-ops/templates` / `/{id}/toggle` | List, create, or toggle standardized 8-category event templates |
+| `GET` / `POST` | `/admin/live-ops/seasons` / `/{id}/levels` | Inspect or create seasons; add/update level milestones (blocked `422` if season is immutable) |
+| `GET` / `POST` / `PUT` | `/admin/live-ops/shop-items` / `/{id}` | List, create, publish/unpublish, and price deterministic Event Shop items |
 | `POST` | `/admin/live-ops/rewards` | Add deterministic Vault or milestone reward |
 | `POST` | `/admin/live-ops/notifications` | Broadcast event bulletin notification |
+| `GET` | `/admin/live-ops/audit-logs` / `/analytics` | Structured Live Ops audit trail & per-challenge difficulty balance diagnostics |
+| `POST` | `/admin/live-ops/scheduler/tick` | Manually invoke `php artisan live-ops:tick` UTC transition tick |
 | `GET` | `/admin/live-ops/events/{slug}/leaderboard` | View ranked event leaderboard from Admin suite |

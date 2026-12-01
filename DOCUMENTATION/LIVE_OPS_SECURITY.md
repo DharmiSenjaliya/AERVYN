@@ -13,3 +13,7 @@
 4. **Leaderboard & Admin Isolation:**
    - `PlayerPrivacySetting` hides users with `show_public_profile = false` or `show_leaderboard_profile = false` from public event leaderboards and never leaks `email` or `password`.
    - `/api/admin/live-ops/*` endpoints strictly enforce `AdminMiddleware` (`403` for ordinary players, `401` unauthenticated).
+5. **v1.1.1 Advanced Anti-Cheat, Shop & Audit Protections (`LiveEventProgressionService`):**
+   - `POST /api/live-events/{slug}/challenges/{challengeId}/complete` verifies active event status, eligibility (`min_player_level` / `required_world_id`), and `PlayerEventProgress.current_progress >= target_count`, ignoring forged XP or progress fields.
+   - Unpublished Event Shop items (`is_published = false`) return `404`; out-of-stock or insufficient-token purchases return `422` without negative balances (`lockForUpdate()`); duplicate shop or season claims return `409 Conflict`.
+   - Immutable archived seasons reject level edits (`422`), config-only event duplication excludes player state, and `LiveEventAuditLog` records admin mutations + currency movements.
