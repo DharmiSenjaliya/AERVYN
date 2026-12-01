@@ -24,6 +24,7 @@ import AudioSystem from '../systems/AudioSystem';
 import Badge from '../../components/common/Badge';
 import InventoryModal from './InventoryModal';
 import ChronoAbilityManager, { CHRONO_ABILITIES } from '../abilities/ChronoAbilityManager';
+import { useBranding } from '../../context/BrandingContext';
 
 /**
  * Enhanced In-Game Cinematic HUD Overlay
@@ -31,6 +32,7 @@ import ChronoAbilityManager, { CHRONO_ABILITIES } from '../abilities/ChronoAbili
  * inventory modal trigger, audio toggle, and collectibles status.
  */
 export default function GameHUD({ onPause = () => {}, isMobile = false }) {
+  const { branding } = useBranding();
   const [hudState, setHudState] = useState(GameState.getState());
   const [abilityState, setAbilityState] = useState({
     cooldowns: ChronoAbilityManager.cooldowns,
@@ -174,6 +176,11 @@ export default function GameHUD({ onPause = () => {}, isMobile = false }) {
 
           {/* Current Timeline World Name & Unobtrusive Cloud Save Status Indicator */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+            {branding?.white_label_enabled && branding?.product_name && (
+              <div className="glass-panel hide-mobile" style={{ padding: '0.35rem 0.75rem', fontSize: '0.72rem', fontWeight: 700, color: 'var(--color-cyan)' }}>
+                {branding.product_name}
+              </div>
+            )}
             <div className="glass-panel hide-mobile" style={{ padding: '0.4rem 1rem' }}>
               <Badge variant="cyan" size="sm" pulse={true}>
                 {worldName}

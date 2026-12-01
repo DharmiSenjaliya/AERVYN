@@ -1,58 +1,28 @@
 # AERVYN: ECHOES OF TIME — Buyer Handover & Acceptance Checklist
-**Release:** Version 1.0.0 Commercial Master  
-**Date of Delivery:** November 2026
+**Release:** Version `1.1.2` Commercial Handover Package  
+**Verification Date:** December 1, 2026  
 
-Use this checklist during technical transfer and handover acceptance to verify all software deliverables.
-
----
-
-## 1. Source Code & Package Contents
-- [x] **Backend Source Code (`backend/`):** Full Laravel 12 application with controllers, models, migrations, seeders, and routes.
-- [x] **Frontend Source Code (`frontend/`):** Full React 19 + Vite 8 source tree with 3D engine, game canvas, player portal, and admin suite.
-- [x] **Database Schema & Migrations:** 14 normalized relational migrations covering authentication, progression, inventory, social, and inquiries.
-- [x] **Seeders:** Default achievements, test accounts, and game world configuration seeders.
-- [x] **Configuration Templates:** `.env.example` in both backend and frontend without exposed secrets.
-- [x] **Deployment Templates (`deployment/`):** Verified configs for Nginx, Apache, Systemd, and Supervisor.
-- [x] **Automation Scripts (`scripts/`):** Operational scripts for Windows installation, Linux setup, database backup, restore, and deployment.
-- [x] **Zero Binary Bloat:** No committed `node_modules`, `vendor/`, debug logs, or local `.env` secrets.
+Status Legend: **PASS** | **FAIL** | **BLOCKED** | **NOT TESTED**
 
 ---
 
-## 2. Infrastructure & Environment Setup
-- [ ] **Database Connection:** MySQL 8.0+ running with target database created and populated.
-- [ ] **Environment Configuration:** Backend `.env` configured with production `APP_KEY`, `APP_ENV=production`, `APP_DEBUG=false`, and database credentials.
-- [ ] **Frontend API Endpoint:** `VITE_API_BASE_URL` in frontend `.env` points to valid backend API domain.
-- [ ] **Storage Permissions:** Write permissions verified on `backend/storage/`, `backend/bootstrap/cache/`, and `backend/public/uploads/`.
-- [ ] **SSL / TLS Encryption:** HTTPS certificates active on target domains.
+## 1. Automated & Clean-Environment Acceptance Results
 
----
-
-## 3. Administrative Security & Access Setup
-- [ ] **Initial Admin Sign In:** Administrator logged in at `/admin/login`.
-- [ ] **Password Rotation:** Default admin credentials replaced with strong corporate credentials.
-- [ ] **Role Protection:** Verified that ordinary players cannot access `/admin/*` routes or APIs (enforced with `403 Forbidden`).
-- [ ] **Audit Logging:** Verified that administrative actions log to `admin_activity_logs`.
-
----
-
-## 4. Functional Verification
-- [ ] **Public Landing Page (`/`):** Loads with official logo, 4-world preview cards, system specs, and inquiry form.
-- [ ] **Buyer Demo Mode (`/demo`):** Loads isolated World 1 slice, completes all 3 milestones, redirects to `/demo/complete`.
-- [ ] **3D Gameplay Canvas (`/play`):** 3D engine initializes with smooth locomotion (WASD/Jump/Sprint/Orbit camera).
-- [ ] **Save & Checkpoint Persistence:** Player checkpoints auto-save and restore accurately upon reload.
-- [ ] **World Progression:** Transitions from World 1 to World 2, World 3, and Final Chapter function seamlessly.
-- [ ] **Dual Branching Endings:** Both Ending A and Ending B cutscenes trigger and award corresponding achievements.
-- [ ] **Player Dashboard (`/player/dashboard`):** Real-time level, XP bar, inventory items, and leaderboards update accurately.
-- [ ] **Social Layer (`/social`):** Player search, friend requests, and async challenge trials operate as configured.
-- [ ] **White-Label Branding (`/admin/branding`):** Custom buyer branding and logo upload update public visuals in real time; `RESET TO DEFAULT` restores official AERVYN identity.
-
----
-
-## 5. Handover Acceptance Sign-Off
-
-| Milestone | Sign-Off Status | Date | Verified By |
-|---|---|---|---|
-| **Source Code Transfer** | COMPLETED | November 2026 | Technical Lead |
-| **Automated Test Verification** | COMPLETED (59/59 Passed) | November 2026 | QA Engineer |
-| **Frontend Production Build** | COMPLETED (0 Errors) | November 2026 | Release Engineer |
-| **Commercial Handover Acceptance**| READY FOR BUYER ACCEPTANCE | November 2026 | Product Owner |
+| Acceptance Item | Status | Verification Evidence / Notes |
+| :--- | :---: | :--- |
+| **Source Package Completeness** | **PASS** | [`AERVYN-Echoes-of-Time-v1.1.2-Commercial.zip`](../../handover-package/AERVYN-Echoes-of-Time-v1.1.2-Commercial.zip) (`696` clean files, `64,341,285` bytes); zero `.env`, secrets, `vendor/`, `node_modules/`, logs, real uploads, or Vite starter leftovers. |
+| **Clean Installation & Dependencies** | **PASS** | Extracted clean archive to temp directory; `composer install --no-dev --optimize-autoloader` (`78` pkgs) and `npm install && npm run build` (`2971` modules, `2.21s`) succeeded. |
+| **Fresh Database Setup** | **PASS** | Executed all `26` migrations + 4 content seeders (`AdminGameContentSeeder`, `AchievementSeeder`, `SideMissionsAndCollectiblesSeeder`, `LiveOpsSeeder`) cleanly on fresh `aervyn_buyer_verify_tmp` (`60` tables, `0` SQL errors). |
+| **Admin Account & Role Permissions** | **PASS** | Created admin cleanly via `php artisan aervyn:create-admin`; verified admin login (`200`), player admin route rejection (`403`), guest API block (`401`). |
+| **Player Registration & Login** | **PASS** | Registered & authenticated clean player via `POST /api/auth/register` (`201`, Sanctum token returned). |
+| **Game Launcher & Campaign Worlds** | **PASS** | Built SPA routes verified; World 1–4 scenes lazy-chunked (`GameEngine.jsx`) and WebGL canvas verified active (`webglReady: true`) in Headless Chrome. |
+| **Save & Checkpoint Persistence** | **PASS** | `POST /api/game/save` (`200`) persisted checkpoint `courtyard_altar` verified via `GET /api/game/state?world=world_1&slot=1` (`200`). |
+| **Achievements, Leaderboard, Social & Live Ops** | **PASS** | Verified `200` on `/api/player/achievements`, `/api/live-ops/events`, and `/api/social/hub` on fresh seeded install + `138` PHPUnit suite pass. |
+| **Commercial License Records & Security** | **PASS** | Admin-only CRUD, contractual reason checks, audit history, formula-safe CSV export (no `internal_notes`), `401`/`403` isolation, and zero offline DRM lockouts (`CommercialLicensingTest`). |
+| **White-Label Configuration & Upload Security** | **PASS** | Custom branding roundtrip + `POST /api/admin/branding/reset` restored `/assets/aervyn-logo.png`; HTML/XSS text injection, disguised `<svg>` favicon upload, & undersized logos rejected (`422`); security settings isolated. |
+| **Buyer Demo Isolation** | **PASS** | Public `/demo` & `/api/buyer-demo/sample-data` (`200`) isolated without mutating live player accounts. |
+| **Responsive Layout & Browser Console** | **PASS** | Headless Chrome verified `0px` horizontal overflow (`390x844` mobile & `1440x900` desktop) and `0` JS console errors on clean preview build. |
+| **Database Backup & Restore Drill** | **PASS** | Real `mysqldump --single-transaction --quick` (`159,299` bytes) + `DROP` + `mysql` restore verified against temp DB (`RESTORED_LICENSES=1; USERS=2`). |
+| **Documentation & Agreement Templates** | **PASS** | All `12` Buyer PDFs (`DOCUMENTATION/buyer-handover-pdfs/`), Discussion-Draft Agreement (`.docx`/`.pdf`/`.md`), and 4 Asset/Dependency IP disclosures delivered. |
+| **Target Production Host HTTPS / TLS & SMTP** | **NOT TESTED** | Buyer must verify TLS certificates, Nginx + PHP-FPM + OPcache config, and live SMTP relay (`MAIL_MAILER=log` default) on final hosting domain. |
+| **Physical Mobile Thermal / Battery Draw** | **NOT TESTED** | Emulated mobile WebGL & layout passed (`0px` overflow); physical device long-session thermals depend on target hardware. |

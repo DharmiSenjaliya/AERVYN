@@ -75,6 +75,7 @@ export default function AdminLayout() {
     { label: 'Support & Feedback', path: '/admin/feedback', icon: Megaphone },
     { label: 'Buyer Inquiries', path: '/admin/inquiries', icon: Mail },
     { label: 'Buyer Demo Access', path: '/admin/buyer-demo', icon: Key },
+    { label: 'Licensing & Handover', path: '/admin/licensing', icon: ShieldCheck },
     { label: 'Analytics', path: '/admin/analytics', icon: BarChart3 },
     { label: 'Reports & CSV', path: '/admin/reports', icon: FileSpreadsheet },
     { label: 'Admin Accounts', path: '/admin/users', icon: ShieldCheck },

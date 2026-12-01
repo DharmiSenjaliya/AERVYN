@@ -42,6 +42,17 @@ All notable changes to the *AERVYN: ECHOES OF TIME* codebase are documented here
 - **Controlled Load Testing & Performance Documentation (`LOAD_TEST_RESULTS.md` + 9 guides):**
   - Executed controlled 315-request local concurrency/spike tests (`5 -> 35 -> 5` VUs and up to `50` VUs against single-worker `php artisan serve`: `0` HTTP `5xx` or `429` errors; server processing `18.9ms–136.1ms` avg), and published `PERFORMANCE_BASELINE.md`, `LOAD_TEST_PLAN.md`, `LOAD_TEST_RESULTS.md`, `DATABASE_OPTIMIZATION.md`, `API_PERFORMANCE.md`, `THREE_JS_OPTIMIZATION.md`, `MOBILE_PERFORMANCE.md`, `SCALABILITY_ARCHITECTURE.md`, `PRODUCTION_CAPACITY_GUIDE.md`, and `PERFORMANCE_MONITORING.md`.
 
+### Commercial Licensing, White-Label Hardening & Buyer Handover Package
+- **Admin-Only Commercial Licensing Ledger (`2026_12_01_600001_create_commercial_licenses_tables.php`, `CommercialLicense`, `CommercialLicenseAuditLog`, `AdminLicenseController`, `AdminLicensingPage.jsx`):**
+  - Added `/admin/licensing` management UI and admin-only REST routes (`/api/admin/licenses*`) covering all 5 models (`full_ownership`, `non_exclusive`, `exclusive`, `white_label`, `custom`), mandatory reason on suspend/revoke, full audit log history, and formula-safe CSV export (`internal_notes` excluded). Zero intrusive offline DRM checks.
+  - Added `CreateAdminCommand` (`php artisan aervyn:create-admin`) for clean buyer installation without hardcoded dev passwords, fixed `bootstrap/app.php` `redirectGuestsTo` returning clean `401` JSON on all `/api/*` routes, and updated `AdminGameContentSeeder` so sample feedback/sessions never crash or populate on fresh buyer databases.
+- **White-Label Hardening (`AdminBrandingController`, `AdminSettingController`, `LandingPage.jsx`, `LoadingScreen.jsx`, `GameHUD.jsx`, `AdminBrandingPage.jsx`):**
+  - Enforced `<script>`/`<svg>`/event-handler blocking and `strip_tags()` across branding fields, strict `http/https` website scheme validation, pixel bounds (`32x32–2048x2048`) and `getimagesize()` validation on logos, PNG/ICO checks on favicons, and strict isolation of `branding`/`features`/`security`/`maintenance` keys from `AdminSettingController`.
+  - Fixed `LandingPage.jsx` (`branding.product_name`), wired `LoadingScreen.jsx` & `GameHUD.jsx` cleanly to `useBranding()`, and added a live `Game HUD` preview tab in `AdminBrandingPage.jsx` while preserving `/assets/aervyn-logo.png`.
+- **Asset/Dependency IP Audit, Handover PDFs, Agreement Templates & Clean Package (`package-buyer-release.ps1`):**
+  - Published `COMMERCIAL_LICENSING_ARCHITECTURE.md`, `THIRD_PARTY_ASSET_LICENSE_AUDIT.md`, `DEPENDENCY_LICENSE_MANIFEST.md`, `OPEN_SOURCE_NOTICES.md`, `ASSET_OWNERSHIP_AND_RIGHTS.md` (flagging GSAP Standard License, `webgl-constants` MIT `LICENSE` metadata omission, and unused Vite template files).
+  - Delivered `12` branded PDF manuals in `DOCUMENTATION/buyer-handover-pdfs/`, discussion-draft Agreement in `DOCUMENTATION/contracts/` (`.docx`/`.pdf`/`.md`), and sanitized `AERVYN-Echoes-of-Time-v1.1.2-Commercial.zip` verified end-to-end against an isolated clean MySQL install & `mysqldump` restore drill.
+
 ---
 
 ## [Version 1.1.1] — 2026-12-01 (Advanced Live Operations Engine & Seasonal Progression)

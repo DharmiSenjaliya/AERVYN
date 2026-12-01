@@ -59,8 +59,8 @@ export default function LandingPage() {
 
   // Dynamic Product Content from Admin CMS
   const [content, setContent] = useState({
-    hero_title: branding.gameTitle || 'AERVYN: ECHOES OF TIME',
-    tagline: branding.tagline || 'CHANGE THE PAST. SURVIVE THE PRESENT. DISCOVER THE FUTURE.',
+    hero_title: branding?.product_name || 'AERVYN: ECHOES OF TIME',
+    tagline: branding?.tagline || 'CHANGE THE PAST. SURVIVE THE PRESENT. DISCOVER THE FUTURE.',
     intro_text: 'An original, story-driven 3D adventure through fractured timelines. Uncover the mystery of the ancient Chrono Keystone, traverse corrupted eras, solve environmental puzzles, and restore the continuum.',
     overview_heading: 'A High-Performance Web-First 3D Gaming Product',
     overview_text: 'Built from the ground up without heavy external binary bloat, AERVYN pairs a responsive Three.js runtime with a battle-tested Laravel 12 backend to deliver seamless cross-platform performance, instant load times, and an immersive single-player campaign.',

@@ -258,3 +258,15 @@ Welcome to the official technical, commercial, and operational documentation rep
     - Controlled warm, concurrency (`5–50` VUs), and spike (`5 -> 35 -> 5` VUs) execution results with server vs wall-clock bottleneck analysis.
 93. [SCALABILITY ARCHITECTURE](SCALABILITY_ARCHITECTURE.md) & [PRODUCTION CAPACITY GUIDE](PRODUCTION_CAPACITY_GUIDE.md)
     - Production PHP-FPM/OPcache/Nginx/MySQL/Redis scaling topology and unverified vs measured capacity planning guidance.
+
+---
+
+### 15. Commercial Licensing, IP Audit & Buyer Handover (`Version 1.1.2`)
+94. [COMMERCIAL LICENSING ARCHITECTURE](COMMERCIAL_LICENSING_ARCHITECTURE.md)
+    - Detailed rights matrix across all 5 commercial models (Full Ownership Transfer, Non-Exclusive, Exclusive, White-Label, Custom) and offline self-hosted continuity policy.
+95. [THIRD-PARTY ASSET LICENSE AUDIT](THIRD_PARTY_ASSET_LICENSE_AUDIT.md) & [ASSET OWNERSHIP & RIGHTS](ASSET_OWNERSHIP_AND_RIGHTS.md)
+    - Full audit separating Seller-authored code/assets from third-party libraries and excluded Vite starter files.
+96. [DEPENDENCY LICENSE MANIFEST](DEPENDENCY_LICENSE_MANIFEST.md) & [OPEN SOURCE NOTICES](OPEN_SOURCE_NOTICES.md)
+    - Verified Composer (`113`) & NPM (`262`) package license inventory, flagging GSAP Standard terms & required notices.
+97. **Buyer Handover PDF Suite (`buyer-handover-pdfs/*.pdf`) & Commercial Agreement Templates (`contracts/*`)**
+    - 12 branded handover PDF manuals plus editable `.docx`, `.pdf`, and `.md` Commercial Agreement discussion drafts.

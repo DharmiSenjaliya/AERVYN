@@ -32,9 +32,21 @@ class AdminSettingController extends Controller
         ]);
 
         $updatedKeys = [];
+        $blockedPrefixes = ['white_label_', 'feature_', 'maintenance_', 'auth_', 'security_', 'db_', 'app_key'];
         foreach ($validated['settings'] as $item) {
-            GameSetting::where('key', $item['key'])->update(['value' => $item['value'] ?? '']);
-            $updatedKeys[] = $item['key'];
+            $key = (string) $item['key'];
+            foreach ($blockedPrefixes as $prefix) {
+                if (str_starts_with(strtolower($key), $prefix)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => "Setting key '{$key}' must be managed through its dedicated controller.",
+                    ], 422);
+                }
+            }
+            GameSetting::where('key', $key)
+                ->whereNotIn('category', ['branding', 'features', 'security', 'maintenance'])
+                ->update(['value' => trim(strip_tags((string) ($item['value'] ?? '')))]);
+            $updatedKeys[] = $key;
         }
 
         AdminActivityLog::log(

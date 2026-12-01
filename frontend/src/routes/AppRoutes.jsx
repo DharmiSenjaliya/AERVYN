@@ -59,6 +59,7 @@ const MediaManagementPage = lazy(() => import('../pages/admin/MediaManagementPag
 const AdminSocialPage = lazy(() => import('../pages/admin/AdminSocialPage'));
 const AdminInquiriesPage = lazy(() => import('../pages/admin/AdminInquiriesPage'));
 const AdminBuyerDemoPage = lazy(() => import('../pages/admin/AdminBuyerDemoPage'));
+const AdminLicensingPage = lazy(() => import('../pages/admin/AdminLicensingPage'));
 const AdminBrandingPage = lazy(() => import('../pages/admin/AdminBrandingPage'));
 const AdminProductContentPage = lazy(() => import('../pages/admin/AdminProductContentPage'));
 const AdminSideContentPage = lazy(() => import('../pages/admin/AdminSideContentPage'));
@@ -201,6 +202,7 @@ export default function AppRoutes() {
           <Route path="reports" element={<AnalyticsPage />} />
           <Route path="inquiries" element={<AdminInquiriesPage />} />
           <Route path="buyer-demo" element={<AdminBuyerDemoPage />} />
+          <Route path="licensing" element={<AdminLicensingPage />} />
           <Route path="branding" element={<AdminBrandingPage />} />
           <Route path="product-content" element={<AdminProductContentPage />} />
           <Route path="product-settings" element={<AdminBrandingPage />} />

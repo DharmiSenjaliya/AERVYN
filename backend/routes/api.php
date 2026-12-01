@@ -39,6 +39,7 @@ use App\Http\Controllers\BuyerInquiryController;
 use App\Http\Controllers\Admin\AdminInquiryController;
 use App\Http\Controllers\BrandingController;
 use App\Http\Controllers\Admin\AdminBrandingController;
+use App\Http\Controllers\Admin\AdminLicenseController;
 use App\Http\Controllers\Admin\AdminProductContentController;
 use App\Http\Controllers\BuyerDemoController;
 use App\Http\Controllers\Admin\AdminBuyerDemoController;
@@ -322,6 +323,14 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/inquiries/analytics', [AdminInquiryController::class, 'analytics']);
         Route::get('/inquiries/{id}', [AdminInquiryController::class, 'show']);
         Route::put('/inquiries/{id}', [AdminInquiryController::class, 'update']);
+
+        // 14B. Commercial License Records & Handover Governance (Admin-Only)
+        Route::get('/licenses', [AdminLicenseController::class, 'index']);
+        Route::post('/licenses', [AdminLicenseController::class, 'store']);
+        Route::get('/licenses/export', [AdminLicenseController::class, 'export'])->middleware('throttle:auth');
+        Route::put('/licenses/{id}', [AdminLicenseController::class, 'update']);
+        Route::post('/licenses/{id}/status', [AdminLicenseController::class, 'updateStatus']);
+        Route::get('/licenses/{id}/history', [AdminLicenseController::class, 'history']);
 
         // 15. Product Settings, White-Label & Feature Flags
         Route::get('/branding', [AdminBrandingController::class, 'index']);

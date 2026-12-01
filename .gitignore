@@ -54,3 +54,4 @@ backups/*.sql.gz
 .phpunit.result.cache
 backend/.phpunit.result.cache
 *.log
+handover-package/

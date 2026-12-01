@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
 import Logo from './Logo';
 import Button from './Button';
+import { useBranding } from '../../context/BrandingContext';
 
 /**
  * Cinematic AERVYN Loading Screen
@@ -19,6 +20,7 @@ export default function LoadingScreen({
   onRetry = () => window.location.reload(),
   stallTimeoutMs = 20000
 }) {
+  const { branding } = useBranding();
   const [loreIndex, setLoreIndex] = useState(0);
   const [stalled, setStalled] = useState(false);
 
@@ -183,7 +185,7 @@ export default function LoadingScreen({
           textAlign: 'center'
         }}
       >
-        AERVYN: ECHOES OF TIME
+        {branding?.white_label_enabled && branding?.product_name ? branding.product_name : 'AERVYN: ECHOES OF TIME'}
       </div>
 
       {/* Loading Status Message */}

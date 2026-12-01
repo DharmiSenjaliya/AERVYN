@@ -61,7 +61,7 @@ class AdminBrandingController extends Controller
             'company_name' => 'nullable|string|max:100',
             'company_description' => 'nullable|string|max:500',
             'support_email' => 'nullable|email|max:100',
-            'website_url' => 'nullable|url|max:255',
+            'website_url' => ['nullable', 'url:http,https', 'max:255'],
             'footer_text' => 'nullable|string|max:255',
             'primary_color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'secondary_color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
@@ -69,6 +69,22 @@ class AdminBrandingController extends Controller
             'landing_title' => 'nullable|string|max:150',
             'landing_description' => 'nullable|string|max:300',
         ]);
+
+        $textFields = [
+            'product_name',
+            'tagline',
+            'company_name',
+            'company_description',
+            'footer_text',
+            'landing_title',
+            'landing_description',
+        ];
+        foreach ($textFields as $field) {
+            if (!empty($validated[$field])) {
+                $this->assertSafeBrandingText($validated[$field], $field);
+                $validated[$field] = trim(strip_tags((string) $validated[$field]));
+            }
+        }
 
         GameSetting::set('white_label_enabled', $validated['white_label_enabled'] ? 'true' : 'false', 'Toggle white-label custom branding', 'branding');
         GameSetting::set('white_label_product_name', $validated['product_name'] ?? '', 'Custom product name', 'branding');
@@ -104,13 +120,16 @@ class AdminBrandingController extends Controller
     public function uploadLogo(Request $request): JsonResponse
     {
         $request->validate([
-            'logo' => 'required|image|mimes:png,jpg,jpeg,webp|max:2048',
+            'logo' => 'required|image|mimes:png,jpg,jpeg,webp|max:2048|dimensions:min_width=32,min_height=32,max_width=2048,max_height=2048',
         ]);
 
         $file = $request->file('logo');
-        $rawHead = @file_get_contents($file->getRealPath(), false, null, 0, 2048);
-        if ($rawHead !== false && preg_match('/<\?php|<script|<svg|<\?=/i', $rawHead)) {
+        $rawBytes = @file_get_contents($file->getRealPath());
+        if ($rawBytes !== false && preg_match('/<\?php|<script|<svg|<\?=|<iframe|on\w+\s*=/i', $rawBytes)) {
             abort(422, 'Uploaded logo contains disallowed active content.');
+        }
+        if (@getimagesize($file->getRealPath()) === false) {
+            abort(422, 'Uploaded logo is not a valid raster image.');
         }
 
         $uploadDir = public_path('uploads/branding');
@@ -154,9 +173,17 @@ class AdminBrandingController extends Controller
         ]);
 
         $file = $request->file('favicon');
-        $rawHead = @file_get_contents($file->getRealPath(), false, null, 0, 1024);
-        if ($rawHead !== false && preg_match('/<\?php|<script/i', $rawHead)) {
+        $rawBytes = @file_get_contents($file->getRealPath());
+        if ($rawBytes !== false && preg_match('/<\?php|<script|<svg|<\?=|<iframe|on\w+\s*=/i', $rawBytes)) {
             abort(422, 'Uploaded favicon contains disallowed active content.');
+        }
+
+        $guessedExt = strtolower((string) $file->guessExtension());
+        if ($guessedExt === 'png') {
+            $dims = @getimagesize($file->getRealPath());
+            if ($dims === false || $dims[0] < 16 || $dims[1] < 16 || $dims[0] > 512 || $dims[1] > 512) {
+                abort(422, 'Favicon PNG must be between 16x16 and 512x512 pixels.');
+            }
         }
 
         $uploadDir = public_path('uploads/branding');
@@ -290,5 +317,12 @@ class AdminBrandingController extends Controller
             'message' => 'Feature flags updated successfully.',
             'features' => $validated['features'],
         ]);
+    }
+
+    private function assertSafeBrandingText(string $value, string $field): void
+    {
+        if (preg_match('/<\?php|<\?=|<script|<\/script|<iframe|<svg|javascript:|on\w+\s*=/i', $value)) {
+            abort(422, "Branding field '{$field}' contains disallowed HTML or active script content.");
+        }
     }
 }

@@ -460,55 +460,7 @@ class AdminGameContentSeeder extends Seeder
             Collectible::updateOrCreate(['id' => $c['id']], $c);
         }
 
-        // 4. Seed Real Feedback Tickets
-        $feedbackSamples = [
-            [
-                'player_name' => 'AetherSeeker',
-                'player_email' => 'aether@aervyn.local',
-                'category' => 'gameplay',
-                'subject' => 'Jump distance during sprint feels responsive',
-                'message' => 'The sprint-jump transition in World 1 courtyard is super smooth. Loving the new camera angle!',
-                'status' => 'resolved',
-                'admin_notes' => 'Acknowledged. Camera spring system verified on 60fps.',
-                'resolved_at' => now()->subDays(1),
-            ],
-            [
-                'player_name' => 'TimeBreaker',
-                'player_email' => 'breaker@aervyn.local',
-                'category' => 'bug',
-                'subject' => 'Phase bridge terminal prompt collision',
-                'message' => 'In World 3, if I stand too far on the left edge of the bridge terminal, [E] prompt flickers.',
-                'status' => 'in_progress',
-                'admin_notes' => 'Investigating proximity radius in PhaseBridgeTerminal.jsx. Increased from 2.8 to 3.2.',
-                'resolved_at' => null,
-            ],
-            [
-                'player_name' => 'NexusPilot',
-                'player_email' => 'pilot@aervyn.local',
-                'category' => 'graphics',
-                'subject' => 'Zero Horizon visual aesthetics are stunning',
-                'message' => 'The reflection mirrors in World 4 showing the other three worlds are breathtaking. Great cinematic work!',
-                'status' => 'new',
-                'admin_notes' => null,
-                'resolved_at' => null,
-            ],
-            [
-                'player_name' => 'CyberDrifter',
-                'player_email' => 'drifter@aervyn.local',
-                'category' => 'audio',
-                'subject' => 'Add option to adjust typewriter sound blip volume',
-                'message' => 'The typewriter blips during dialogue are cool, but having a dedicated slider in settings would be great.',
-                'status' => 'new',
-                'admin_notes' => null,
-                'resolved_at' => null,
-            ],
-        ];
-
-        foreach ($feedbackSamples as $f) {
-            Feedback::firstOrCreate(['subject' => $f['subject']], $f);
-        }
-
-        // 5. Seed Real Game Settings
+        // 4. Seed Default Game Settings (Always safe on fresh buyer databases)
         $settings = [
             ['key' => 'game_title', 'value' => 'AERVYN: Echoes of Time', 'description' => 'Official product title', 'category' => 'general'],
             ['key' => 'game_tagline', 'value' => 'Echoes of Time', 'description' => 'Brand subtitle', 'category' => 'general'],
@@ -522,19 +474,22 @@ class AdminGameContentSeeder extends Seeder
             GameSetting::updateOrCreate(['key' => $s['key']], $s);
         }
 
-        // 6. Seed Sample Game Sessions for existing players
-        $sampleSessions = [
-            ['user_id' => 2, 'world_id' => 'world_1', 'started_at' => now()->subHours(5), 'ended_at' => now()->subHours(4)->addMinutes(35), 'duration_seconds' => 2100, 'xp_earned' => 500, 'completed' => true],
-            ['user_id' => 2, 'world_id' => 'world_2', 'started_at' => now()->subHours(4), 'ended_at' => now()->subHours(3)->addMinutes(10), 'duration_seconds' => 1800, 'xp_earned' => 750, 'completed' => true],
-            ['user_id' => 2, 'world_id' => 'world_3', 'started_at' => now()->subHours(3), 'ended_at' => now()->subHours(1)->addMinutes(50), 'duration_seconds' => 4200, 'xp_earned' => 1000, 'completed' => true],
-            ['user_id' => 2, 'world_id' => 'world_final', 'started_at' => now()->subHours(1), 'ended_at' => now()->subMinutes(15), 'duration_seconds' => 2700, 'xp_earned' => 1500, 'completed' => true],
-        ];
+        // 5. Optional Local Dev Sample Sessions & Feedback (Only if a demo player account already exists in local dev)
+        $demoPlayer = app()->environment('local', 'testing') ? User::where('role', 'player')->first() : null;
+        if ($demoPlayer) {
+            $sampleSessions = [
+                ['user_id' => $demoPlayer->id, 'world_id' => 'world_1', 'started_at' => now()->subHours(5), 'ended_at' => now()->subHours(4)->addMinutes(35), 'duration_seconds' => 2100, 'xp_earned' => 500, 'completed' => true],
+                ['user_id' => $demoPlayer->id, 'world_id' => 'world_2', 'started_at' => now()->subHours(4), 'ended_at' => now()->subHours(3)->addMinutes(10), 'duration_seconds' => 1800, 'xp_earned' => 750, 'completed' => true],
+                ['user_id' => $demoPlayer->id, 'world_id' => 'world_3', 'started_at' => now()->subHours(3), 'ended_at' => now()->subHours(1)->addMinutes(50), 'duration_seconds' => 4200, 'xp_earned' => 1000, 'completed' => true],
+                ['user_id' => $demoPlayer->id, 'world_id' => 'world_final', 'started_at' => now()->subHours(1), 'ended_at' => now()->subMinutes(15), 'duration_seconds' => 2700, 'xp_earned' => 1500, 'completed' => true],
+            ];
 
-        foreach ($sampleSessions as $ss) {
-            GameSession::firstOrCreate(
-                ['user_id' => $ss['user_id'], 'world_id' => $ss['world_id'], 'started_at' => $ss['started_at']],
-                $ss
-            );
+            foreach ($sampleSessions as $ss) {
+                GameSession::firstOrCreate(
+                    ['user_id' => $ss['user_id'], 'world_id' => $ss['world_id'], 'started_at' => $ss['started_at']],
+                    $ss
+                );
+            }
         }
     }
 }

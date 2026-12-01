@@ -741,6 +741,7 @@ export default function AdminBrandingPage() {
                 { id: 'dashboard', label: 'Dashboard' },
                 { id: 'loading', label: 'Loading' },
                 { id: 'menu', label: 'Main Menu' },
+                { id: 'hud', label: 'Game HUD' },
                 { id: 'footer', label: 'Footer' }
               ].map((tab) => (
                 <button
@@ -866,6 +867,24 @@ export default function AdminBrandingPage() {
                     <button style={{ padding: '0.5rem', background: 'transparent', color: '#FFF', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '4px' }}>
                       CONTINUE
                     </button>
+                  </div>
+                </div>
+              )}
+
+              {/* 5B. Game HUD Preview */}
+              {previewTab === 'hud' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.7rem', background: 'rgba(255,255,255,0.03)', borderRadius: '6px', border: `1px solid ${activePrimary}44` }}>
+                    <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#FFFFFF' }}>{activeProduct}</div>
+                    <span style={{ fontSize: '0.7rem', padding: '0.18rem 0.5rem', background: `${activePrimary}22`, color: activePrimary, borderRadius: '4px' }}>
+                      WORLD 1: LOST KINGDOM
+                    </span>
+                  </div>
+                  <div style={{ height: '6px', background: 'rgba(255,255,255,0.1)', borderRadius: '3px', overflow: 'hidden' }}>
+                    <div style={{ width: '75%', height: '100%', background: `linear-gradient(90deg, ${activeSecondary}, ${activePrimary})` }} />
+                  </div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', textAlign: 'center' }}>
+                    Brand accent & title synchronize cleanly with HUD overlays without touching 3D gameplay mechanics.
                   </div>
                 </div>
               )}
