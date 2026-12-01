@@ -12,6 +12,7 @@ class SaveSystemManager {
     this.autoSaveInterval = null;
     this.heartbeatInterval = null;
     this.lastSavedTimestamp = Date.now();
+    this.lastRevisions = {};
     this.activeSlot = (() => {
       try {
         const stored = localStorage.getItem('aervyn_active_save_slot');
@@ -22,11 +23,36 @@ class SaveSystemManager {
       }
     })();
 
-    // Listen to network status for auto-syncing offline cached saves
+    // Listen to network status & browser tab lifecycle for safe auto-sync
     if (typeof window !== 'undefined') {
       window.addEventListener('online', () => {
         this.flushOfflineQueue();
       });
+    }
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && GameState.getState().currentScene === 'playing') {
+          this.saveProgress();
+        }
+      });
+    }
+  }
+
+  getRevisionKey(slot, worldId) {
+    return `${slot}_${worldId || 'world_1'}`;
+  }
+
+  async trackEvent(eventName, metadata = {}) {
+    try {
+      const state = GameState.getState();
+      await api.post('/analytics/event', {
+        event_name: eventName,
+        world_id: state.worldId || null,
+        save_slot: this.activeSlot,
+        metadata
+      });
+    } catch {
+      // Non-blocking analytics
     }
   }
 
@@ -115,6 +141,8 @@ class SaveSystemManager {
           characterRelationships: p.character_relationships || GameState.getState().characterRelationships || {}
         });
 
+        const rev = Number(res.data.save_revision || p.save_revision || 1);
+        this.lastRevisions[this.getRevisionKey(targetSlot, p.world_id || activeWorld)] = rev;
         this.notifySaveStatus('saved', { cloud: true });
         return res.data;
       }
@@ -197,23 +225,55 @@ class SaveSystemManager {
       console.warn('LocalStorage quota warning:', storageErr);
     }
 
+    const revKey = this.getRevisionKey(slot, state.worldId);
+    if (!customPayload && this.lastRevisions[revKey]) {
+      payload.expected_revision = this.lastRevisions[revKey];
+    }
+
     try {
       const res = await api.post('/game/save', payload);
+      if (res.data?.save_revision) {
+        this.lastRevisions[revKey] = Number(res.data.save_revision);
+      }
       this.notifySaveStatus('saved', { cloud: true });
       return res.data;
     } catch (err) {
       const statusCode = err?.response?.status;
+      if (statusCode === 409) {
+        const serverRev = Number(err?.response?.data?.server_revision || 1);
+        this.lastRevisions[revKey] = serverRev;
+        this.notifySaveStatus('save_conflict', {
+          cloud: false,
+          message: err?.response?.data?.message || 'Cloud conflict detected; server revision synced.'
+        });
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(
+            new CustomEvent('aervyn:notify', {
+              detail: {
+                type: 'warning',
+                title: 'SAVE REVISION SYNCED',
+                message: 'Newer cloud session state detected. Synchronized revision cleanly.',
+                duration: 4000
+              }
+            })
+          );
+        }
+        return { status: 'conflict', server_revision: serverRev, message: err?.response?.data?.message };
+      }
+
       const isClientRejection = statusCode && statusCode >= 400 && statusCode < 500;
       if (isClientRejection) {
         this.notifySaveStatus('save_failed', {
           cloud: false,
           message: err?.response?.data?.message || 'Save rejected by server.'
         });
+        this.trackEvent('SAVE_FAILED', { status_code: statusCode });
         return { status: 'error', message: err?.response?.data?.message || 'SAVE FAILED' };
       }
 
       console.warn('Backend save failed; queued into offline retry sync pool:', err.message);
       this.enqueueOfflineSave(payload);
+      this.trackEvent('SAVE_FAILED', { status_code: 0, reason: 'network' });
       this.notifySaveStatus('save_failed_retrying', {
         cloud: false,
         message: 'SAVE FAILED — Retrying...'

@@ -1,12 +1,12 @@
 # AERVYN: ECHOES OF TIME — Quality Assurance & Testing Report
-**Document Version:** `1.0.0` (Prompt 25 Production Release Promotion & Verification)  
+**Document Version:** `1.1.0` (Prompt 26 Post-Release Upgrade, Maintenance & Analytics Verification)  
 **Execution Date:** December 1, 2026  
 **Environment:** Windows 11 / PHP 8.2 / MySQL 8.0 / Node.js v26.13.0 / Vite v8.3.8 / Chrome Headless WebGL
 
 ---
 
 ## 1. Automated Backend Test Suite Execution (PHPUnit 11)
-Executed against live MySQL schema `aervyn_db` after final `1.0.0` promotion & CORS hardening:
+Executed against live MySQL schema `aervyn_db` after final `1.1.0` promotion:
 
 ```text
    PASS  Tests\Unit\ExampleTest (1 test)
@@ -24,29 +24,27 @@ Executed against live MySQL schema `aervyn_db` after final `1.0.0` promotion & C
    PASS  Tests\Feature\SideContentAndReplayabilityTest (9 tests)
    PASS  Tests\Feature\SocialApiTest (15 tests)
    PASS  Tests\Feature\StoryAndDialogueTest (9 tests)
+   PASS  Tests\Feature\PostReleaseV11Test (5 tests — telemetry allowlist/privacy, save_revision 409 conflict, maintenance 503 enforcement, feedback permissions & lead status history, profile progression summary)
    PASS  Tests\Feature\UserJourneyE2ETest (4 tests)
 
-Tests:    114 passed (1705 assertions)
-Duration: 9.07s
+Tests:    119 passed (1784 assertions)
+Duration: 10.54s
 Status:   100% PASS RATE — ZERO FAILURES, ZERO SKIPPED TESTS
 ```
 
 ---
 
 ## 2. Frontend Production Build Verification (Vite 8)
-- `npm run build` (`vite v8.3.8`): **`2958` modules transformed**, built in **`879ms`**, **0 build errors** (`dist/index.html` `3.23 kB`, entry chunk `67.81 kB`, `vendor-react` `250.49 kB`, `vendor-three` `922.02 kB`, 0 hardcoded localhost API URLs in `dist/assets/*.js`).
+- `npm run build` (`vite v8.3.8`): **`2958` modules transformed**, built in **`929ms`**, **0 build errors** (`dist/index.html` `3.23 kB`, entry chunk `67.81 kB`, `vendor-react` `250.49 kB`, `vendor-three` `922.02 kB`, 0 hardcoded localhost API URLs in `dist/assets/*.js`).
 
 ---
 
 ## 3. Live Headless Browser, Security, Backup & Restore Results
-- **Live Chrome CDP Verification (`1.0.0`):**
-  - `GET /api/health` returned `200 ok` with `"version": "1.0.0"`, `database: ok`, `cache: ok`, `storage: ok`.
-  - SEO/brand check verified `<title>`, canonical, `og:title`, favicon, and loaded `aervyn-logo.png`.
-  - Unauthenticated `/dashboard`, `/world-select`, and `/admin` redirected cleanly to `/login` and `/admin/login`.
-  - `/product` displayed `1.0.0` (with zero `1.0.0-rc` remnants); `/buyer-demo` loaded cleanly (`0px` overflow); authenticated `/game` -> `/play` launched World 1 WebGL `<canvas>` cleanly with **`0` console errors** and **`0px` overflow**.
-- **Database & Cache Check:** `20/20` migrations `[Ran]`; `php artisan config:cache`, `route:cache`, and `view:cache` succeeded (`exit 0`).
-- **Backup & Isolated Restore Test:** `mysqldump` (`545,374` bytes, `40` tables) restored into isolated `aervyn_restore_test` (`restore_rc = 0`, `40` tables, `469` users, `212` progress rows) and dropped cleanly without altering `aervyn_db`.
-  - `40/40` responsive viewport checks (`360px`, `390px`, `430px`, `768px`, `1024px`, `1366px`, `1440px`, `1920px`) plus mobile `/launcher` & `/play` = **`0px` horizontal overflow**.
-- **Database Integrity (`aervyn_db`):** `20/20` migrations `[Ran]`, `40` tables present, `0` orphaned progress/session rows, `0` duplicate save-slot/world rows.
-- **Security Audits:** `composer audit` = `0` advisories; `npm audit --omit=dev` = `1` transitive advisory (`cross-spawn <=7.0.6` via `@react-three/drei -> cross-env`, inactive at static browser runtime).
-- **Backup Check:** `mysqldump --single-transaction --quick` exited `0`, dumping `40` tables (`430,293` bytes) non-destructively.
+- **Live Chrome CDP Verification (`1.1.0`):**
+  - `GET /api/health` returned `200 ok` with `"version": "1.1.0"`, `"maintenance_mode": false`, `database: ok`, `cache: ok`, `storage: ok`.
+  - `/product` displayed `1.1.0`; `/player/profile` verified `Continuum Progression Summary` (`hasProgression: true`), `Player Support & Issue Reporting` (`hasFeedbackForm: true`), and `0px` overflow.
+  - `7/7` responsive widths (`360px`, `390px`, `430px`, `768px`, `1366px`, `1440px`, `1920px`) = **`0px` horizontal overflow**.
+  - Three.js long-session cycle (World 1 WebGL active + Pause/Resume cycles) ran with **`0` console errors** and bounded JS heap (`73.6 MB -> 76.4 MB` / `87.9 MB -> 75.2 MB`).
+- **Database Integrity (`aervyn_db`):** `21/21` migrations `[Ran]` (`migrate:fresh` never run); `160` API routes registered cleanly; `0` orphaned progress/session rows.
+- **Security Audits:** `composer audit` = `0` advisories; `npm audit --omit=dev` = `1` transitive advisory (`cross-spawn <=7.0.6` via `@react-three/drei -> cross-env` / `eslint`, inactive in static browser JS).
+- **Backup & Isolated Restore Test:** `mysqldump --single-transaction --quick` (`545,374` bytes, `40` tables) restored into isolated `aervyn_restore_test` (`restore_rc = 0`, `40` tables, `469` users, `212` progress rows) and dropped cleanly without altering `aervyn_db`.

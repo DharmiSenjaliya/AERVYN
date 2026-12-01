@@ -3,6 +3,7 @@
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\GameController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\Admin\AdminDashboardController;
@@ -64,6 +65,7 @@ Route::prefix('auth')->middleware('throttle:auth')->group(function () {
 Route::post('/feedback', [AdminFeedbackController::class, 'store'])->middleware('throttle:auth');
 Route::post('/inquiries', [BuyerInquiryController::class, 'store'])->middleware('throttle:auth');
 Route::post('/demo/telemetry', [BuyerInquiryController::class, 'recordDemoTelemetry']);
+Route::post('/analytics/event', [AnalyticsController::class, 'record'])->middleware('throttle:api');
 
 // Buyer Demo & Guided Walkthrough Endpoints
 Route::prefix('buyer-demo')->group(function () {
@@ -86,8 +88,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', [AuthController::class, 'user']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
 
-    // Game Engine State & Progress Persistence
-    Route::prefix('game')->group(function () {
+    // Game Engine State & Progress Persistence (blocked safely during maintenance)
+    Route::middleware('maintenance')->prefix('game')->group(function () {
         Route::get('/state', [GameController::class, 'getState']);
         Route::get('/slots', [GameController::class, 'getSaveSlots']);
         Route::post('/slots/{slot}/copy', [GameController::class, 'copySaveSlot']);
@@ -136,8 +138,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/ng-plus/start', [SideContentController::class, 'startNGPlus']);
     });
 
-    // Player Dashboard, Profile, Achievements & Leaderboard
-    Route::prefix('player')->group(function () {
+    // Player Dashboard, Profile, Achievements, Feedback & Leaderboard (blocked safely during maintenance)
+    Route::middleware('maintenance')->prefix('player')->group(function () {
         Route::get('/dashboard', [PlayerDashboardController::class, 'dashboard']);
         Route::get('/profile', [PlayerProfileController::class, 'show']);
         Route::put('/profile', [PlayerProfileController::class, 'update']);
@@ -146,10 +148,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/achievements', [PlayerAchievementController::class, 'index']);
         Route::post('/achievements/check', [PlayerAchievementController::class, 'check']);
         Route::get('/leaderboard', [PlayerLeaderboardController::class, 'index']);
+        Route::get('/feedback', [AdminFeedbackController::class, 'myTickets']);
+        Route::post('/feedback', [AdminFeedbackController::class, 'storePlayerFeedback'])->middleware('throttle:auth');
     });
 
     // Online Social Hub, Friends, Challenges, Notifications & Privacy
-    Route::prefix('social')->group(function () {
+    Route::middleware('maintenance')->prefix('social')->group(function () {
         Route::get('/hub', [SocialHubController::class, 'index']);
         Route::get('/search', [PlayerSearchController::class, 'search']);
         Route::get('/profile/{id}', [PlayerSearchController::class, 'publicProfile']);

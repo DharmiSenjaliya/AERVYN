@@ -16,8 +16,12 @@ class Feedback extends Model
         'category',
         'subject',
         'message',
+        'device_info',
+        'screenshot_url',
         'status',
+        'priority',
         'admin_notes',
+        'known_bug_ref',
         'resolved_at',
     ];
 

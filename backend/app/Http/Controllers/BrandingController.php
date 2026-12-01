@@ -90,6 +90,8 @@ class BrandingController extends Controller
                 'white_label' => GameSetting::get('feature_white_label', 'true') === 'true',
                 'analytics' => GameSetting::get('feature_analytics', 'true') === 'true',
                 'landing_page' => GameSetting::get('feature_landing_page', 'true') === 'true',
+                'maintenance_mode' => GameSetting::get('maintenance_mode', 'false') === 'true',
+                'maintenance_reason' => GameSetting::get('maintenance_reason', 'Scheduled server maintenance in progress.'),
             ];
         });
 

@@ -47,6 +47,7 @@ class AuthController extends Controller
             'user_id' => $user->id,
             'ip' => $request->ip(),
         ]);
+        \App\Services\TelemetryService::record('ACCOUNT_REGISTERED', $user->id, 'world_1', 1);
 
         $token = $user->createToken('aervyn_player_token')->plainTextToken;
 
@@ -104,6 +105,7 @@ class AuthController extends Controller
         }
 
         $user->update(['last_login_at' => now()]);
+        \App\Services\TelemetryService::record('LOGIN', $user->id);
 
         // Revoke previous tokens for clean session
         $user->tokens()->delete();

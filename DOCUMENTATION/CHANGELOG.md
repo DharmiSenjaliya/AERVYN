@@ -5,6 +5,28 @@ All notable changes to the *AERVYN: ECHOES OF TIME* codebase are documented here
 
 ---
 
+## [Version 1.1.0] — 2026-12-01 (Post-Release Maintenance, Analytics, Feedback & UX Upgrade — Prompt 26)
+**Release Type:** Post-Release Minor Upgrade
+
+### Highlights
+- **Minimum-Data Production Event Analytics (`telemetry_events`, `TelemetryService`, `AnalyticsController`, `AdminAnalyticsController`, `AnalyticsPage.jsx`):**
+  - Implemented allowlisted non-PII event ingestion (`POST /api/analytics/event`) plus server hooks across `AuthController`, `GameController`, `SideContentController`, and `BuyerInquiryController`.
+  - Upgraded `/admin/analytics` with **Gameplay & Progression Events**, **Technical & Save Telemetry** (`SAVE_CREATED`, `SAVE_FAILED`, `SAVE_CONFLICT`, `CLIENT_ERROR`), and **Commercial & Demo Funnel** views powered solely by live MySQL rows.
+- **Cloud Save Revision Conflict Handling & Background Sync (`PlayerProgress`, `GameController`, `SaveSystem.js`):**
+  - Added optimistic concurrency via `save_revision` (`409 Conflict` detection for stale multi-tab sessions) and `visibilitychange` auto-flush when tabbing/backgrounding.
+- **Maintenance Mode Enforcement (`CheckMaintenanceMode`, `HealthController`, `BrandingController`):**
+  - Enforced graceful HTTP `503` responses on `/api/game/*`, `/api/player/*`, and `/api/social/*` during maintenance while keeping `/api/admin/*`, `/api/health`, `/api/config/*`, and auth routes open; invalidated `aervyn_public_features` cache cleanly on toggle.
+- **Expanded Player Feedback & Buyer Lead CRM (`AdminFeedbackController`, `FeedbackManagementPage.jsx`, `AdminInquiryController`, `ProfilePage.jsx`):**
+  - Added `/player/feedback` endpoints (`GET`/`POST`) + in-portal submission form and ticket tracker inside `/player/profile`, plus Admin `under_review`/`closed`/`duplicate` triage, priority filters, `device_info`, and `known_bug_ref` linking.
+  - Recorded `assigned_admin_id`, `last_contacted_at`, and `status_history` audit timelines in `buyer_inquiries`.
+- **Continuum Progression Summary & Three.js Lifecycle Stability (`PlayerProfileController`, `ProfilePage.jsx`, `GameEngine.jsx`):**
+  - Added real completion breakdown (`Overall %`, Worlds 1–4, Side Missions, Collectibles, Achievements, Ending A/B) inside `/player/profile`.
+  - Added `webglcontextlost` safe pause notification + `visibilitychange` audio suspend/resume handling in `GameEngine.jsx`.
+- **Verification & Post-Release Runbooks:**
+  - Verified **`119/119` PHPUnit tests (`1784` assertions)**, `21/21` migrations (`[Ran]`), `929ms` Vite build (`0` errors), and published `POST_RELEASE_SUPPORT.md`, `INCIDENT_RESPONSE.md`, `MAINTENANCE_POLICY.md`, `PLAYER_SUPPORT_GUIDE.md`, `ADMIN_SUPPORT_WORKFLOW.md`, `ERROR_MONITORING.md`, `ANALYTICS_GUIDE.md`, `V1_1_ROADMAP.md`, `V1_1_RELEASE_PROCESS.md`, and `FUTURE_CONTENT_ROADMAP.md`.
+
+---
+
 ## [Version 1.0.0] — 2026-12-01 (Production Release — Prompt 25)
 **Release Type:** Production Release
 

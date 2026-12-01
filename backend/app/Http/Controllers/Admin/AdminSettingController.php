@@ -7,6 +7,7 @@ use App\Models\GameSetting;
 use App\Models\AdminActivityLog;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 
@@ -61,6 +62,7 @@ class AdminSettingController extends Controller
         if (!empty($validated['reason'])) {
             GameSetting::set('maintenance_reason', $validated['reason'], 'Notice message during maintenance', 'maintenance');
         }
+        Cache::forget('aervyn_public_features');
 
         AdminActivityLog::log(
             $validated['enabled'] ? 'enable_maintenance_mode' : 'disable_maintenance_mode',

@@ -61,6 +61,11 @@ class BuyerInquiryController extends Controller
             'ip_address' => $request->ip(),
         ]);
 
+        \App\Services\TelemetryService::record('BUYER_INQUIRY_CREATED', null, null, null, [
+            'category' => $validated['inquiry_type'],
+            'package' => $validated['interested_package'] ?? 'unspecified',
+        ]);
+
         return response()->json([
             'success' => true,
             'status' => 'success',
@@ -89,6 +94,13 @@ class BuyerInquiryController extends Controller
             'ip_address' => $request->ip(),
             'user_agent' => substr($request->userAgent() ?? '', 0, 500),
         ]);
+
+        if ((int) $validated['milestone_step'] === 1) {
+            \App\Services\TelemetryService::record('DEMO_STARTED');
+        }
+        if ($validated['completed']) {
+            \App\Services\TelemetryService::record('DEMO_COMPLETED');
+        }
 
         return response()->json([
             'success' => true,

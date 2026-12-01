@@ -120,6 +120,35 @@ export default function GameEngine() {
     // 5. Start automatic telemetry save system (every 25 seconds)
     SaveSystem.startAutoSave(25000);
 
+    // 6. Long-session stability: WebGL context-loss guard + browser backgrounding safety
+    const handleContextLost = (ev) => {
+      ev.preventDefault();
+      if (GameState.getState().currentScene === 'playing') {
+        GameState.setScene('paused');
+      }
+      window.dispatchEvent(
+        new CustomEvent('aervyn:notify', {
+          detail: {
+            type: 'warning',
+            title: 'GRAPHICS CONTEXT SUSPENDED',
+            message: 'Paused safely while GPU context resets. Click Resume when ready.',
+            duration: 5000
+          }
+        })
+      );
+    };
+
+    const handleVisibilityPause = () => {
+      if (document.hidden && GameState.getState().currentScene === 'playing') {
+        AudioSystem.stopMusic(0.2);
+      } else if (!document.hidden && GameState.getState().currentScene === 'playing') {
+        AudioSystem.setMusicState('EXPLORATION');
+      }
+    };
+
+    window.addEventListener('webglcontextlost', handleContextLost, true);
+    document.addEventListener('visibilitychange', handleVisibilityPause);
+
     return () => {
       window.removeEventListener('resize', checkMobile);
       window.removeEventListener('OPEN_FINAL_DECISION_MODAL', handleOpenDecision);
@@ -129,6 +158,8 @@ export default function GameEngine() {
       window.removeEventListener('aervyn:open-replay', handleOpenReplay);
       window.removeEventListener('aervyn:open-ng-plus', handleOpenNGPlus);
       window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('webglcontextlost', handleContextLost, true);
+      document.removeEventListener('visibilitychange', handleVisibilityPause);
       DesktopControls.destroy();
       SaveSystem.stopAutoSave();
       AudioSystem.stopMusic(0.3);

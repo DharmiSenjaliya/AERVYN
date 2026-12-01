@@ -9,6 +9,10 @@ use App\Models\GameSession;
 use App\Models\World;
 use App\Models\Mission;
 use App\Models\Collectible;
+use App\Models\TelemetryEvent;
+use App\Models\BuyerInquiry;
+use App\Models\BuyerDemoSession;
+use App\Models\CommercialDemoTelemetry;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -81,8 +85,8 @@ class AdminAnalyticsController extends Controller
         $endingA = PlayerProgress::where('ending_selected', 'ending_a')->count();
         $endingB = PlayerProgress::where('ending_selected', 'ending_b')->count();
         $totalEndings = $endingA + $endingB;
-        $endingARate = $totalEndings > 0 ? round(($endingA / $totalEndings) * 100, 1) : 50.0;
-        $endingBRate = $totalEndings > 0 ? round(($endingB / $totalEndings) * 100, 1) : 50.0;
+        $endingARate = $totalEndings > 0 ? round(($endingA / $totalEndings) * 100, 1) : 0;
+        $endingBRate = $totalEndings > 0 ? round(($endingB / $totalEndings) * 100, 1) : 0;
 
         // 5. Most Collected Items
         $allProgress = PlayerProgress::whereNotNull('inventory')->get(['inventory']);
@@ -135,6 +139,32 @@ class AdminAnalyticsController extends Controller
 
         $hasSufficientData = $totalRegistered >= 5 && $totalSessionsCount >= 3;
 
+        // 7. Minimum-Data Event Telemetry Aggregations (Real DB Rows Only)
+        $eventCounts = TelemetryEvent::where('created_at', '>=', $startDate)
+            ->select('event_name', DB::raw('count(*) as count'))
+            ->groupBy('event_name')
+            ->pluck('count', 'event_name')
+            ->toArray();
+
+        $newRegistrations = User::where('role', 'player')->where('created_at', '>=', $startDate)->count();
+        $returningPlayers = User::where('role', 'player')
+            ->whereNotNull('last_login_at')
+            ->whereColumn('last_login_at', '>', 'created_at')
+            ->where('last_login_at', '>=', $startDate)
+            ->count();
+
+        $achievementUnlocks = DB::table('user_achievements')->count();
+        $buyerInquiriesTotal = BuyerInquiry::count();
+        $buyerByCategory = BuyerInquiry::select('inquiry_type', DB::raw('count(*) as count'))
+            ->groupBy('inquiry_type')
+            ->pluck('count', 'inquiry_type')
+            ->toArray();
+        $buyerByStatus = BuyerInquiry::select('status', DB::raw('count(*) as count'))
+            ->groupBy('status')
+            ->pluck('count', 'status')
+            ->toArray();
+        $demoSessionsTotal = BuyerDemoSession::count() + CommercialDemoTelemetry::where('milestone_step', 1)->count();
+
         return response()->json([
             'success' => true,
             'has_sufficient_data' => $hasSufficientData,
@@ -142,11 +172,36 @@ class AdminAnalyticsController extends Controller
                 'total_players' => $totalRegistered,
                 'wau' => $wau,
                 'mau' => $mau,
+                'new_registrations' => $newRegistrations,
+                'returning_players' => $returningPlayers,
                 'total_sessions' => $totalSessionsCount,
                 'avg_session_duration_mins' => $avgDurationMins,
                 'campaign_completion_rate' => $campaignCompletionRate,
                 'completed_campaigns' => $completedCampaigns,
+                'achievement_unlocks' => $achievementUnlocks,
             ],
+            'technical' => [
+                'save_created' => (int) ($eventCounts['SAVE_CREATED'] ?? 0),
+                'save_failed' => (int) ($eventCounts['SAVE_FAILED'] ?? 0),
+                'save_conflict' => (int) ($eventCounts['SAVE_CONFLICT'] ?? 0),
+                'client_errors' => (int) ($eventCounts['CLIENT_ERROR'] ?? 0),
+            ],
+            'gameplay_funnel' => [
+                'games_started' => (int) ($eventCounts['GAME_STARTED'] ?? 0) + (int) ($eventCounts['GAME_SESSION_STARTED'] ?? 0),
+                'worlds_completed' => (int) ($eventCounts['WORLD_COMPLETED'] ?? 0),
+                'boss_started' => (int) ($eventCounts['BOSS_STARTED'] ?? 0),
+                'boss_defeated' => (int) ($eventCounts['BOSS_DEFEATED'] ?? 0),
+                'side_missions_completed' => (int) ($eventCounts['SIDE_MISSION_COMPLETED'] ?? 0),
+                'collectibles_found' => (int) ($eventCounts['COLLECTIBLE_FOUND'] ?? 0),
+            ],
+            'commercial' => [
+                'buyer_inquiries' => $buyerInquiriesTotal,
+                'by_category' => $buyerByCategory,
+                'by_status' => $buyerByStatus,
+                'demo_sessions' => $demoSessionsTotal,
+                'demo_completed' => (int) ($eventCounts['DEMO_COMPLETED'] ?? CommercialDemoTelemetry::where('completed', true)->count()),
+            ],
+            'event_telemetry' => $eventCounts,
             'registrations_trend' => $registrationsTrend,
             'sessions_trend' => $sessionsTrend,
             'world_popularity' => $worldPopularity,

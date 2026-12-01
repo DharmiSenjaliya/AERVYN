@@ -28,6 +28,7 @@ export default function FeedbackManagementPage() {
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState('');
   const [category, setCategory] = useState('');
+  const [priorityFilter, setPriorityFilter] = useState('');
   const [search, setSearch] = useState('');
   const [selectedTicket, setSelectedTicket] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -39,6 +40,7 @@ export default function FeedbackManagementPage() {
       const params = {};
       if (status) params.status = status;
       if (category) params.category = category;
+      if (priorityFilter) params.priority = priorityFilter;
       if (search) params.search = search;
 
       const res = await api.get('/admin/feedback', { params });
@@ -54,7 +56,7 @@ export default function FeedbackManagementPage() {
 
   useEffect(() => {
     fetchFeedback();
-  }, [status, category]);
+  }, [status, category, priorityFilter]);
 
   const handleUpdateTicket = async (e) => {
     e.preventDefault();
@@ -65,6 +67,8 @@ export default function FeedbackManagementPage() {
         `/admin/feedback/${selectedTicket.id}`,
         {
           status: selectedTicket.status,
+          priority: selectedTicket.priority || 'medium',
+          known_bug_ref: selectedTicket.known_bug_ref || '',
           admin_notes: selectedTicket.admin_notes || ''
         }
       );
@@ -83,8 +87,11 @@ export default function FeedbackManagementPage() {
   const statusBadge = (s) => {
     switch (s) {
       case 'new': return <Badge variant="cyan" size="sm">New</Badge>;
+      case 'under_review': return <Badge variant="gold" size="sm">Under Review</Badge>;
       case 'in_progress': return <Badge variant="purple" size="sm">In Progress</Badge>;
       case 'resolved': return <Badge variant="success" size="sm">Resolved</Badge>;
+      case 'closed': return <Badge size="sm">Closed</Badge>;
+      case 'duplicate': return <Badge variant="warning" size="sm">Duplicate</Badge>;
       case 'rejected': return <Badge variant="danger" size="sm">Rejected</Badge>;
       default: return <Badge size="sm">{s}</Badge>;
     }
@@ -141,8 +148,11 @@ export default function FeedbackManagementPage() {
             >
               <option value="">All Statuses</option>
               <option value="new">New</option>
+              <option value="under_review">Under Review</option>
               <option value="in_progress">In Progress</option>
               <option value="resolved">Resolved</option>
+              <option value="closed">Closed</option>
+              <option value="duplicate">Duplicate</option>
               <option value="rejected">Rejected</option>
             </select>
           </div>
@@ -155,10 +165,27 @@ export default function FeedbackManagementPage() {
             >
               <option value="">All Categories</option>
               <option value="bug">Bug Report</option>
-              <option value="gameplay">Gameplay</option>
-              <option value="graphics">Graphics</option>
-              <option value="audio">Audio</option>
-              <option value="general">General</option>
+              <option value="gameplay">Gameplay Feedback</option>
+              <option value="feature">Feature Suggestion</option>
+              <option value="performance">Performance Issue</option>
+              <option value="audio">Audio Issue</option>
+              <option value="visual">Visual Issue</option>
+              <option value="account">Account Issue</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+
+          <div style={{ width: '150px' }}>
+            <select
+              value={priorityFilter}
+              onChange={(e) => setPriorityFilter(e.target.value)}
+              style={{ width: '100%', padding: '0.55rem 0.85rem', background: 'rgba(22, 30, 53, 0.95)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', color: '#FFFFFF', fontSize: '0.85rem', outline: 'none' }}
+            >
+              <option value="">All Priorities</option>
+              <option value="critical">Critical</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
             </select>
           </div>
 
@@ -236,19 +263,54 @@ export default function FeedbackManagementPage() {
           maxWidth="560px"
         >
           <form onSubmit={handleUpdateTicket} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            <div>
-              <label style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', display: 'block', marginBottom: '4px' }}>Ticket Status</label>
-              <select
-                value={selectedTicket.status}
-                onChange={(e) => setSelectedTicket({ ...selectedTicket, status: e.target.value })}
-                style={{ width: '100%', padding: '0.6rem 0.85rem', background: 'rgba(22, 30, 53, 0.95)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', color: '#FFFFFF', fontSize: '0.85rem', outline: 'none' }}
-              >
-                <option value="new">New (Unreviewed)</option>
-                <option value="in_progress">In Progress</option>
-                <option value="resolved">Resolved</option>
-                <option value="rejected">Rejected</option>
-              </select>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+              <div>
+                <label style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', display: 'block', marginBottom: '4px' }}>Ticket Status</label>
+                <select
+                  value={selectedTicket.status}
+                  onChange={(e) => setSelectedTicket({ ...selectedTicket, status: e.target.value })}
+                  style={{ width: '100%', padding: '0.6rem 0.85rem', background: 'rgba(22, 30, 53, 0.95)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', color: '#FFFFFF', fontSize: '0.85rem', outline: 'none' }}
+                >
+                  <option value="new">New (Unreviewed)</option>
+                  <option value="under_review">Under Review</option>
+                  <option value="in_progress">In Progress</option>
+                  <option value="resolved">Resolved</option>
+                  <option value="closed">Closed</option>
+                  <option value="duplicate">Duplicate</option>
+                  <option value="rejected">Rejected</option>
+                </select>
+              </div>
+              <div>
+                <label style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', display: 'block', marginBottom: '4px' }}>Issue Priority</label>
+                <select
+                  value={selectedTicket.priority || 'medium'}
+                  onChange={(e) => setSelectedTicket({ ...selectedTicket, priority: e.target.value })}
+                  style={{ width: '100%', padding: '0.6rem 0.85rem', background: 'rgba(22, 30, 53, 0.95)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', color: '#FFFFFF', fontSize: '0.85rem', outline: 'none' }}
+                >
+                  <option value="critical">Critical</option>
+                  <option value="high">High</option>
+                  <option value="medium">Medium</option>
+                  <option value="low">Low</option>
+                </select>
+              </div>
             </div>
+
+            <div>
+              <label style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', display: 'block', marginBottom: '4px' }}>Linked Bug / Issue ID (Optional)</label>
+              <input
+                type="text"
+                value={selectedTicket.known_bug_ref || ''}
+                onChange={(e) => setSelectedTicket({ ...selectedTicket, known_bug_ref: e.target.value })}
+                placeholder="e.g. BUG-18 or AERVYN-112"
+                style={{ width: '100%', padding: '0.55rem 0.85rem', background: 'rgba(255, 255, 255, 0.05)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', color: '#FFFFFF', fontSize: '0.85rem', outline: 'none', boxSizing: 'border-box' }}
+              />
+            </div>
+
+            {selectedTicket.device_info && (
+              <div style={{ fontSize: '0.74rem', color: 'var(--color-text-muted)', background: 'rgba(255,255,255,0.03)', padding: '0.5rem 0.75rem', borderRadius: 'var(--radius-xs)' }}>
+                <strong>Environment Info:</strong> {selectedTicket.device_info}
+              </div>
+            )}
 
             <div>
               <label style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', display: 'block', marginBottom: '4px' }}>Internal Administrator Notes</label>

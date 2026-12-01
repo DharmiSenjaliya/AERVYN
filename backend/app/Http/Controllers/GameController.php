@@ -115,11 +115,15 @@ class GameController extends Controller
         );
 
         $session->update(['last_active_at' => now()]);
+        if ($session->wasRecentlyCreated) {
+            \App\Services\TelemetryService::record('GAME_SESSION_STARTED', $user->id, $worldId, $slot);
+        }
 
         return response()->json([
             'status' => 'success',
             'progress' => $progress,
             'save_slot' => $slot,
+            'save_revision' => (int) ($progress->save_revision ?? 1),
             'session_id' => $session->id,
             'session_token' => $session->session_token,
             'user' => [
@@ -158,6 +162,8 @@ class GameController extends Controller
             'unlocked_lore' => 'sometimes|array',
             'dialogue_state' => 'sometimes|array',
             'character_relationships' => 'sometimes|array',
+            'expected_revision' => 'sometimes|integer|min:1',
+            'force_overwrite' => 'sometimes|boolean',
         ]);
 
         $worldId = $validated['world_id'] ?? 'world_1';
@@ -170,6 +176,29 @@ class GameController extends Controller
             ->where('world_id', $worldId)
             ->where('save_slot', $slot)
             ->first();
+
+        // Optimistic Concurrency Check (v1.1.0 Save Conflict Detection)
+        if (
+            $progress &&
+            isset($validated['expected_revision']) &&
+            empty($validated['force_overwrite']) &&
+            (int) $validated['expected_revision'] < (int) ($progress->save_revision ?? 1)
+        ) {
+            \App\Services\TelemetryService::record('SAVE_CONFLICT', $user->id, $worldId, $slot, [
+                'revision' => (int) $validated['expected_revision'],
+                'server_revision' => (int) ($progress->save_revision ?? 1),
+            ]);
+
+            return response()->json([
+                'status' => 'conflict',
+                'message' => 'A newer cloud save exists from another active session. Synchronizing server state.',
+                'save_slot' => $slot,
+                'world_id' => $worldId,
+                'server_revision' => (int) ($progress->save_revision ?? 1),
+                'server_updated_at' => $progress->updated_at?->toIso8601String(),
+                'progress' => $progress,
+            ], 409);
+        }
 
         if (! $progress) {
             $meta = $this->getWorldMetadata($worldId);
@@ -288,7 +317,12 @@ class GameController extends Controller
                 ]);
         }
 
+        $progress->save_revision = (int) ($progress->save_revision ?? 0) + 1;
         $progress->save();
+        \App\Services\TelemetryService::record('SAVE_CREATED', $user->id, $worldId, $slot, [
+            'step' => (int) $progress->current_step,
+            'revision' => (int) $progress->save_revision,
+        ]);
 
         $newAchievements = \App\Services\AchievementService::syncForUser($user);
 
@@ -296,6 +330,7 @@ class GameController extends Controller
             'status' => 'success',
             'message' => 'Temporal progress saved to cloud.',
             'save_slot' => $slot,
+            'save_revision' => (int) $progress->save_revision,
             'progress' => $progress,
             'new_achievements' => $newAchievements,
             'saved_at' => now()->toIso8601String(),
@@ -405,6 +440,17 @@ class GameController extends Controller
         }
 
         $progress->save();
+
+        \App\Services\TelemetryService::record('WORLD_COMPLETED', $user->id, $worldId, $slot);
+        if ($worldId === 'world_final' && $selectedEnding) {
+            \App\Services\TelemetryService::record(
+                $selectedEnding === 'ending_b' ? 'ENDING_B_COMPLETED' : 'ENDING_A_COMPLETED',
+                $user->id,
+                $worldId,
+                $slot,
+                ['ending' => $selectedEnding]
+            );
+        }
 
         // Prevent duplicate XP farming when re-calling complete-world for an already completed world
         $xpReward = $wasAlreadyCompleted ? 0 : $meta['xp_reward'];

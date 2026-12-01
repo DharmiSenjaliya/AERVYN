@@ -215,6 +215,10 @@ class SideContentController extends Controller
         $psm->last_completed_at = now();
         $psm->save();
 
+        \App\Services\TelemetryService::record('SIDE_MISSION_COMPLETED', $user->id, $mission->world_id, $slot, [
+            'side_mission_id' => $mission->id,
+        ]);
+
         // Check achievements
         AchievementService::syncForUser($user);
 
@@ -364,6 +368,10 @@ class SideContentController extends Controller
             }
             $progress->save();
         }
+
+        \App\Services\TelemetryService::record('COLLECTIBLE_FOUND', $user->id, $collectible->world_id, $slot, [
+            'collectible_id' => $collectible->id,
+        ]);
 
         // Check achievements
         AchievementService::syncForUser($user);

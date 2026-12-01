@@ -160,3 +160,25 @@ Welcome to the official technical, commercial, and operational documentation rep
     - Widths `360px`–`1024px` overflow results plus mobile combat/World-4 interaction fixes.
 56. [BROWSER & DESKTOP QA REPORT](BROWSER_QA_REPORT.md)
     - Live headless Chrome route, WebGL canvas, route-guard redirect, and `/api/health` version verification.
+
+---
+
+### 9. Post-Release Maintenance, Analytics & Upgrade (`Version 1.1.0`)
+57. [POST-RELEASE SUPPORT & ISSUE CLASSIFICATION](POST_RELEASE_SUPPORT.md)
+    - Structured `Critical -> High -> Medium -> Low` triage criteria, intake channels, and bug-tracker workflow.
+58. [INCIDENT RESPONSE PLAYBOOK](INCIDENT_RESPONSE.md)
+    - `Detect -> Contain -> Investigate -> Fix -> Verify -> Document` protocol leveraging maintenance mode and telemetry logs.
+59. [MAINTENANCE & DEPENDENCY POLICY](MAINTENANCE_POLICY.md)
+    - Scheduled backup/audit cadence and disciplined security-driven package upgrade procedure.
+60. [PLAYER SUPPORT GUIDE](PLAYER_SUPPORT_GUIDE.md)
+    - In-portal issue reporting (`/player/profile`), ticket status tracking, and save revision conflict recovery.
+61. [ADMIN SUPPORT WORKFLOW](ADMIN_SUPPORT_WORKFLOW.md)
+    - Step-by-step triage workflow for `/admin/feedback` and B2B lead lifecycle tracking in `/admin/inquiries`.
+62. [ERROR MONITORING GUIDE](ERROR_MONITORING.md)
+    - Daily/security log rotation, safe telemetry signals (`SAVE_FAILED`, `SAVE_CONFLICT`, `CLIENT_ERROR`), and redaction guarantees.
+63. [MINIMUM-DATA ANALYTICS & PRIVACY GUIDE](ANALYTICS_GUIDE.md)
+    - Allowlisted 26-event taxonomy (`TelemetryService`), metadata stripping, and real-count Admin dashboards.
+64. [V1.1 ROADMAP & RELEASE PROCESS](V1_1_ROADMAP.md) & [RELEASE PROCESS](V1_1_RELEASE_PROCESS.md)
+    - Change ledger (`v1.0.0 -> v1.1.0`) and standard `Dev -> Staging -> Production` zero-wipe rollout checklist.
+65. [FUTURE CONTENT ROADMAP (`v1.2+`)](FUTURE_CONTENT_ROADMAP.md)
+    - Non-breaking future side-mission, secret, challenge, and cosmetic expansion candidates.

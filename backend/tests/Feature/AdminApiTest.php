@@ -8,11 +8,13 @@ use App\Models\Mission;
 use App\Models\Collectible;
 use App\Models\Feedback;
 use App\Models\AdminActivityLog;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
 class AdminApiTest extends TestCase
 {
+    use DatabaseTransactions;
+
     protected User $admin;
     protected User $player;
 
@@ -242,6 +244,11 @@ class AdminApiTest extends TestCase
             'key' => 'maintenance_mode',
             'value' => 'true',
         ]);
+
+        // Restore maintenance off cleanly
+        $this->actingAs($this->admin)->postJson('/api/admin/settings/maintenance', [
+            'enabled' => false,
+        ])->assertStatus(200);
     }
 
     public function test_admin_can_list_media_assets(): void

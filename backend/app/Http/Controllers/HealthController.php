@@ -41,12 +41,21 @@ class HealthController extends Controller
         ) ? 'ok' : 'error';
 
         $healthy = $dbStatus === 'ok' && $storageStatus === 'ok';
+        $maintenanceMode = false;
+        if ($dbStatus === 'ok') {
+            try {
+                $maintenanceMode = \App\Models\GameSetting::get('maintenance_mode', 'false') === 'true';
+            } catch (Throwable) {
+                $maintenanceMode = false;
+            }
+        }
 
         return response()->json([
-            'status' => $healthy ? 'ok' : 'degraded',
+            'status' => $healthy ? ($maintenanceMode ? 'maintenance' : 'ok') : 'degraded',
             'app' => config('app.name', 'AERVYN: ECHOES OF TIME'),
             'version' => config('app.version', '1.0.0'),
             'environment' => config('app.env', 'production'),
+            'maintenance_mode' => $maintenanceMode,
             'timestamp' => now()->toIso8601String(),
             'checks' => [
                 'database' => $dbStatus,

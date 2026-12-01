@@ -112,23 +112,37 @@ class AdminInquiryController extends Controller
         ]);
 
         $inquiry = BuyerInquiry::findOrFail($id);
+        $oldStatus = $inquiry->status;
         $inquiry->status = $request->status;
         if ($request->has('priority') && $request->priority) {
             $inquiry->priority = $request->priority;
         }
+        $inquiry->assigned_admin_id = $request->user()?->id;
         $inquiry->admin_notes = $request->admin_notes;
         $inquiry->follow_up_date = $request->follow_up_date;
         $inquiry->follow_up_notes = $request->follow_up_notes;
+        if (in_array($request->status, ['contacted', 'discussion', 'demo_sent', 'negotiation', 'won', 'lost'], true)) {
+            $inquiry->last_contacted_at = now();
+        }
+
+        $history = is_array($inquiry->status_history) ? $inquiry->status_history : [];
+        $history[] = [
+            'from_status' => $oldStatus,
+            'to_status' => $inquiry->status,
+            'priority' => $inquiry->priority,
+            'changed_by' => $request->user()?->name ?? 'Admin',
+            'changed_at' => now()->toIso8601String(),
+        ];
+        $inquiry->status_history = array_slice($history, -20);
         $inquiry->save();
 
         AdminActivityLog::log(
-            'INQUIRY_UPDATE',
+            'BUYER_LEAD_UPDATED',
             'buyer_inquiry',
             (string) $inquiry->id,
             [
                 'status' => $inquiry->status,
                 'priority' => $inquiry->priority,
-                'email' => $inquiry->email,
                 'company' => $inquiry->company,
                 'type' => $inquiry->inquiry_type,
             ]

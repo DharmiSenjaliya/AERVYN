@@ -48,8 +48,11 @@ export default function AnalyticsPage() {
   }, [range]);
 
   const summary = data?.summary || {};
+  const technical = data?.technical || { save_created: 0, save_failed: 0, save_conflict: 0, client_errors: 0 };
+  const funnel = data?.gameplay_funnel || { games_started: 0, worlds_completed: 0, boss_started: 0, boss_defeated: 0, side_missions_completed: 0, collectibles_found: 0 };
+  const commercial = data?.commercial || { buyer_inquiries: 0, demo_sessions: 0, demo_completed: 0 };
   const worldPopularity = data?.world_popularity || [];
-  const endings = data?.endings || { ending_a: 0, ending_b: 0, ending_a_rate: 50, ending_b_rate: 50, total: 0 };
+  const endings = data?.endings || { ending_a: 0, ending_b: 0, ending_a_rate: 0, ending_b_rate: 0, total: 0 };
   const topItems = data?.top_items || [];
   const dropoffs = data?.dropoffs || [];
   const regTrends = data?.registrations_trend || [];
@@ -301,6 +304,72 @@ export default function AnalyticsPage() {
                 All active players progressing smoothly.
               </div>
             )}
+          </div>
+        </Card>
+      </div>
+
+      {/* 5. v1.1 Live Event Telemetry, Technical Resilience & Commercial Overview */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem' }}>
+        <Card title="Gameplay & Progression Events" subtitle={`Event stream counts (${range})`}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', fontSize: '0.82rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span style={{ color: 'var(--color-text-secondary)' }}>New Registrations / Returning</span>
+              <strong style={{ color: '#FFFFFF' }}>{summary.new_registrations ?? 0} / {summary.returning_players ?? 0}</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span style={{ color: 'var(--color-text-secondary)' }}>Sessions Started</span>
+              <strong style={{ color: 'var(--color-cyan)' }}>{funnel.games_started ?? 0}</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span style={{ color: 'var(--color-text-secondary)' }}>Worlds Completed</span>
+              <strong style={{ color: 'var(--color-success)' }}>{funnel.worlds_completed ?? 0}</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span style={{ color: 'var(--color-text-secondary)' }}>Side Missions / Collectibles</span>
+              <strong style={{ color: '#FFFFFF' }}>{funnel.side_missions_completed ?? 0} / {funnel.collectibles_found ?? 0}</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span style={{ color: 'var(--color-text-secondary)' }}>Achievements Unlocked</span>
+              <strong style={{ color: 'var(--color-gold)' }}>{summary.achievement_unlocks ?? 0}</strong>
+            </div>
+          </div>
+        </Card>
+
+        <Card title="Technical & Save Telemetry" subtitle="Real save success, failure & conflict events">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', fontSize: '0.82rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span style={{ color: 'var(--color-text-secondary)' }}>Cloud Saves Created</span>
+              <strong style={{ color: 'var(--color-success)' }}>{technical.save_created ?? 0}</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span style={{ color: 'var(--color-text-secondary)' }}>Save Failures Recorded</span>
+              <strong style={{ color: technical.save_failed > 0 ? 'var(--color-danger)' : '#FFFFFF' }}>{technical.save_failed ?? 0}</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span style={{ color: 'var(--color-text-secondary)' }}>Save Conflicts Handled</span>
+              <strong style={{ color: technical.save_conflict > 0 ? 'var(--color-gold)' : '#FFFFFF' }}>{technical.save_conflict ?? 0}</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span style={{ color: 'var(--color-text-secondary)' }}>Client Error Events</span>
+              <strong style={{ color: technical.client_errors > 0 ? 'var(--color-danger)' : '#FFFFFF' }}>{technical.client_errors ?? 0}</strong>
+            </div>
+          </div>
+        </Card>
+
+        <Card title="Commercial & Demo Funnel" subtitle="Real B2B buyer inquiries & demo sessions">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', fontSize: '0.82rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span style={{ color: 'var(--color-text-secondary)' }}>Total Buyer Inquiries</span>
+              <strong style={{ color: 'var(--color-gold)' }}>{commercial.buyer_inquiries ?? 0}</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span style={{ color: 'var(--color-text-secondary)' }}>Demo Sessions Started</span>
+              <strong style={{ color: 'var(--color-cyan)' }}>{commercial.demo_sessions ?? 0}</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span style={{ color: 'var(--color-text-secondary)' }}>Demo Sessions Completed</span>
+              <strong style={{ color: 'var(--color-success)' }}>{commercial.demo_completed ?? 0}</strong>
+            </div>
           </div>
         </Card>
       </div>

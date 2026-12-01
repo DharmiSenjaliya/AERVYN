@@ -17,7 +17,7 @@ class PlayerProfileController extends Controller
     public function show(Request $request)
     {
         $user = $request->user();
-        $progression = PlayerProgressionService::getLevelInfo($user->xp);
+        $progression = PlayerProgressionService::getLevelInfo((int) ($user->xp ?? 0));
 
         $allProgress = PlayerProgress::where('user_id', $user->id)->get();
         $totalPlaytimeSeconds = $allProgress->sum('playtime_seconds');
@@ -40,6 +40,30 @@ class PlayerProfileController extends Controller
 
         $hours = floor($totalPlaytimeSeconds / 3600);
         $mins = floor(($totalPlaytimeSeconds % 3600) / 60);
+
+        $worldCompletionMap = [];
+        foreach (['world_1', 'world_2', 'world_3', 'world_final'] as $wKey) {
+            $worldRows = $allProgress->where('world_id', $wKey);
+            $worldCompletionMap[$wKey] = $worldRows->where('is_completed', true)->isNotEmpty();
+        }
+        $endingACompleted = $allProgress->contains(fn ($p) =>
+            $p->ending_selected === 'ending_a' || (is_array($p->story_flags) && in_array('ending_a_achieved', $p->story_flags, true))
+        );
+        $endingBCompleted = $allProgress->contains(fn ($p) =>
+            $p->ending_selected === 'ending_b' || (is_array($p->story_flags) && in_array('ending_b_achieved', $p->story_flags, true))
+        );
+
+        $totalAchievements = \App\Models\Achievement::count() ?: 7;
+        $totalCollectiblesCatalog = \App\Models\Collectible::count() ?: 22;
+        $totalSideMissionsCatalog = \App\Models\SideMission::count() ?: 14;
+        $worldsCompletedDistinct = count(array_filter($worldCompletionMap));
+        $overallComponents = [
+            $worldsCompletedDistinct / 4,
+            min(1, $sideMissionsCompleted / max(1, $totalSideMissionsCatalog)),
+            min(1, $collectiblesFound / max(1, $totalCollectiblesCatalog)),
+            min(1, $user->achievements()->count() / max(1, $totalAchievements)),
+        ];
+        $overallPercent = round((array_sum($overallComponents) / count($overallComponents)) * 100);
 
         return response()->json([
             'status' => 'success',
@@ -67,6 +91,18 @@ class PlayerProfileController extends Controller
                 'is_ng_plus' => $ngPlusProfile !== null,
                 'ng_plus_cycle' => $ngPlusProfile?->cycle ?? 0,
                 'achievements_count' => $user->achievements()->count(),
+                'progression_summary' => [
+                    'overall_completion_percent' => $overallPercent,
+                    'worlds' => $worldCompletionMap,
+                    'side_missions_completed' => $sideMissionsCompleted,
+                    'side_missions_total' => $totalSideMissionsCatalog,
+                    'collectibles_found' => $collectiblesFound,
+                    'collectibles_total' => $totalCollectiblesCatalog,
+                    'achievements_unlocked' => $user->achievements()->count(),
+                    'achievements_total' => $totalAchievements,
+                    'ending_a_completed' => $endingACompleted,
+                    'ending_b_completed' => $endingBCompleted,
+                ],
                 'avatar_presets' => [
                     ['id' => 'avatar_default', 'name' => 'Aervyn Initiate', 'color' => '#00f0ff'],
                     ['id' => 'avatar_chrono_walker', 'name' => 'Chrono Walker', 'color' => '#a855f7'],

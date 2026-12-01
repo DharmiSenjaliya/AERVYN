@@ -23,9 +23,12 @@ class BuyerInquiry extends Model
         'message',
         'status',
         'priority',
+        'assigned_admin_id',
         'admin_notes',
         'follow_up_date',
         'follow_up_notes',
+        'last_contacted_at',
+        'status_history',
         'ip_address',
     ];
 
@@ -33,6 +36,8 @@ class BuyerInquiry extends Model
     {
         return [
             'follow_up_date' => 'date',
+            'last_contacted_at' => 'datetime',
+            'status_history' => 'array',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];
