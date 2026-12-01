@@ -7,6 +7,7 @@ use App\Models\GameSetting;
 use App\Models\AdminActivityLog;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Cache;
 
 class AdminProductContentController extends Controller
 {
@@ -54,16 +55,20 @@ class AdminProductContentController extends Controller
      */
     public function index(): JsonResponse
     {
-        $settings = GameSetting::where('category', 'product_content')->pluck('value', 'key')->toArray();
+        $content = Cache::remember('aervyn_public_product_content', 300, function () {
+            $settings = GameSetting::where('category', 'product_content')->pluck('value', 'key')->toArray();
 
-        $content = [];
-        foreach (self::DEFAULT_CONTENT as $key => $defaultVal) {
-            $content[$key] = $settings[$key] ?? $defaultVal;
-        }
+            $content = [];
+            foreach (self::DEFAULT_CONTENT as $key => $defaultVal) {
+                $content[$key] = $settings[$key] ?? $defaultVal;
+            }
 
-        // Alias fields for seamless compatibility with both legacy & updated frontend keys
-        $content['tagline'] = $content['hero_tagline'];
-        $content['intro_text'] = $content['hero_intro'];
+            // Alias fields for seamless compatibility with both legacy & updated frontend keys
+            $content['tagline'] = $content['hero_tagline'];
+            $content['intro_text'] = $content['hero_intro'];
+
+            return $content;
+        });
 
         return response()->json([
             'success' => true,
@@ -127,6 +132,7 @@ class AdminProductContentController extends Controller
         }
 
         AdminActivityLog::log('UPDATE_PRODUCT_CONTENT', 'game_settings', 'product_content');
+        Cache::forget('aervyn_public_product_content');
 
         $settings = GameSetting::where('category', 'product_content')->pluck('value', 'key')->toArray();
         $content = [];
@@ -152,6 +158,7 @@ class AdminProductContentController extends Controller
         GameSetting::where('category', 'product_content')->delete();
 
         AdminActivityLog::log('RESET_PRODUCT_CONTENT', 'game_settings', 'product_content');
+        Cache::forget('aervyn_public_product_content');
 
         $content = self::DEFAULT_CONTENT;
         $content['tagline'] = $content['hero_tagline'];

@@ -14,7 +14,7 @@ import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
 import { useAudio } from '../../context/AudioContext';
-import axios from 'axios';
+import api from '../../services/api';
 
 /**
  * Game Session Management & Monitoring Module
@@ -34,16 +34,12 @@ export default function GameSessionsPage() {
   const fetchSessions = async (page = 1) => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
       const params = { page };
       if (search) params.search = search;
       if (worldId) params.world_id = worldId;
       if (status) params.status = status;
 
-      const res = await axios.get('http://127.0.0.1:8000/api/admin/sessions', {
-        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-        params
-      });
+      const res = await api.get('/admin/sessions', { params });
 
       if (res.data?.success) {
         setSessions(res.data.sessions.data || []);

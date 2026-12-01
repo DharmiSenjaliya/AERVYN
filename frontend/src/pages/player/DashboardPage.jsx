@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import api from '../../services/api';
 import {
   Play,
   RotateCcw,
@@ -42,10 +42,7 @@ export default function DashboardPage() {
     setLoading(true);
     setError(null);
     try {
-      const token = localStorage.getItem('token');
-      const res = await axios.get('/api/player/dashboard', {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
-      });
+      const res = await api.get('/player/dashboard');
       if (res.data?.status === 'success') {
         setData(res.data.data);
       }

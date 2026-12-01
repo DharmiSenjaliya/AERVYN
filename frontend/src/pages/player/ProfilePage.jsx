@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import api from '../../services/api';
 import {
   User,
   Mail,
@@ -54,10 +54,7 @@ export default function ProfilePage() {
     setLoading(true);
     setError(null);
     try {
-      const token = localStorage.getItem('token');
-      const res = await axios.get('/api/player/profile', {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
-      });
+      const res = await api.get('/player/profile');
       if (res.data?.status === 'success') {
         const d = res.data.data;
         setProfileData(d);
@@ -84,13 +81,10 @@ export default function ProfilePage() {
     setSuccessMsg(null);
 
     try {
-      const token = localStorage.getItem('token');
-      const res = await axios.put('/api/player/profile', {
+      const res = await api.put('/player/profile', {
         display_name: displayName,
         avatar: selectedAvatar,
         bio: bio
-      }, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
 
       if (res.data?.status === 'success') {
@@ -118,13 +112,10 @@ export default function ProfilePage() {
     setPasswordSuccess(null);
 
     try {
-      const token = localStorage.getItem('token');
-      const res = await axios.post('/api/player/change-password', {
+      const res = await api.post('/player/change-password', {
         current_password: currentPassword,
         new_password: newPassword,
         new_password_confirmation: newPasswordConfirmation
-      }, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
 
       if (res.data?.status === 'success') {

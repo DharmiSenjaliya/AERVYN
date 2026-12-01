@@ -1,6 +1,6 @@
 # AERVYN: ECHOES OF TIME — Release Manifest & Commercial Bill of Materials
 **Official Product Name:** AERVYN: ECHOES OF TIME  
-**Commercial Version:** 1.0.0  
+**Commercial Version:** `1.0.0` (single source of truth via `backend/config/app.php` `APP_VERSION` & `frontend/src/config/appConfig.js` `APP_VERSION`)  
 **Release Target:** Commercial Asset Buyout & B2B Web Licensing Master  
 **Release Date:** November 2026
 
@@ -44,6 +44,7 @@
 - **Administrative Suite:** 23 operational modules including player management, telemetry, feedback triage, and commercial inquiry CRM.
 - **White-Label Customization:** Optional buyer branding, custom logo/favicon uploads, and CSS color theming.
 - **Buyer Evaluation Demo:** Sandboxed evaluation slice at `/demo` isolated from production databases.
+- **Production Operations & Infrastructure:** `GET /api/health` readiness endpoint, `/api/admin/operations-monitor` admin telemetry panel, 157 registered API endpoints, 20 database migrations (40 MySQL tables), upload script execution blocks (`.htaccess` + Nginx), and MySQL backup/recovery runbooks.
 
 ---
 

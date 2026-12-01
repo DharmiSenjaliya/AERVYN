@@ -4,6 +4,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\GameController;
+use App\Http\Controllers\HealthController;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminPlayerController;
 use App\Http\Controllers\Admin\AdminWorldController;
@@ -51,6 +52,9 @@ use App\Http\Controllers\Admin\AdminNGPlusController;
 | AERVYN: Echoes of Time - REST API Routes
 |--------------------------------------------------------------------------
 */
+
+// Public Health & Readiness Check
+Route::get('/health', [HealthController::class, 'check']);
 
 // Public Authentication, Feedback & Branding Endpoints
 Route::prefix('auth')->middleware('throttle:auth')->group(function () {
@@ -191,8 +195,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Professional Admin Panel Endpoints (Admin Guard)
     Route::middleware('admin')->prefix('admin')->group(function () {
-        // 1. Dashboard
+        // 1. Dashboard & Operations Monitor
         Route::get('/dashboard-stats', [AdminDashboardController::class, 'stats']);
+        Route::get('/operations-monitor', [AdminDashboardController::class, 'operationsMonitor']);
 
         // 2. Players
         Route::get('/players', [AdminPlayerController::class, 'index']);

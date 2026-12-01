@@ -19,13 +19,16 @@ import {
   Sparkles,
   MessageSquare,
   HelpCircle,
-  Activity
+  Activity,
+  Server,
+  Database,
+  HardDrive
 } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
 import { useAudio } from '../../context/AudioContext';
-import axios from 'axios';
+import api from '../../services/api';
 
 /**
  * Professional Admin Dashboard Page
@@ -36,20 +39,21 @@ export default function AdminDashboardPage() {
   const { playClick } = useAudio();
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
+  const [opsMonitor, setOpsMonitor] = useState(null);
   const [error, setError] = useState(null);
 
   const fetchDashboardStats = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
-      const res = await axios.get('http://127.0.0.1:8000/api/admin/dashboard-stats', {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: 'application/json'
-        }
-      });
-      if (res.data?.success) {
-        setData(res.data);
+      const [statsRes, opsRes] = await Promise.all([
+        api.get('/admin/dashboard-stats'),
+        api.get('/admin/operations-monitor').catch(() => null),
+      ]);
+      if (statsRes.data?.success) {
+        setData(statsRes.data);
+      }
+      if (opsRes?.data?.success) {
+        setOpsMonitor(opsRes.data);
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to load system intelligence metrics.');
@@ -405,6 +409,143 @@ export default function AdminDashboardPage() {
           </div>
         </Card>
       </div>
+
+      {/* 5. Production Operations & System Health Monitor */}
+      <Card
+        title="Production Operations & System Health Monitor"
+        subtitle="Real-time measured backend readiness, live 24h telemetry, admin audit feed, and sanitized log errors"
+        action={
+          opsMonitor?.system ? (
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <Badge variant="cyan" size="sm">v{opsMonitor.system.version}</Badge>
+              <Badge variant={opsMonitor.system.environment === 'production' ? 'success' : 'gold'} size="sm">
+                {opsMonitor.system.environment}
+              </Badge>
+            </div>
+          ) : null
+        }
+      >
+        {opsMonitor ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+            {/* Status Strip */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '0.85rem' }}>
+              {[
+                { label: 'API Service', status: opsMonitor.health?.api, icon: Server },
+                { label: 'MySQL Database', status: opsMonitor.health?.database, icon: Database },
+                { label: `Cache (${opsMonitor.system?.cache_driver || 'n/a'})`, status: opsMonitor.health?.cache, icon: Sparkles },
+                { label: 'Writable Storage', status: opsMonitor.health?.storage, icon: HardDrive },
+              ].map((item) => {
+                const Icon = item.icon;
+                const healthy = item.status === 'ok';
+                return (
+                  <div
+                    key={item.label}
+                    style={{
+                      padding: '0.75rem 0.9rem',
+                      borderRadius: 'var(--radius-sm)',
+                      background: 'rgba(255, 255, 255, 0.02)',
+                      border: `1px solid ${healthy ? 'rgba(16, 185, 129, 0.35)' : 'rgba(239, 68, 68, 0.45)'}`,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.8rem', color: '#FFFFFF', fontWeight: 600 }}>
+                      <Icon size={15} style={{ color: healthy ? '#10B981' : '#EF4444' }} />
+                      <span>{item.label}</span>
+                    </div>
+                    <Badge variant={healthy ? 'success' : 'danger'} size="sm">
+                      {healthy ? 'OK' : 'ERROR'}
+                    </Badge>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Measured 24h Activity Counters */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.85rem' }}>
+              <div style={{ padding: '0.75rem 0.9rem', background: 'rgba(0, 217, 255, 0.05)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)' }}>
+                <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>Active Sessions (15m)</div>
+                <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#FFFFFF', marginTop: '0.15rem' }}>
+                  {opsMonitor.live_activity?.active_sessions_15m ?? 0}
+                </div>
+              </div>
+              <div style={{ padding: '0.75rem 0.9rem', background: 'rgba(16, 185, 129, 0.05)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)' }}>
+                <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>Registrations (24h)</div>
+                <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#FFFFFF', marginTop: '0.15rem' }}>
+                  {opsMonitor.live_activity?.registrations_24h ?? 0}
+                </div>
+              </div>
+              <div style={{ padding: '0.75rem 0.9rem', background: 'rgba(245, 185, 66, 0.05)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)' }}>
+                <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>Buyer Inquiries (24h)</div>
+                <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#FFFFFF', marginTop: '0.15rem' }}>
+                  {opsMonitor.live_activity?.inquiries_24h ?? 0}
+                </div>
+              </div>
+              <div style={{ padding: '0.75rem 0.9rem', background: 'rgba(255, 255, 255, 0.02)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)' }}>
+                <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>Runtime Stack</div>
+                <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#FFFFFF', marginTop: '0.3rem', fontFamily: 'monospace' }}>
+                  PHP {opsMonitor.system?.php_version} / Laravel {opsMonitor.system?.laravel_version}
+                </div>
+              </div>
+            </div>
+
+            {/* Admin Actions + Sanitized Error Log Tail */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1rem' }}>
+              <div style={{ padding: '0.9rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)', background: 'rgba(255, 255, 255, 0.015)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem' }}>
+                  <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#FFFFFF', textTransform: 'uppercase' }}>Recent Admin Audit Events</span>
+                  <Link to="/admin/activity-logs" style={{ fontSize: '0.75rem', color: 'var(--color-cyan)' }}>View All &rarr;</Link>
+                </div>
+                {(opsMonitor.live_activity?.recent_admin_actions || []).length > 0 ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                    {opsMonitor.live_activity.recent_admin_actions.map((act) => (
+                      <div key={act.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.76rem', color: 'var(--color-text-secondary)', borderBottom: '1px solid rgba(255,255,255,0.04)', paddingBottom: '0.35rem' }}>
+                        <span>
+                          <strong style={{ color: '#FFFFFF' }}>{act.admin_name || 'Admin'}</strong> &bull; {act.action}
+                        </span>
+                        <span style={{ color: 'var(--color-text-muted)', fontFamily: 'monospace' }}>
+                          {act.created_at ? new Date(act.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)' }}>No admin audit events logged yet.</div>
+                )}
+              </div>
+
+              <div style={{ padding: '0.9rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)', background: 'rgba(255, 255, 255, 0.015)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem' }}>
+                  <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#FFFFFF', textTransform: 'uppercase' }}>Recent Application Errors (Sanitized)</span>
+                  <Badge variant={(opsMonitor.recent_errors || []).length === 0 ? 'success' : 'gold'} size="sm">
+                    {(opsMonitor.recent_errors || []).length} Events
+                  </Badge>
+                </div>
+                {(opsMonitor.recent_errors || []).length > 0 ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', maxHeight: '185px', overflowY: 'auto' }}>
+                    {opsMonitor.recent_errors.map((entry, idx) => (
+                      <div key={idx} style={{ fontSize: '0.72rem', fontFamily: 'monospace', color: '#FCA5A5', borderBottom: '1px solid rgba(255,255,255,0.04)', paddingBottom: '0.35rem' }}>
+                        <span style={{ color: 'var(--color-text-muted)' }}>[{entry.timestamp}]</span> <strong>{entry.level}</strong>: {entry.message}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div style={{ fontSize: '0.78rem', color: '#10B981' }}>
+                    {opsMonitor.log_source_present
+                      ? 'No ERROR/CRITICAL/WARNING events in recent log tail.'
+                      : 'Log file not yet created in storage/logs.'}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)' }}>
+            Operations monitor telemetry unavailable.
+          </div>
+        )}
+      </Card>
     </div>
   );
 }

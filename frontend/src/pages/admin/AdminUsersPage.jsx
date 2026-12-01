@@ -14,7 +14,7 @@ import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
 import Modal from '../../components/common/Modal';
 import { useAudio } from '../../context/AudioContext';
-import axios from 'axios';
+import api from '../../services/api';
 
 /**
  * Admin User Management & Role-Based Access Control (RBAC) Module
@@ -33,10 +33,7 @@ export default function AdminUsersPage() {
   const fetchAdmins = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
-      const res = await axios.get('http://127.0.0.1:8000/api/admin/users', {
-        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' }
-      });
+      const res = await api.get('/admin/users');
       if (res.data?.success) {
         setAdmins(res.data.admins || []);
       }
@@ -55,12 +52,7 @@ export default function AdminUsersPage() {
     if (submitting) return;
     setSubmitting(true);
     try {
-      const token = localStorage.getItem('token');
-      const res = await axios.post(
-        'http://127.0.0.1:8000/api/admin/users',
-        newAdmin,
-        { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } }
-      );
+      const res = await api.post('/admin/users', newAdmin);
       if (res.data?.success) {
         setMsg({ type: 'success', text: res.data.message });
         setCreateModal(false);
@@ -79,17 +71,12 @@ export default function AdminUsersPage() {
     if (!editAdmin || submitting) return;
     setSubmitting(true);
     try {
-      const token = localStorage.getItem('token');
-      const res = await axios.put(
-        `http://127.0.0.1:8000/api/admin/users/${editAdmin.id}`,
-        {
-          name: editAdmin.name,
-          email: editAdmin.email,
-          role: editAdmin.role,
-          password: editAdmin.password || undefined
-        },
-        { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } }
-      );
+      const res = await api.put(`/admin/users/${editAdmin.id}`, {
+        name: editAdmin.name,
+        email: editAdmin.email,
+        role: editAdmin.role,
+        password: editAdmin.password || undefined
+      });
       if (res.data?.success) {
         setMsg({ type: 'success', text: res.data.message });
         setEditAdmin(null);
@@ -105,12 +92,7 @@ export default function AdminUsersPage() {
   const handleToggleStatus = async (adminId) => {
     playClick();
     try {
-      const token = localStorage.getItem('token');
-      const res = await axios.post(
-        `http://127.0.0.1:8000/api/admin/users/${adminId}/toggle-status`,
-        {},
-        { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } }
-      );
+      const res = await api.post(`/admin/users/${adminId}/toggle-status`, {});
       if (res.data?.success) {
         setMsg({ type: 'success', text: res.data.message });
         fetchAdmins();

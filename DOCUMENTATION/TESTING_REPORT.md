@@ -1,12 +1,12 @@
 # AERVYN: ECHOES OF TIME — Quality Assurance & Testing Report
-**Document Version:** 1.6.0 (Cinematic Trailer, Gallery, Performance & Final Release Polish — Prompt 21)  
+**Document Version:** 1.7.0 (Production Deployment, Monitoring & Release Infrastructure — Prompt 22)  
 **Execution Date:** December 1, 2026  
-**Environment:** Windows 11 / PHP 8.2 / MySQL 8.0 / Node.js 26 / Vite 8 / Chromium Headless WebGL
+**Environment:** Windows 11 / PHP 8.2 / MySQL 8.0 / Node.js 26 / Vite 8
 
 ---
 
 ## 1. Automated Backend Test Suite Execution (PHPUnit 11)
-The complete backend automated test suite was executed against the MySQL database after final edits:
+The complete backend automated test suite was executed against the live MySQL schema (`aervyn_db`) after final Prompt 22 changes:
 
 ```text
    PASS  Tests\Unit\ExampleTest (1 test)
@@ -19,14 +19,15 @@ The complete backend automated test suite was executed against the MySQL databas
    PASS  Tests\Feature\GameApiTest (9 tests)
    PASS  Tests\Feature\GameLauncherAndSaveSlotsTest (6 tests)
    PASS  Tests\Feature\PlayerPortalApiTest (9 tests)
+   PASS  Tests\Feature\ProductionInfrastructureTest (7 tests)
    PASS  Tests\Feature\SideContentAndReplayabilityTest (9 tests)
    PASS  Tests\Feature\SocialApiTest (15 tests)
    PASS  Tests\Feature\StoryAndDialogueTest (9 tests)
    PASS  Tests\Feature\UserJourneyE2ETest (4 tests)
 
-Tests:    101 passed (1522 assertions)
-Duration: 30.89s
-Status:   100% PASS RATE — ZERO FAILURES, ZERO REGRESSIONS
+Tests:    108 passed (1612 assertions)
+Duration: 43.16s
+Status:   100% PASS RATE — ZERO FAILURES, ZERO SKIPPED TESTS
 ```
 
 ---
@@ -39,27 +40,29 @@ Status:   100% PASS RATE — ZERO FAILURES, ZERO REGRESSIONS
 
 vite v8.3.8 building client environment for production...
 transforming...
-✓ 2956 modules transformed.
+✓ 2958 modules transformed.
 rendering chunks...
 computing gzip size...
-dist/index.html                                      3.30 kB │ gzip:   1.22 kB
+dist/index.html                                      3.23 kB │ gzip:   1.20 kB
 dist/assets/index-9RxRROzt.css                       5.34 kB │ gzip:   1.83 kB
-dist/assets/LandingPage-C-k09I3S.js                 63.29 kB │ gzip:  15.09 kB
-dist/assets/index-B5YdJJz2.js                       64.85 kB │ gzip:  16.07 kB
-dist/assets/vendor-react-W8ScgHUX.js               250.49 kB │ gzip:  79.62 kB
-dist/assets/vendor-three-B3QGgxUr.js               922.02 kB │ gzip: 244.11 kB
+dist/assets/index-CDHHwfdY.js                       67.32 kB │ gzip:  16.56 kB
+dist/assets/LandingPage-BuDzZMms.js                 63.30 kB │ gzip:  15.10 kB
+dist/assets/vendor-react-Dzyys9NN.js               250.49 kB │ gzip:  79.62 kB
+dist/assets/vendor-three-BeQ4XC_x.js               922.02 kB │ gzip: 244.11 kB
 
-✓ built in 968ms
-Status: ZERO BUILD ERRORS — ROUTE CODE-SPLITTING ACTIVE
+✓ built in 1.26s
+Status: ZERO BUILD ERRORS — ZERO HARDCODED BACKEND LOCALHOST API URLS IN DIST
 ```
 
 ---
 
-## 3. Responsive Viewport & WebGL Runtime Audit (Headless Chromium)
-- Tested widths: `360px`, `390px`, `430px`, `768px`, `1024px`, `1366px`, `1440px`, `1920px` across `/`, `/trailer`, `/presentation`, `/launcher` (`32/32` checks: `0px` horizontal overflow).
-- Live WebGL verification of all 4 3D worlds (`LostKingdom`, `BrokenPresent`, `FracturedFuture`, `LastTimeline`) and `/demo` HUD: **0 uncaught runtime exceptions**.
-- Dependency audits: `composer audit` = 0 advisories; `npm audit` = 1 pre-existing transitive dev-dependency advisory (`cross-spawn`).
-- Lint check (`npm run lint`): reports 916 pre-existing ESLint issues across older files (`no-unused-vars` for unused default `React` imports and React 19 `react-hooks/purity` rules); does not affect Vite build or runtime execution.
+## 3. Infrastructure, Backup & Dependency Audit Results (December 1, 2026)
+- **Database Migrations (`php artisan migrate:status`):** `20/20` migrations verified `[Ran]`; `40` MySQL tables present.
+- **API Routing (`php artisan route:list --path=api`):** `157` API routes registered including `/api/health` and `/api/admin/operations-monitor`.
+- **Non-Destructive Backup Check (`mysqldump --single-transaction --quick`):** Exit code `0`, `430,293` bytes dumped across `40` `CREATE TABLE` definitions cleanly without modifying `aervyn_db`.
+- **PHP Dependency Audit (`composer audit`):** `No security vulnerability advisories found.`
+- **Node Dependency Audit (`npm audit --omit=dev`):** Reports `1` transitive vulnerability (`cross-spawn` `7.0.0 - 7.0.6` via `@react-three/drei -> cross-env`; also `eslint` in devDependencies). Static compiled browser JS does not execute Windows batch spawns, and `npm audit fix` is recommended upstream.
+- **Responsive & Live WebGL Checks:** Carried forward from Prompt 21 (32/32 viewport checks across 360px–1920px and 4-world live WebGL verification in Chromium; live browser UI re-test was not re-run after Prompt 22 frontend refactors).
    ✓ player can fetch statistics
    ✓ player can fetch achievements
    ✓ achievement system awards xp and prevents duplicate claims

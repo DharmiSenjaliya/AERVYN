@@ -21,6 +21,7 @@ import GameState from '../engine/GameState';
 import AudioSystem from '../systems/AudioSystem';
 import SaveSystem from '../systems/SaveSystem';
 import GraphicsQualityManager from '../engine/GraphicsQualityManager';
+import { APP_VERSION, APP_ENV } from '../../config/appConfig';
 
 /**
  * AERVYN: Echoes of Time - Comprehensive 7-Category Game Settings
@@ -719,6 +720,9 @@ export default function GameSettings({ onClose = () => {} }) {
 
             <div style={{ fontSize: '0.78rem', color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
               Your profile, achievements, and statistics are stored securely on the AERVYN Sanctum backend.
+            </div>
+            <div style={{ fontSize: '0.74rem', color: 'var(--color-text-muted)', fontFamily: 'monospace' }}>
+              Build Version: v{APP_VERSION} ({APP_ENV})
             </div>
           </div>
         )}

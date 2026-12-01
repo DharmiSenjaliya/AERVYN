@@ -38,7 +38,7 @@ This document lists all third-party libraries, frameworks, runtime dependencies,
 | **three** | `^0.187.0` | WebGL 2.0 3D graphics rendering engine | MIT | 3D scenes, geometry, shaders |
 | **@react-three/fiber** | `^9.8.2` | React reconciler for Three.js scene graphs | MIT | Declarative 3D world composition |
 | **@react-three/drei** | `^10.7.9` | Utilities, camera controls, and overlays | MIT | 3D controls & canvas helpers |
-| **gsap** | `^3.15.1` | High-performance animation engine | Standard ‘No-Charge’ / MIT | UI & cutscene transitions |
+| **gsap** | `^3.15.1` | High-performance animation engine | GreenSock Standard No-Charge License | UI & cutscene transitions |
 | **axios** | `^1.21.1` | Promise-based HTTP client for REST APIs | MIT | API communication & token interceptors |
 | **lucide-react** | `^1.80.0` | Clean, cybernetic vector icon library | ISC | User interface iconography |
 
@@ -59,3 +59,9 @@ All runtime dependencies used in both the backend and frontend are governed by p
 - Proprietary modification and customization.
 - Sub-licensing without revenue-sharing obligations.
 - Zero copyleft contagion (GPL/AGPL-free codebase).
+
+---
+
+## 4. Security Advisory Audit Status (December 1, 2026)
+- `composer audit`: **0 advisories** across installed PHP packages.
+- `npm audit --omit=dev`: **1 transitive advisory** (`cross-spawn` `7.0.0–7.0.6` brought in via `@react-three/drei -> cross-env`; does not execute inside static browser JS output). Keep `gsap` commercial licensing terms in mind if deploying paid gated SaaS monetization requiring a separate GreenSock Club/Commercial tier per current Webflow/GreenSock terms.

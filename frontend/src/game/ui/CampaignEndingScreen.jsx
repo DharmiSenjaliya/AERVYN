@@ -6,7 +6,7 @@ import Badge from '../../components/common/Badge';
 import GameState from '../engine/GameState';
 import AudioSystem from '../systems/AudioSystem';
 import StoryJournalModal from './StoryJournalModal';
-import axios from 'axios';
+import api from '../../services/api';
 
 /**
  * Story Campaign Grand Finale & Completion Summary Screen
@@ -26,14 +26,9 @@ export default function CampaignEndingScreen({ endingKey = 'ending_a', onReplay 
     // Fetch campaign summary telemetry from Laravel backend
     const fetchSummary = async () => {
       try {
-        const token = localStorage.getItem('token');
+        const token = localStorage.getItem('aervyn_token');
         if (token) {
-          const res = await axios.get('http://127.0.0.1:8000/api/game/campaign-summary', {
-            headers: {
-              Authorization: `Bearer ${token}`,
-              Accept: 'application/json'
-            }
-          });
+          const res = await api.get('/game/campaign-summary');
           if (res.data?.success) {
             setSummaryData(res.data.summary);
           }
@@ -47,18 +42,9 @@ export default function CampaignEndingScreen({ endingKey = 'ending_a', onReplay 
   const handleRestartCampaign = async () => {
     setIsResetting(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('aervyn_token');
       if (token) {
-        await axios.post(
-          'http://127.0.0.1:8000/api/game/reset',
-          { world_id: 'world_1' },
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-              Accept: 'application/json'
-            }
-          }
-        ).catch(() => {});
+        await api.post('/game/reset', { world_id: 'world_1' }).catch(() => {});
       }
 
       GameState.reset();

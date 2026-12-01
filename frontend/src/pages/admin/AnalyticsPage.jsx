@@ -17,7 +17,7 @@ import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
 import { useAudio } from '../../context/AudioContext';
-import axios from 'axios';
+import api from '../../services/api';
 
 /**
  * Real Game Analytics Intelligence Module
@@ -33,11 +33,7 @@ export default function AnalyticsPage() {
   const fetchAnalytics = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
-      const res = await axios.get('http://127.0.0.1:8000/api/admin/analytics', {
-        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-        params: { range }
-      });
+      const res = await api.get('/admin/analytics', { params: { range } });
       if (res.data?.success) {
         setData(res.data);
       }

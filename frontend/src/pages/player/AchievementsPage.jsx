@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import api from '../../services/api';
 import {
   Award,
   Zap,
@@ -46,10 +46,7 @@ export default function AchievementsPage() {
     setLoading(true);
     setError(null);
     try {
-      const token = localStorage.getItem('token');
-      const res = await axios.get('/api/player/achievements', {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
-      });
+      const res = await api.get('/player/achievements');
       if (res.data?.status === 'success') {
         setData(res.data.data);
       }
@@ -71,10 +68,7 @@ export default function AchievementsPage() {
     setNotification(null);
 
     try {
-      const token = localStorage.getItem('token');
-      const res = await axios.post('/api/player/achievements/check', {}, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
-      });
+      const res = await api.post('/player/achievements/check', {});
 
       if (res.data?.status === 'success') {
         const newlyUnlocked = res.data.newly_unlocked || [];

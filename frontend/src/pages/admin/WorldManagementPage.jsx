@@ -17,7 +17,7 @@ import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
 import Modal from '../../components/common/Modal';
 import { useAudio } from '../../context/AudioContext';
-import axios from 'axios';
+import api from '../../services/api';
 
 /**
  * World Management Module
@@ -37,10 +37,7 @@ export default function WorldManagementPage() {
   const fetchWorlds = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
-      const res = await axios.get('http://127.0.0.1:8000/api/admin/worlds', {
-        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' }
-      });
+      const res = await api.get('/admin/worlds');
       if (res.data?.success) {
         setWorlds(res.data.worlds || []);
       }
@@ -59,9 +56,8 @@ export default function WorldManagementPage() {
     if (!editWorld || submitting) return;
     setSubmitting(true);
     try {
-      const token = localStorage.getItem('token');
-      const res = await axios.put(
-        `http://127.0.0.1:8000/api/admin/worlds/${editWorld.id}`,
+      const res = await api.put(
+        `/admin/worlds/${editWorld.id}`,
         {
           title: editWorld.title,
           epoch: editWorld.epoch,
@@ -69,8 +65,7 @@ export default function WorldManagementPage() {
           display_order: parseInt(editWorld.display_order, 10),
           is_active: !!editWorld.is_active,
           required_level: parseInt(editWorld.required_level, 10)
-        },
-        { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } }
+        }
       );
       if (res.data?.success) {
         setMsg({ type: 'success', text: res.data.message });
@@ -92,11 +87,10 @@ export default function WorldManagementPage() {
     formData.append('thumbnail', file);
 
     try {
-      const token = localStorage.getItem('token');
-      const res = await axios.post(
-        `http://127.0.0.1:8000/api/admin/worlds/${uploadWorld.id}/thumbnail`,
+      const res = await api.post(
+        `/admin/worlds/${uploadWorld.id}/thumbnail`,
         formData,
-        { headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'multipart/form-data' } }
+        { headers: { 'Content-Type': 'multipart/form-data' } }
       );
       if (res.data?.success) {
         setMsg({ type: 'success', text: res.data.message });

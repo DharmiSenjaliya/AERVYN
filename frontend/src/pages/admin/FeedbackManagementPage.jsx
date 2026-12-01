@@ -16,7 +16,7 @@ import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
 import Modal from '../../components/common/Modal';
 import { useAudio } from '../../context/AudioContext';
-import axios from 'axios';
+import api from '../../services/api';
 
 /**
  * Feedback & Bug Support Management Module
@@ -36,16 +36,12 @@ export default function FeedbackManagementPage() {
   const fetchFeedback = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
       const params = {};
       if (status) params.status = status;
       if (category) params.category = category;
       if (search) params.search = search;
 
-      const res = await axios.get('http://127.0.0.1:8000/api/admin/feedback', {
-        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-        params
-      });
+      const res = await api.get('/admin/feedback', { params });
 
       if (res.data?.success) {
         setFeedbacks(res.data.feedbacks.data || []);
@@ -65,14 +61,12 @@ export default function FeedbackManagementPage() {
     if (!selectedTicket || submitting) return;
     setSubmitting(true);
     try {
-      const token = localStorage.getItem('token');
-      const res = await axios.put(
-        `http://127.0.0.1:8000/api/admin/feedback/${selectedTicket.id}`,
+      const res = await api.put(
+        `/admin/feedback/${selectedTicket.id}`,
         {
           status: selectedTicket.status,
           admin_notes: selectedTicket.admin_notes || ''
-        },
-        { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } }
+        }
       );
       if (res.data?.success) {
         setMsg({ type: 'success', text: res.data.message });

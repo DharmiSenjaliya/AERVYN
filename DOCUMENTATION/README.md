@@ -106,3 +106,23 @@ Welcome to the official technical, commercial, and operational documentation rep
     - 15-minute executive pitch script, audio demonstration recommendations, and commercial package positioning.
 31. [DEMO TESTING & SECURITY VERIFICATION REPORT](DEMO_TESTING_REPORT.md)
     - Automated test breakdown for private buyer access: active tokens, expired tokens, revoked tokens, and session limits with 100% pass rate.
+
+---
+
+### 7. Production Release Infrastructure, Monitoring & Recovery (Prompt 22)
+34. [PRODUCTION DEPLOYMENT GUIDE (INFRASTRUCTURE MASTER)](PRODUCTION_DEPLOYMENT.md)
+    - Complete target server layout, Nginx/Apache hardening, PHP/MySQL requirements, safe cache/build commands, and post-deploy verification.
+35. [ENVIRONMENT CONFIGURATION REFERENCE](ENVIRONMENT_CONFIGURATION.md)
+    - Strict separation of Development/Staging/Production `.env` variables, non-secret `VITE_*` variables, and centralized App Version (`1.0.0`) wiring.
+36. [SAFE DATABASE MIGRATION GUIDE](MIGRATION_GUIDE.md)
+    - Non-destructive migration procedures across 20 applied migrations (40 MySQL tables) and forward-fix policies.
+37. [RELEASE ROLLBACK GUIDE](ROLLBACK_GUIDE.md)
+    - Maintenance-mode release rollback and database pre-snapshot restoration triggers.
+38. [BACKUP PROCEDURES MANUAL](BACKUP_PROCEDURES.md)
+    - `mysqldump` Linux/Windows scripts, uploaded media archival, and verified 40-table dump check.
+39. [DISASTER RECOVERY PLAN](DISASTER_RECOVERY.md)
+    - Scenario runbooks, full restore sequences, and quarterly non-destructive drill schedule.
+40. [HEALTH & OPERATIONS MONITORING GUIDE](HEALTH_MONITORING.md)
+    - Public `/api/health` readiness checks, `/api/admin/operations-monitor`, daily/security log channels, and sanitized log viewer.
+41. [SECURITY OPERATIONS & HARDENING GUIDE](SECURITY_OPERATIONS.md)
+    - Account deactivation login enforcement, rate limits, upload script execution bans (`.htaccess` & Nginx), CORS, and dependency audits.

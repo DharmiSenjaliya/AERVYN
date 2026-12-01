@@ -3,8 +3,8 @@
 
 **Product:** AERVYN: ECHOES OF TIME  
 **Version:** 1.0.0 Commercial Release  
-**Audit Date:** November 26, 2026  
-**Auditor:** Lead Game Architect & Legal QA Team  
+**Audit Date:** December 1, 2026  
+**Auditor:** AERVYN Engineering & Release Audit  
 
 ---
 
@@ -19,6 +19,7 @@ Every visual, audio, and architectural element within *AERVYN: ECHOES OF TIME* w
 | Asset Name | Asset Type | Location / Path | Source / Creator | License | Commercial Status | Attribution Required | Usage Notes |
 |---|---|---|---|---|---|---|---|
 | **AERVYN Official Logo** | 2D Graphic (PNG) | `frontend/public/assets/aervyn-logo.png` | Proprietary Original | Proprietary / Studio Owned | **APPROVED** | None | Official permanent brand trademark asset. Protected against deletion/modification. |
+| **In-Engine Showcase Captures** | 8 PNG Screenshots (`1280x720`) | `frontend/public/assets/screenshots/*.png` | Studio Captured (`dist/` WebGL) | Proprietary / Studio Owned | **APPROVED** | None | Captured directly from live compiled 3D scenes & UI routes. |
 | **Aervyn Favicon** | Vector Graphic (SVG) | `frontend/public/favicon.svg` | Proprietary Original | Proprietary / Studio Owned | **APPROVED** | None | Application browser tab icon. |
 | **Icons Sprite** | Vector Sprite (SVG) | `frontend/public/icons.svg` | Proprietary Original | Proprietary / Studio Owned | **APPROVED** | None | SVG icon sprite for web UI controls. |
 | **World 1 Geometry** | Procedural 3D Mesh | `frontend/src/game/worlds/lost-kingdom/` | Studio Original Code | MIT / Proprietary Code | **APPROVED** | None | Procedural castle courtyard, arches, runic pedestal, and portal dais. |

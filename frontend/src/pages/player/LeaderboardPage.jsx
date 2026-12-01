@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import api from '../../services/api';
 import {
   Trophy,
   Award,
@@ -31,10 +31,7 @@ export default function LeaderboardPage() {
     setLoading(true);
     setError(null);
     try {
-      const token = localStorage.getItem('token');
-      const res = await axios.get(`/api/player/leaderboard?filter=${selectedFilter}`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
-      });
+      const res = await api.get(`/player/leaderboard?filter=${selectedFilter}`);
       if (res.data?.status === 'success') {
         setData(res.data);
       }

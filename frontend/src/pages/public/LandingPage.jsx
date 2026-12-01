@@ -45,6 +45,7 @@ import CinematicTrailerPlayer from '../../game/cinematics/CinematicTrailerPlayer
 import { useAudio } from '../../context/AudioContext';
 import { useBranding } from '../../context/BrandingContext';
 import api from '../../services/api';
+import { APP_VERSION } from '../../config/appConfig';
 
 /**
  * Commercial Sales Platform & Product Landing Page
@@ -1639,7 +1640,7 @@ export default function LandingPage() {
                 {content.tagline}
               </p>
               <div className="mt-4 text-xs text-gray-500 font-mono">
-                Version 1.0.0 Commercial Release
+                Version {APP_VERSION} Commercial Release
               </div>
             </div>
 

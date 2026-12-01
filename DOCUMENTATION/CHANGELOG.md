@@ -5,6 +5,34 @@ All notable changes to the *AERVYN: ECHOES OF TIME* codebase are documented here
 
 ---
 
+## [Version 1.7.0] — 2026-12-01 (Production Deployment, Monitoring, Backup/Recovery & Release Infrastructure — Prompt 22)
+
+### Environment Separation, Centralized Config & Version Source of Truth
+- **Frontend Config & API Unification (`frontend/src/config/appConfig.js`, `services/api.js`, `.env.example`, `.env.production.example`):**
+  - Eliminated hardcoded `http://127.0.0.1:8000` endpoints and stale `localStorage.getItem('token')` lookups across all remaining Admin and Player portal pages (`AdminDashboardPage`, `AdminSideContentPage`, `AdminUsersPage`, `AdminSettingsPage`, `AnalyticsPage`, `ActivityLogsPage`, `CollectibleManagementPage`, `FeedbackManagementPage`, `GameSessionsPage`, `MissionManagementPage`, `PlayerManagementPage`, `WorldManagementPage`, `AdminInquiriesPage`, `MediaManagementPage`, `AchievementsPage`, `DashboardPage`, `LeaderboardPage`, `ProfilePage`, `StatisticsPage`, `CampaignEndingScreen`).
+  - Established `APP_VERSION = '1.0.0'` in `appConfig.js` and displayed consistently across Admin sidebar footer (`AdminLayout.jsx`), System Settings (`AdminSettingsPage.jsx`), Landing footer (`LandingPage.jsx`), Product Info (`ProductInfoPage.jsx`), and in-game settings (`GameSettings.jsx`).
+- **Backend Versioning & Environment Template (`backend/config/app.php`, `backend/.env.example`, `.gitignore`):**
+  - Added `config('app.version')` backed by `APP_VERSION=1.0.0`, hardened production template defaults (`APP_DEBUG=false`, `LOG_CHANNEL=daily`), and created root `.gitignore` excluding secrets, build artifacts, logs, and SQL backups.
+
+### Health Monitoring, Standardized Error Recovery & Operations Dashboard
+- **Public Health Readiness (`HealthController.php`, `GET /api/health`):**
+  - Added safe unauthenticated check testing database, cache, and storage writability without exposing secrets or stack traces.
+- **Admin Operations Monitor (`AdminDashboardController@operationsMonitor`, `GET /api/admin/operations-monitor`, `AdminDashboardPage.jsx`):**
+  - Optimized N+1 world progression queries in `AdminDashboardController@stats` into one grouped aggregation.
+  - Added real-data Operations & System Health Monitor displaying API/MySQL/Cache/Storage status, active 15m sessions, 24h registrations/inquiries, admin audit feed, and sanitized recent log errors.
+- **Standardized API JSON Exceptions & UI Recovery (`bootstrap/app.php`, `GlobalErrorToast.jsx`):**
+  - Normalized 401/403/404/422/429/500 JSON responses without leaking exception internals when `APP_DEBUG=false`, paired with a global frontend recovery toast.
+
+### Security Hardening, Caching & Operations Runbooks
+- **Auth & Security Logging (`config/logging.php`, `AuthController.php`):**
+  - Enforced `is_active` validation on login (`403` when deactivated), added a 30-day `security` log channel recording failed logins, blocked accounts, and admin sign-in/out actions (no passwords/tokens logged).
+- **Upload Execution Blocking & CMS Caching (`public/uploads/.htaccess`, `deployment/nginx/aervyn.conf`, `BrandingController.php`, `AdminBrandingController.php`, `AdminProductContentController.php`):**
+  - Blocked script execution under `/uploads/` in Apache and Nginx templates; added `Cache::remember` with instant admin write/reset invalidation for public branding, feature flags, and product CMS content.
+- **Release & Recovery Documentation & Verification (`ProductionInfrastructureTest.php`, `DOCUMENTATION/`):**
+  - Authored `PRODUCTION_DEPLOYMENT.md`, `ENVIRONMENT_CONFIGURATION.md`, `MIGRATION_GUIDE.md`, `ROLLBACK_GUIDE.md`, `BACKUP_PROCEDURES.md`, `DISASTER_RECOVERY.md`, `HEALTH_MONITORING.md`, `SECURITY_OPERATIONS.md`, and verified `108/108` PHPUnit tests (1,612 assertions), clean Vite build, and non-destructive 40-table `mysqldump` snapshot.
+
+---
+
 ## [Version 1.6.0] — 2026-12-01 (Cinematic Trailer, Real Screenshot Gallery, Performance Optimization & Final Release Polish — Prompt 21)
 
 ### Critical Engine & CMS Bug Fixes (Audit Resolution)

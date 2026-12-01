@@ -14,7 +14,7 @@ import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
 import Modal from '../../components/common/Modal';
 import { useAudio } from '../../context/AudioContext';
-import axios from 'axios';
+import api from '../../services/api';
 
 /**
  * Collectibles & Story Content Module
@@ -32,12 +32,8 @@ export default function CollectibleManagementPage() {
   const fetchCollectibles = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
       const params = activeCategory ? { category: activeCategory } : {};
-      const res = await axios.get('http://127.0.0.1:8000/api/admin/collectibles', {
-        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-        params
-      });
+      const res = await api.get('/admin/collectibles', { params });
       if (res.data?.success) {
         setCollectibles(res.data.collectibles || []);
       }
@@ -56,16 +52,14 @@ export default function CollectibleManagementPage() {
     if (!editItem || submitting) return;
     setSubmitting(true);
     try {
-      const token = localStorage.getItem('token');
-      const res = await axios.put(
-        `http://127.0.0.1:8000/api/admin/collectibles/${editItem.id}`,
+      const res = await api.put(
+        `/admin/collectibles/${editItem.id}`,
         {
           name: editItem.name,
           description: editItem.description,
           story_text: editItem.story_text,
           is_active: !!editItem.is_active
-        },
-        { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } }
+        }
       );
       if (res.data?.success) {
         setMsg({ type: 'success', text: res.data.message });

@@ -14,7 +14,7 @@ import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
 import Modal from '../../components/common/Modal';
 import { useAudio } from '../../context/AudioContext';
-import axios from 'axios';
+import api from '../../services/api';
 
 /**
  * Mission Management Module
@@ -33,12 +33,8 @@ export default function MissionManagementPage() {
   const fetchMissions = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
       const params = selectedWorld ? { world_id: selectedWorld } : {};
-      const res = await axios.get('http://127.0.0.1:8000/api/admin/missions', {
-        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-        params
-      });
+      const res = await api.get('/admin/missions', { params });
       if (res.data?.success) {
         setMissions(res.data.missions || []);
       }
@@ -57,17 +53,15 @@ export default function MissionManagementPage() {
     if (!editMission || submitting) return;
     setSubmitting(true);
     try {
-      const token = localStorage.getItem('token');
-      const res = await axios.put(
-        `http://127.0.0.1:8000/api/admin/missions/${editMission.id}`,
+      const res = await api.put(
+        `/admin/missions/${editMission.id}`,
         {
           title: editMission.title,
           description: editMission.description,
           objectives: editMission.objectives || [],
           xp_reward: parseInt(editMission.xp_reward, 10),
           is_active: !!editMission.is_active
-        },
-        { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } }
+        }
       );
       if (res.data?.success) {
         setMsg({ type: 'success', text: res.data.message });

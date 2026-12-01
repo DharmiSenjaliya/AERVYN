@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext';
 import { AudioProvider } from './context/AudioContext';
 import { BrandingProvider } from './context/BrandingContext';
 import ErrorBoundary from './components/common/ErrorBoundary';
+import GlobalErrorToast from './components/common/GlobalErrorToast';
 import AppRoutes from './routes/AppRoutes';
 import './styles/theme.css';
 import './index.css';
@@ -19,6 +20,7 @@ export default function App() {
           <AudioProvider>
             <BrandingProvider>
               <AppRoutes />
+              <GlobalErrorToast />
             </BrandingProvider>
           </AudioProvider>
         </AuthProvider>

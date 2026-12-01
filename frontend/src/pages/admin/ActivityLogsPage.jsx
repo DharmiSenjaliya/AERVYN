@@ -16,7 +16,7 @@ import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
 import Modal from '../../components/common/Modal';
 import { useAudio } from '../../context/AudioContext';
-import axios from 'axios';
+import api from '../../services/api';
 
 /**
  * Admin Activity Logs & Audit Trail Module
@@ -33,14 +33,10 @@ export default function ActivityLogsPage() {
   const fetchLogs = async (page = 1) => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
       const params = { page };
       if (search) params.search = search;
 
-      const res = await axios.get('http://127.0.0.1:8000/api/admin/activity-logs', {
-        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-        params
-      });
+      const res = await api.get('/admin/activity-logs', { params });
 
       if (res.data?.success) {
         setLogs(res.data.logs.data || []);

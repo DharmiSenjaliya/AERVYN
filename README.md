@@ -6,8 +6,8 @@
 
   **Version 1.0.0 — Commercial Master Release**
 
-  [![PHPUnit Tests](https://img.shields.io/badge/PHPUnit-77%2F77%20Passing%20(1131%20assertions)-brightgreen.svg)]()
-  [![Vite Build](https://img.shields.io/badge/Vite%20Build-0%20Errors%20(1.83s)-cyan.svg)]()
+  [![PHPUnit Tests](https://img.shields.io/badge/PHPUnit-108%2F108%20Passing%20(1612%20assertions)-brightgreen.svg)]()
+  [![Vite Build](https://img.shields.io/badge/Vite%20Build-0%20Errors%20(1.26s)-cyan.svg)]()
   [![Laravel](https://img.shields.io/badge/Laravel-12.x-red.svg)]()
   [![React](https://img.shields.io/badge/React-19.x-blue.svg)]()
   [![Three.js](https://img.shields.io/badge/Three.js-R187-black.svg)]()

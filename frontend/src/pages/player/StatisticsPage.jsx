@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import api from '../../services/api';
 import {
   Clock,
   History,
@@ -32,10 +32,7 @@ export default function StatisticsPage() {
     setLoading(true);
     setError(null);
     try {
-      const token = localStorage.getItem('token');
-      const res = await axios.get('/api/player/statistics', {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
-      });
+      const res = await api.get('/player/statistics');
       if (res.data?.status === 'success') {
         setStats(res.data.data);
       }

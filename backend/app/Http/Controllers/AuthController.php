@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
+use App\Models\AdminActivityLog;
 use App\Models\PlayerProgress;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -41,6 +43,11 @@ class AuthController extends Controller
             'playtime_seconds' => 0,
         ]);
 
+        Log::channel('security')->info('player_registered', [
+            'user_id' => $user->id,
+            'ip' => $request->ip(),
+        ]);
+
         $token = $user->createToken('aervyn_player_token')->plainTextToken;
 
         return response()->json([
@@ -61,15 +68,38 @@ class AuthController extends Controller
         $user = User::where('email', $validated['email'])->first();
 
         if (! $user || ! Hash::check($validated['password'], $user->password)) {
+            Log::channel('security')->warning('login_failed', [
+                'email_sha256' => hash('sha256', strtolower($validated['email'])),
+                'ip' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 120),
+            ]);
+
             throw ValidationException::withMessages([
                 'email' => ['The provided credentials do not match our records.'],
             ]);
         }
 
         if ($user->is_banned) {
+            Log::channel('security')->warning('login_blocked_banned', [
+                'user_id' => $user->id,
+                'ip' => $request->ip(),
+            ]);
+
             return response()->json([
                 'status' => 'error',
                 'message' => 'This account has been suspended from the timeline continuum.',
+            ], 403);
+        }
+
+        if (! $user->is_active) {
+            Log::channel('security')->warning('login_blocked_inactive', [
+                'user_id' => $user->id,
+                'ip' => $request->ip(),
+            ]);
+
+            return response()->json([
+                'status' => 'error',
+                'message' => 'This account is currently deactivated. Please contact support.',
             ], 403);
         }
 
@@ -78,6 +108,26 @@ class AuthController extends Controller
         // Revoke previous tokens for clean session
         $user->tokens()->delete();
         $token = $user->createToken('aervyn_session_token')->plainTextToken;
+
+        if ($user->isAdmin()) {
+            Log::channel('security')->info('admin_login_success', [
+                'user_id' => $user->id,
+                'role' => $user->role,
+                'ip' => $request->ip(),
+            ]);
+
+            AdminActivityLog::create([
+                'admin_id' => $user->id,
+                'admin_name' => $user->name,
+                'action' => 'admin_login',
+                'entity_type' => 'User',
+                'entity_id' => (string) $user->id,
+                'details' => ['role' => $user->role],
+                'ip_address' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 255),
+                'created_at' => now(),
+            ]);
+        }
 
         return response()->json([
             'status' => 'success',
@@ -89,7 +139,27 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
-        $request->user()->currentAccessToken()->delete();
+        $user = $request->user();
+        if ($user && $user->isAdmin()) {
+            Log::channel('security')->info('admin_logout', [
+                'user_id' => $user->id,
+                'ip' => $request->ip(),
+            ]);
+
+            AdminActivityLog::create([
+                'admin_id' => $user->id,
+                'admin_name' => $user->name,
+                'action' => 'admin_logout',
+                'entity_type' => 'User',
+                'entity_id' => (string) $user->id,
+                'details' => ['role' => $user->role],
+                'ip_address' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 255),
+                'created_at' => now(),
+            ]);
+        }
+
+        $request->user()?->currentAccessToken()?->delete();
 
         return response()->json([
             'status' => 'success',

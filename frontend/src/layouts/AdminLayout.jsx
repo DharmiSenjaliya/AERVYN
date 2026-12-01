@@ -40,6 +40,7 @@ import Logo from '../components/common/Logo';
 import Badge from '../components/common/Badge';
 import { useAuth } from '../context/AuthContext';
 import { useAudio } from '../context/AudioContext';
+import { APP_VERSION, APP_ENV } from '../config/appConfig';
 
 /**
  * Professional Admin Panel Layout
@@ -242,8 +243,8 @@ export default function AdminLayout() {
             color: 'var(--color-text-dim)'
           }}
         >
-          <span>AERVYN Core v1.0</span>
-          <span style={{ color: 'var(--color-success)' }}>&bull; Live DB</span>
+          <span>AERVYN Core v{APP_VERSION}</span>
+          <span style={{ color: 'var(--color-success)', textTransform: 'uppercase' }}>&bull; {APP_ENV}</span>
         </div>
       </aside>
 

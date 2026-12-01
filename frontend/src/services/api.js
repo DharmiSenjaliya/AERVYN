@@ -1,11 +1,12 @@
 import axios from 'axios';
+import { API_BASE_URL } from '../config/appConfig';
 
 /**
  * AERVYN Central API Service
- * Configured for Laravel Sanctum REST endpoints
+ * Configured for Laravel Sanctum REST endpoints across Dev, Demo/Staging, and Production.
  */
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api',
+  baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json'
@@ -25,39 +26,57 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response interceptor: handle 401 unauthenticated & normalize error messages
+// Response interceptor: handle 401 unauthenticated, normalize error messages, and notify global error layer
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    // Determine user-friendly error message without technical leak
     let friendlyMessage = 'An unexpected spacetime disturbance occurred. Please retry.';
+    let errorKind = 'server';
 
     if (!error.response) {
-      if (error.code === 'ECONNABORTED') {
-        friendlyMessage = 'Connection timed out while synchronizing with the temporal server.';
-      } else {
-        friendlyMessage = 'Unable to establish link with AERVYN central servers. Please check your connection.';
-      }
+      errorKind = error.code === 'ECONNABORTED' ? 'timeout' : 'network';
+      friendlyMessage =
+        error.code === 'ECONNABORTED'
+          ? 'Connection timed out while synchronizing with the server. Please retry.'
+          : 'Unable to reach AERVYN servers. Please check your internet connection and try again.';
     } else {
       const status = error.response.status;
       if (status === 401) {
+        errorKind = 'auth';
         localStorage.removeItem('aervyn_token');
         localStorage.removeItem('aervyn_user');
-        friendlyMessage = 'Session authorization has expired. Please log in again.';
+        friendlyMessage = 'Your session has expired. Please sign in again.';
       } else if (status === 403) {
-        friendlyMessage = error.response.data?.message || 'Access restricted. Insufficient temporal clearance.';
+        errorKind = 'forbidden';
+        friendlyMessage = error.response.data?.message || 'Access restricted. Insufficient permissions.';
       } else if (status === 429) {
-        friendlyMessage = 'Transmission rate exceeded. Please pause briefly before dispatching further commands.';
+        errorKind = 'ratelimit';
+        friendlyMessage = 'Too many requests in a short window. Please wait a moment and try again.';
       } else if (status === 422) {
-        friendlyMessage = error.response.data?.message || 'The submitted telemetry contains invalid parameters.';
+        errorKind = 'validation';
+        friendlyMessage = error.response.data?.message || 'Submitted data failed validation.';
       } else if (status >= 500) {
-        friendlyMessage = 'The central temporal mainframe experienced an internal anomaly. No progress was lost.';
+        errorKind = 'server';
+        friendlyMessage = 'Server encountered a temporary issue. Your saved progress remains safe.';
       } else if (error.response.data?.message) {
         friendlyMessage = error.response.data.message;
       }
     }
 
     error.userFriendlyMessage = friendlyMessage;
+
+    // Broadcast non-validation critical errors for optional UI recovery toast (never expose raw stack traces)
+    if (typeof window !== 'undefined' && ['network', 'timeout', 'server'].includes(errorKind)) {
+      const isBackgroundPoll = error.config?.url?.includes('/config/') || error.config?.url?.includes('/demo/telemetry');
+      if (!isBackgroundPoll) {
+        window.dispatchEvent(
+          new CustomEvent('aervyn:api-error', {
+            detail: { kind: errorKind, message: friendlyMessage }
+          })
+        );
+      }
+    }
+
     return Promise.reject(error);
   }
 );

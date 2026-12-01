@@ -22,9 +22,7 @@ import Badge from '../../components/common/Badge';
 import Modal from '../../components/common/Modal';
 import Input from '../../components/common/Input';
 import { useAudio } from '../../context/AudioContext';
-import axios from 'axios';
-
-const API_BASE = 'http://127.0.0.1:8000/api/admin';
+import api from '../../services/api';
 
 export default function AdminSideContentPage() {
   const { playClick } = useAudio();
@@ -45,30 +43,21 @@ export default function AdminSideContentPage() {
   const [editChallenge, setEditChallenge] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const getHeaders = () => {
-    const token = localStorage.getItem('token');
-    return {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/json'
-    };
-  };
-
   const fetchData = async () => {
     try {
       setRefreshing(true);
-      const headers = getHeaders();
 
       if (activeTab === 'side_missions') {
-        const res = await axios.get(`${API_BASE}/side-missions`, { headers });
+        const res = await api.get('/admin/side-missions');
         if (res.data?.success) setSideMissions(res.data.side_missions || []);
       } else if (activeTab === 'secrets') {
-        const res = await axios.get(`${API_BASE}/secrets`, { headers });
+        const res = await api.get('/admin/secrets');
         if (res.data?.success) setSecrets(res.data.secrets || []);
       } else if (activeTab === 'challenges') {
-        const res = await axios.get(`${API_BASE}/challenges`, { headers });
+        const res = await api.get('/admin/challenges');
         if (res.data?.success) setChallenges(res.data.challenges || []);
       } else if (activeTab === 'ng_plus') {
-        const res = await axios.get(`${API_BASE}/ng-plus`, { headers });
+        const res = await api.get('/admin/ng-plus');
         if (res.data?.success) setNgPlusProfiles(res.data.profiles || []);
       }
     } catch {
@@ -95,16 +84,15 @@ export default function AdminSideContentPage() {
     if (!editMission || submitting) return;
     setSubmitting(true);
     try {
-      const res = await axios.put(
-        `${API_BASE}/side-missions/${editMission.id}`,
+      const res = await api.put(
+        `/admin/side-missions/${editMission.id}`,
         {
           title: editMission.title,
           description: editMission.description,
           xp_reward: parseInt(editMission.xp_reward, 10),
           is_active: !!editMission.is_active,
           location_hint: editMission.location_hint
-        },
-        { headers: getHeaders() }
+        }
       );
       if (res.data?.success) {
         showFeedback('Side Mission updated successfully!');
@@ -124,16 +112,15 @@ export default function AdminSideContentPage() {
     if (!editSecret || submitting) return;
     setSubmitting(true);
     try {
-      const res = await axios.put(
-        `${API_BASE}/secrets/${editSecret.id}`,
+      const res = await api.put(
+        `/admin/secrets/${editSecret.id}`,
         {
           title: editSecret.title,
           description: editSecret.description,
           discovery_radius: parseFloat(editSecret.discovery_radius),
           xp_reward: parseInt(editSecret.xp_reward, 10),
           location_hint: editSecret.location_hint
-        },
-        { headers: getHeaders() }
+        }
       );
       if (res.data?.success) {
         showFeedback('Environmental Secret updated!');
@@ -153,16 +140,15 @@ export default function AdminSideContentPage() {
     if (!editChallenge || submitting) return;
     setSubmitting(true);
     try {
-      const res = await axios.put(
-        `${API_BASE}/challenges/${editChallenge.id}`,
+      const res = await api.put(
+        `/admin/challenges/${editChallenge.id}`,
         {
           title: editChallenge.title,
           description: editChallenge.description,
           time_limit_seconds: parseInt(editChallenge.time_limit_seconds, 10),
           xp_reward: parseInt(editChallenge.xp_reward, 10),
           difficulty_modifier: parseFloat(editChallenge.difficulty_modifier || 1.0)
-        },
-        { headers: getHeaders() }
+        }
       );
       if (res.data?.success) {
         showFeedback('Replay Challenge updated!');

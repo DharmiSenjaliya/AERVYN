@@ -134,15 +134,13 @@ export default function AdminInquiriesPage() {
 
   const handleExportCsv = async () => {
     try {
-      const token = localStorage.getItem('token');
-      const response = await fetch('/api/admin/inquiries/export', {
+      const response = await api.get('/admin/inquiries/export', {
+        responseType: 'blob',
         headers: {
-          'Authorization': `Bearer ${token}`,
-          'Accept': 'text/csv'
+          Accept: 'text/csv'
         }
       });
-      if (!response.ok) throw new Error('Export failed');
-      const blob = await response.blob();
+      const blob = response.data;
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;

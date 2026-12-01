@@ -18,7 +18,8 @@ import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
 import Modal from '../../components/common/Modal';
 import { useAudio } from '../../context/AudioContext';
-import axios from 'axios';
+import api from '../../services/api';
+import { APP_VERSION, APP_ENV } from '../../config/appConfig';
 
 /**
  * System & Game Settings Module
@@ -43,10 +44,7 @@ export default function AdminSettingsPage() {
   const fetchSettings = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
-      const res = await axios.get('http://127.0.0.1:8000/api/admin/settings', {
-        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' }
-      });
+      const res = await api.get('/admin/settings');
       if (res.data?.success) {
         // Flatten into key-value map
         const map = {};
@@ -72,14 +70,8 @@ export default function AdminSettingsPage() {
     if (submitting) return;
     setSubmitting(true);
     try {
-      const token = localStorage.getItem('token');
       const payload = Object.entries(settings).map(([key, value]) => ({ key, value }));
-
-      const res = await axios.put(
-        'http://127.0.0.1:8000/api/admin/settings',
-        { settings: payload },
-        { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } }
-      );
+      const res = await api.put('/admin/settings', { settings: payload });
 
       if (res.data?.success) {
         setMsg({ type: 'success', text: res.data.message });
@@ -94,12 +86,10 @@ export default function AdminSettingsPage() {
 
   const handleMaintenanceConfirm = async () => {
     try {
-      const token = localStorage.getItem('token');
-      const res = await axios.post(
-        'http://127.0.0.1:8000/api/admin/settings/maintenance',
-        { enabled: maintenanceModal.enable, reason: maintenanceModal.reason },
-        { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } }
-      );
+      const res = await api.post('/admin/settings/maintenance', {
+        enabled: maintenanceModal.enable,
+        reason: maintenanceModal.reason
+      });
       if (res.data?.success) {
         setSettings((prev) => ({ ...prev, maintenance_mode: res.data.maintenance_mode ? 'true' : 'false' }));
         setMaintenanceModal({ isOpen: false, enable: false, reason: '' });
@@ -116,12 +106,7 @@ export default function AdminSettingsPage() {
     setPwdMsg(null);
 
     try {
-      const token = localStorage.getItem('token');
-      const res = await axios.post(
-        'http://127.0.0.1:8000/api/admin/change-password',
-        pwdForm,
-        { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } }
-      );
+      const res = await api.post('/admin/change-password', pwdForm);
       if (res.data?.success) {
         setPwdMsg({ type: 'success', text: res.data.message });
         setPwdForm({ current_password: '', new_password: '', new_password_confirmation: '' });
@@ -145,6 +130,7 @@ export default function AdminSettingsPage() {
               System & Game Settings
             </h1>
             <Badge variant="cyan" size="sm">System Configuration</Badge>
+            <Badge variant="gold" size="sm">v{APP_VERSION} ({APP_ENV})</Badge>
           </div>
           <p style={{ fontSize: '0.88rem', color: 'var(--color-text-muted)', margin: '0.25rem 0 0 0' }}>
             Manage server maintenance mode, brand announcements, support contacts, and security credentials.

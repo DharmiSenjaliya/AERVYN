@@ -22,7 +22,7 @@ import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
 import Modal from '../../components/common/Modal';
 import { useAudio } from '../../context/AudioContext';
-import axios from 'axios';
+import api from '../../services/api';
 
 /**
  * Player Management Module
@@ -51,17 +51,13 @@ export default function PlayerManagementPage() {
   const fetchPlayers = async (page = 1) => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
       const params = { page };
       if (search) params.search = search;
       if (status) params.status = status;
       if (startDate) params.start_date = startDate;
       if (endDate) params.end_date = endDate;
 
-      const res = await axios.get('http://127.0.0.1:8000/api/admin/players', {
-        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-        params
-      });
+      const res = await api.get('/admin/players', { params });
 
       if (res.data?.success) {
         setPlayers(res.data.players.data || []);
@@ -90,10 +86,7 @@ export default function PlayerManagementPage() {
     playClick();
     setPlayerDetailsLoading(true);
     try {
-      const token = localStorage.getItem('token');
-      const res = await axios.get(`http://127.0.0.1:8000/api/admin/players/${playerId}`, {
-        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' }
-      });
+      const res = await api.get(`/admin/players/${playerId}`);
       if (res.data?.success) {
         setSelectedPlayer(res.data.player);
       }
@@ -107,11 +100,9 @@ export default function PlayerManagementPage() {
     if (!confirmModal.player || actionSubmitting) return;
     setActionSubmitting(true);
     try {
-      const token = localStorage.getItem('token');
-      const res = await axios.post(
-        `http://127.0.0.1:8000/api/admin/players/${confirmModal.player.id}/status`,
-        { action: confirmModal.action, reason: confirmModal.reason },
-        { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } }
+      const res = await api.post(
+        `/admin/players/${confirmModal.player.id}/status`,
+        { action: confirmModal.action, reason: confirmModal.reason }
       );
       if (res.data?.success) {
         // Update table locally

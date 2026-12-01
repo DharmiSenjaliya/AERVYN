@@ -23,6 +23,7 @@ import Button from '../../components/common/Button';
 import Card from '../../components/common/Card';
 import Badge from '../../components/common/Badge';
 import { useAudio } from '../../context/AudioContext';
+import { APP_VERSION } from '../../config/appConfig';
 
 /**
  * Commercial Product Information Page (/product)
@@ -105,7 +106,7 @@ export default function ProductInfoPage() {
       >
         <div style={{ maxWidth: '900px', margin: '0 auto' }}>
           <Badge variant="cyan" size="sm" style={{ marginBottom: '1.25rem' }}>
-            COMMERCIAL PRODUCT SPECIFICATION • VERSION 1.0.0
+            COMMERCIAL PRODUCT SPECIFICATION • VERSION {APP_VERSION}
           </Badge>
 
           <h1

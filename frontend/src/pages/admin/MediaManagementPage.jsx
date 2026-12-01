@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import axios from 'axios';
+import api from '../../services/api';
 import {
   FolderOpen,
   Upload,
@@ -46,10 +46,7 @@ export default function MediaManagementPage() {
     setLoading(true);
     setError(null);
     try {
-      const token = localStorage.getItem('token');
-      const response = await axios.get('/api/admin/media', {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
-      });
+      const response = await api.get('/admin/media');
       if (response.data?.status === 'success') {
         setMedia(response.data.data || []);
       }
@@ -107,11 +104,9 @@ export default function MediaManagementPage() {
     formData.append('title', uploadTitle);
 
     try {
-      const token = localStorage.getItem('token');
-      const res = await axios.post('/api/admin/media/upload', formData, {
+      const res = await api.post('/admin/media/upload', formData, {
         headers: {
-          'Content-Type': 'multipart/form-data',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
+          'Content-Type': 'multipart/form-data'
         }
       });
 
@@ -135,10 +130,7 @@ export default function MediaManagementPage() {
     if (!deleteItem) return;
     setDeleting(true);
     try {
-      const token = localStorage.getItem('token');
-      const res = await axios.delete(`/api/admin/media/${encodeURIComponent(deleteItem.filename)}`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
-      });
+      const res = await api.delete(`/admin/media/${encodeURIComponent(deleteItem.filename)}`);
 
       if (res.data?.status === 'success') {
         setSuccessMsg(`Asset "${deleteItem.filename}" was permanently deleted.`);

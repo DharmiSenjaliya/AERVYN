@@ -8,6 +8,7 @@ use App\Models\GameSetting;
 use App\Models\AdminActivityLog;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 
 /**
@@ -89,6 +90,7 @@ class AdminBrandingController extends Controller
             'white_label',
             ['white_label_enabled' => $validated['white_label_enabled']]
         );
+        Cache::forget('aervyn_public_branding');
 
         return response()->json([
             'success' => true,
@@ -118,6 +120,7 @@ class AdminBrandingController extends Controller
 
         $url = '/uploads/branding/' . $safeName;
         GameSetting::set('white_label_logo_url', $url, 'Custom buyer logo asset', 'branding');
+        Cache::forget('aervyn_public_branding');
 
         AdminActivityLog::log(
             'upload_branding_logo',
@@ -155,6 +158,7 @@ class AdminBrandingController extends Controller
 
         $url = '/uploads/branding/' . $safeName;
         GameSetting::set('white_label_favicon_url', $url, 'Custom buyer favicon asset', 'branding');
+        Cache::forget('aervyn_public_branding');
 
         AdminActivityLog::log(
             'upload_branding_favicon',
@@ -198,6 +202,7 @@ class AdminBrandingController extends Controller
             'all',
             ['action' => 'restored_aervyn_official_identity']
         );
+        Cache::forget('aervyn_public_branding');
 
         return response()->json([
             'success' => true,
@@ -263,6 +268,7 @@ class AdminBrandingController extends Controller
             'features',
             $validated['features']
         );
+        Cache::forget('aervyn_public_features');
 
         return response()->json([
             'success' => true,
