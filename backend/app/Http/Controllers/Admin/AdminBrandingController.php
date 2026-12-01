@@ -104,18 +104,26 @@ class AdminBrandingController extends Controller
     public function uploadLogo(Request $request): JsonResponse
     {
         $request->validate([
-            'logo' => 'required|file|mimes:png,jpg,jpeg,webp,svg|max:2048',
+            'logo' => 'required|image|mimes:png,jpg,jpeg,webp|max:2048',
         ]);
 
         $file = $request->file('logo');
-        $uploadDir = public_path('uploads/branding');
+        $rawHead = @file_get_contents($file->getRealPath(), false, null, 0, 2048);
+        if ($rawHead !== false && preg_match('/<\?php|<script|<svg|<\?=/i', $rawHead)) {
+            abort(422, 'Uploaded logo contains disallowed active content.');
+        }
 
+        $uploadDir = public_path('uploads/branding');
         if (!File::isDirectory($uploadDir)) {
             File::makeDirectory($uploadDir, 0755, true, true);
         }
 
-        $extension = $file->getClientOriginalExtension();
-        $safeName = 'custom_logo_' . time() . '_' . substr(md5(uniqid()), 0, 8) . '.' . $extension;
+        $extension = match (strtolower((string) $file->guessExtension())) {
+            'jpg', 'jpeg' => 'jpg',
+            'webp' => 'webp',
+            default => 'png',
+        };
+        $safeName = 'custom_logo_' . time() . '_' . \Illuminate\Support\Str::random(10) . '.' . $extension;
         $file->move($uploadDir, $safeName);
 
         $url = '/uploads/branding/' . $safeName;
@@ -142,18 +150,25 @@ class AdminBrandingController extends Controller
     public function uploadFavicon(Request $request): JsonResponse
     {
         $request->validate([
-            'favicon' => 'required|file|mimes:png,ico,svg|max:1024',
+            'favicon' => 'required|file|mimes:png,ico|max:1024',
         ]);
 
         $file = $request->file('favicon');
-        $uploadDir = public_path('uploads/branding');
+        $rawHead = @file_get_contents($file->getRealPath(), false, null, 0, 1024);
+        if ($rawHead !== false && preg_match('/<\?php|<script/i', $rawHead)) {
+            abort(422, 'Uploaded favicon contains disallowed active content.');
+        }
 
+        $uploadDir = public_path('uploads/branding');
         if (!File::isDirectory($uploadDir)) {
             File::makeDirectory($uploadDir, 0755, true, true);
         }
 
-        $extension = $file->getClientOriginalExtension();
-        $safeName = 'custom_favicon_' . time() . '_' . substr(md5(uniqid()), 0, 8) . '.' . $extension;
+        $extension = match (strtolower((string) $file->guessExtension())) {
+            'ico' => 'ico',
+            default => 'png',
+        };
+        $safeName = 'custom_favicon_' . time() . '_' . \Illuminate\Support\Str::random(10) . '.' . $extension;
         $file->move($uploadDir, $safeName);
 
         $url = '/uploads/branding/' . $safeName;

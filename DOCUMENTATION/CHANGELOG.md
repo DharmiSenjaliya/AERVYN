@@ -21,6 +21,16 @@ All notable changes to the *AERVYN: ECHOES OF TIME* codebase are documented here
 - **Verification & Documentation (`AnalyticsIntelligenceTest.php`, `132/132` PHPUnit / `2016` assertions, `1.19s` Vite build):**
   - Published `ANALYTICS_ARCHITECTURE.md`, `PLAYER_ANALYTICS.md`, `GAMEPLAY_ANALYTICS.md`, `RETENTION_ANALYTICS.md`, `ERROR_ANALYTICS.md`, `ANALYTICS_PRIVACY.md`, `ANALYTICS_API.md`, `ANALYTICS_ADMIN_GUIDE.md`, and `ANALYTICS_TESTING.md`, and updated `LIVE_OPS_ANALYTICS.md`.
 
+### Security Hardening, Anti-Cheat Integrity & Monitoring (`SecurityHardeningTest.php`)
+- **HTTP Headers, CORS & Token Lifecycle (`SecurityHeadersMiddleware`, `config/cors.php`, `config/sanctum.php`):**
+  - Added global `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, API CSP, and conditional HTTPS HSTS.
+  - Restricted CORS methods/headers explicitly and set configurable 24-hour default Sanctum token expiration (`SANCTUM_TOKEN_EXPIRATION=1440`).
+- **Progression Integrity & Upload Security (`ProgressionIntegrityService`, `AdminBrandingController`, `AdminMediaController`, `SideContentController`):**
+  - Enforced server authority rejecting forged `xp`, `level`, `chrono_tokens`, pre-final `campaign_completed`/`ending_selected`, negative inventory counts (`422`), `<script>` tags, and out-of-range challenge scores (`0..86400`).
+  - Removed SVG XSS upload vector from white-label branding/favicons, added active signature scanning (`<?php`, `<script`, `<svg`), server `guessExtension()`, and UUID filenames.
+- **Security Monitoring & Audit Documentation (`AdminSecurityController`, `ActivityLogsPage.jsx`, `SecurityHardeningTest.php`):**
+  - Added `/api/admin/security/overview` + live Security Monitoring KPIs inside Admin Activity Logs, and authored `SECURITY_ARCHITECTURE.md`, `SECURITY_HARDENING.md`, `ANTI_CHEAT.md`, `API_SECURITY.md`, `ADMIN_SECURITY.md`, `PLAYER_SECURITY.md`, `ABUSE_PREVENTION.md`, `SECURITY_TESTING.md`, `DEPENDENCY_SECURITY.md`, and `SECURITY_AUDIT_REPORT.md` (`135/135` PHPUnit / `2059` assertions, `1.44s` Vite build).
+
 ---
 
 ## [Version 1.1.1] — 2026-12-01 (Advanced Live Operations Engine & Seasonal Progression)

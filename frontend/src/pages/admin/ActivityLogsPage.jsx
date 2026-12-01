@@ -25,6 +25,7 @@ import api from '../../services/api';
 export default function ActivityLogsPage() {
   const { playClick } = useAudio();
   const [logs, setLogs] = useState([]);
+  const [security, setSecurity] = useState(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [pagination, setPagination] = useState({ current_page: 1, last_page: 1, total: 0 });
@@ -36,7 +37,10 @@ export default function ActivityLogsPage() {
       const params = { page };
       if (search) params.search = search;
 
-      const res = await api.get('/admin/activity-logs', { params });
+      const [res, secRes] = await Promise.all([
+        api.get('/admin/activity-logs', { params }),
+        api.get('/admin/security/overview').catch(() => ({ data: null })),
+      ]);
 
       if (res.data?.success) {
         setLogs(res.data.logs.data || []);
@@ -45,6 +49,9 @@ export default function ActivityLogsPage() {
           last_page: res.data.logs.last_page,
           total: res.data.logs.total
         });
+      }
+      if (secRes?.data?.success) {
+        setSecurity(secRes.data);
       }
     } catch {
     } finally {
@@ -94,6 +101,25 @@ export default function ActivityLogsPage() {
           Refresh
         </Button>
       </div>
+
+      {/* Real-Data Security Monitoring Indicators */}
+      {security?.indicators && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '0.85rem' }}>
+          {[
+            { label: 'Failed Logins (24h)', val: security.indicators.failed_logins_24h ?? 0 },
+            { label: 'Auth / Blocked (24h)', val: security.indicators.blocked_requests_24h ?? 0 },
+            { label: 'Rate Limit Hits (24h)', val: security.indicators.rate_limit_hits_24h ?? 0 },
+            { label: 'Anti-Cheat Rejects', val: security.indicators.anti_cheat_rejections_24h ?? 0 },
+            { label: 'Open Social Reports', val: security.indicators.open_social_reports ?? 0 },
+            { label: 'Anomaly Status', val: security.indicators.anomaly_status || 'NORMAL' },
+          ].map((k, idx) => (
+            <Card key={idx} style={{ padding: '0.9rem' }}>
+              <div style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>{k.label}</div>
+              <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#00D9FF', marginTop: '0.2rem' }}>{k.val}</div>
+            </Card>
+          ))}
+        </div>
+      )}
 
       {/* 2. Search */}
       <Card style={{ padding: '1.25rem' }}>

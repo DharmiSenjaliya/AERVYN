@@ -17,7 +17,7 @@ class AuthController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:8|confirmed',
+            'password' => ['required', 'string', 'min:8', 'regex:/^(?=.*[A-Za-z])(?=.*\d).{8,}$/', 'confirmed'],
         ]);
 
         $user = User::create([
@@ -74,6 +74,15 @@ class AuthController extends Controller
                 'ip' => $request->ip(),
                 'user_agent' => substr((string) $request->userAgent(), 0, 120),
             ]);
+            \App\Services\TelemetryService::recordError(
+                'auth',
+                'AUTH_LOGIN_FAILED',
+                'Failed login attempt with invalid credentials.',
+                '/api/auth/login',
+                'AuthController',
+                401,
+                $user?->id
+            );
 
             throw ValidationException::withMessages([
                 'email' => ['The provided credentials do not match our records.'],

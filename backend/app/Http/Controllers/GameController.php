@@ -177,6 +177,8 @@ class GameController extends Controller
             ->where('save_slot', $slot)
             ->first();
 
+        \App\Services\ProgressionIntegrityService::validateSavePayloadIntegrity($request, $user, $worldId, $slot, $validated, $progress);
+
         // Optimistic Concurrency Check (v1.1.0 Save Conflict Detection)
         if (
             $progress &&
@@ -224,7 +226,7 @@ class GameController extends Controller
         }
 
         if (isset($validated['inventory'])) {
-            $progress->inventory = $validated['inventory'];
+            $progress->inventory = \App\Services\ProgressionIntegrityService::sanitizeInventory($validated['inventory']);
         }
 
         if (isset($validated['story_journal'])) {
@@ -366,6 +368,8 @@ class GameController extends Controller
             ->where('world_id', $worldId)
             ->where('save_slot', $slot)
             ->first();
+
+        \App\Services\ProgressionIntegrityService::validateSavePayloadIntegrity($request, $user, $worldId, $slot, $validated, $progress);
 
         if ($progress) {
             $progress->checkpoint_id = $validated['checkpoint_id'];

@@ -1,0 +1,8 @@
+# AERVYN: ECHOES OF TIME — Server-Authoritative Anti-Cheat Architecture (`v1.1.2`)
+
+## Core Anti-Cheat Boundaries
+- **No Trust in Client Progression Payloads:** `ProgressionIntegrityService::validateSavePayloadIntegrity()` rejects `/api/game/save` requests containing client-forged `xp`, `level`, `chrono_tokens`, `role`, `is_admin`, or `is_banned` (`422`). Campaign completion (`campaign_completed`, `ending_selected`) is permitted only on `world_final`.
+- **XP & Achievement Authority:** All XP awards execute through `PlayerProgressionService::awardXp()` from verified completions (`GameController::completeWorld`, `SideContentController`, `AchievementService`, `LiveOpsService`). Repeat `complete-world` calls grant `0` duplicate XP.
+- **Inventory Sanitization:** `ProgressionIntegrityService::sanitizeInventory()` caps saved entries at `60`, strips HTML tags, clamps quantities to `1..99`, and blocks negative quantities (`422`).
+- **Currency & Live Ops Ledger Integrity:** `LiveEventProgressionService::creditTokens()` and `spendTokens()` use row locks (`lockForUpdate()`) inside DB transactions, maintain immutable `live_event_currency_transactions`, reject negative/insufficient balances (`422`), enforce UTC event windows, verify challenge progress on the server (`POST /api/live-events/{slug}/challenges/{challengeId}/complete`), and return `409 Conflict` on replayed claims or purchases.
+- **Challenge Score Bounds & Privacy Leaderboards:** `SideContentController::submitChallenge` enforces integer `0..86400` bounds; Event Leaderboards rank via server-stored `event_points`/`best_time_seconds`, honor `PlayerPrivacySetting`, and use advisory anomaly flags (`NORMAL|REVIEW|HIGH_RISK`) without automatic bans.

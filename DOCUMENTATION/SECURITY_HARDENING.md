@@ -1,0 +1,10 @@
+# AERVYN: ECHOES OF TIME — Applied Security Hardening (`v1.1.2`)
+
+## Hardening Controls Applied During Audit
+1. **HTTP Security & Clickjacking Middleware (`SecurityHeadersMiddleware`):** Registered globally in `backend/bootstrap/app.php` to enforce `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, API CSP, and conditional HSTS.
+2. **Sanctum Expiration (`config/sanctum.php`):** Replaced unlimited (`null`) token lifetime with configurable `SANCTUM_TOKEN_EXPIRATION` (`1440` minutes default).
+3. **Strict CORS Methods & Headers (`config/cors.php`):** Replaced wildcard methods/headers (`*`) with explicit allowlisted verbs (`GET, POST, PUT, PATCH, DELETE, OPTIONS`) and explicit headers while keeping development vs production origin lists separated.
+4. **Password Policy Hardening (`AuthController::register`):** Enforced minimum 8 characters with mixed letter and numeric requirement (`regex:/^(?=.*[A-Za-z])(?=.*\d).{8,}$/`) plus confirmation.
+5. **White-Label & Media Upload Hardening (`AdminBrandingController`, `AdminMediaController`):** Removed SVG upload vector from branding/favicon uploads to eliminate stored SVG XSS; restricted uploads to raster PNG/JPEG/WEBP or `.ico`, added active signature scanning (`<?php`, `<script`, `<svg`), server extension resolution (`guessExtension()`), UUID filenames, and `basename()` path traversal protection.
+6. **Progression & Challenge Integrity (`ProgressionIntegrityService`, `GameController`, `SideContentController`):** Rejected client-injected `xp`, `level`, `chrono_tokens`, `role`, `campaign_completed` before `world_final`, negative inventory quantities, and out-of-range challenge scores (`422`), and sanitized inventory strings via `strip_tags()`.
+7. **Admin Security Monitoring (`AdminSecurityController`, `ActivityLogsPage.jsx`):** Added `/api/admin/security/overview` telemetry surfacing real failed logins, rate-limit hits, auth blocks, anti-cheat rejects, open reports, and anomaly status.

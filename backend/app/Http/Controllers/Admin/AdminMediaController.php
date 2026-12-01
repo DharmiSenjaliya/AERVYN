@@ -92,6 +92,11 @@ class AdminMediaController extends Controller
         ]);
 
         $file = $request->file('file');
+        $rawHead = @file_get_contents($file->getRealPath(), false, null, 0, 2048);
+        if ($rawHead !== false && preg_match('/<\?php|<script|<svg|<\?=/i', $rawHead)) {
+            abort(422, 'Uploaded file contains disallowed active content.');
+        }
+
         $category = $request->input('category', 'general');
         $title = $request->input('title', pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME));
 
@@ -102,7 +107,13 @@ class AdminMediaController extends Controller
             File::makeDirectory($uploadDir, 0755, true, true);
         }
 
-        $safeName = time() . '_' . preg_replace('/[^a-zA-Z0-9_\.-]/', '_', $file->getClientOriginalName());
+        $guessed = strtolower((string) ($file->guessExtension() ?: $file->getClientOriginalExtension()));
+        $extension = match ($guessed) {
+            'jpg', 'jpeg' => 'jpg',
+            'webp' => 'webp',
+            default => 'png',
+        };
+        $safeName = time() . '_' . \Illuminate\Support\Str::random(12) . '.' . $extension;
         $file->move($uploadDir, $safeName);
 
         $savedPath = "{$uploadDir}/{$safeName}";

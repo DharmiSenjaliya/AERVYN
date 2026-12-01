@@ -6,8 +6,8 @@
 
   **Version 1.1.2 — Analytics Intelligence, Retention & Live Operations**
 
-  [![PHPUnit Tests](https://img.shields.io/badge/PHPUnit-132%2F132%20Passing%20(2016%20assertions)-brightgreen.svg)]()
-  [![Vite Build](https://img.shields.io/badge/Vite%20Build-0%20Errors%20(1.19s)-cyan.svg)]()
+  [![PHPUnit Tests](https://img.shields.io/badge/PHPUnit-135%2F135%20Passing%20(2059%20assertions)-brightgreen.svg)]()
+  [![Vite Build](https://img.shields.io/badge/Vite%20Build-0%20Errors%20(1.44s)-cyan.svg)]()
   [![Laravel](https://img.shields.io/badge/Laravel-12.x-red.svg)]()
   [![React](https://img.shields.io/badge/React-19.x-blue.svg)]()
   [![Three.js](https://img.shields.io/badge/Three.js-R187-black.svg)]()

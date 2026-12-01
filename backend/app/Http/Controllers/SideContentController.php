@@ -784,9 +784,13 @@ class SideContentController extends Controller
      */
     public function submitChallenge(Request $request, string $id): JsonResponse
     {
+        $validated = $request->validate([
+            'slot' => 'sometimes|integer|min:1|max:4',
+            'score' => 'required|integer|min:0|max:86400',
+        ]);
         $user = $request->user();
-        $slot = (int) ($request->input('slot', 1));
-        $score = (int) ($request->input('score', 0)); // e.g. time in seconds or damage taken
+        $slot = (int) ($validated['slot'] ?? 1);
+        $score = (int) $validated['score']; // e.g. time in seconds or damage taken
 
         $challenge = ChallengeDefinition::findOrFail($id);
 

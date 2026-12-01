@@ -294,8 +294,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/users/{id}', [AdminUserController::class, 'update']);
         Route::post('/users/{id}/toggle-status', [AdminUserController::class, 'toggleStatus']);
 
-        // 10. Activity Logs
+        // 10. Activity & Security Monitoring Logs
         Route::get('/activity-logs', [AdminActivityLogController::class, 'index']);
+        Route::get('/security/overview', [\App\Http\Controllers\Admin\AdminSecurityController::class, 'overview']);
 
         // 11. Settings & Password
         Route::get('/settings', [AdminSettingController::class, 'index']);

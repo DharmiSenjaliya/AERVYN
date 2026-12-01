@@ -232,3 +232,15 @@ Welcome to the official technical, commercial, and operational documentation rep
     - Structured error trending (`Today`/`7d`/`30d`), release version comparison, secret redaction, and role isolation.
 84. [ANALYTICS REST API](ANALYTICS_API.md), [ADMIN DASHBOARD GUIDE](ANALYTICS_ADMIN_GUIDE.md), & [ANALYTICS TESTING](ANALYTICS_TESTING.md)
     - Endpoint reference, 8-section lazy dashboard workflow, sanitized CSV/JSON export, and verified automated/Chrome QA.
+
+---
+
+### 13. Security Architecture, Hardening & Audit (`Version 1.1.2`)
+85. [SECURITY ARCHITECTURE](SECURITY_ARCHITECTURE.md) & [SECURITY HARDENING](SECURITY_HARDENING.md)
+    - Untrusted-client boundaries, Sanctum TTL, CORS restriction, HTTP security headers, and upload hardening.
+86. [ANTI-CHEAT](ANTI_CHEAT.md), [API SECURITY](API_SECURITY.md), [ADMIN SECURITY](ADMIN_SECURITY.md), & [PLAYER SECURITY](PLAYER_SECURITY.md)
+    - `ProgressionIntegrityService`, inventory/currency/reward anti-cheat, IDOR isolation, and rate limiting.
+87. [ABUSE PREVENTION](ABUSE_PREVENTION.md), [INCIDENT RESPONSE](INCIDENT_RESPONSE.md), & [DEPENDENCY SECURITY](DEPENDENCY_SECURITY.md)
+    - Replay/social abuse safeguards, P0–P3 operational playbook, and real `npm`/`composer` audit findings.
+88. [SECURITY TESTING & MATRIX](SECURITY_TESTING.md) & [FINAL SECURITY AUDIT REPORT](SECURITY_AUDIT_REPORT.md)
+    - Tested control matrix, concrete P1/P2 findings + fixes, remaining risks, and verified regression results.
