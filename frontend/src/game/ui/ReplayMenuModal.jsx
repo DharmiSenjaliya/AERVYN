@@ -15,6 +15,7 @@ import {
 import SideMissionManager from '../systems/SideMissionManager';
 import GameState from '../engine/GameState';
 import AudioSystem from '../systems/AudioSystem';
+import CutsceneManager from '../story/CutsceneManager';
 import { showGameNotification } from './NotificationSystem';
 
 export default function ReplayMenuModal({ isOpen, onClose }) {
@@ -94,15 +95,23 @@ export default function ReplayMenuModal({ isOpen, onClose }) {
 
   const handlePlayCinematic = (cinematicId) => {
     AudioSystem.playInteract?.();
-    // Dispatch custom cinematic playback event
-    window.dispatchEvent(new CustomEvent('aervyn:play-cinematic', { detail: { cinematicId } }));
+    const cutsceneMap = {
+      cine_intro: 'cutscene_w1_intro',
+      cine_w1_portal: 'cutscene_w1_echo',
+      cine_w2_collapse: 'cutscene_w2_intro',
+      cine_w3_chronarch: 'cutscene_chronarch_intro',
+      cine_ending_a: 'cutscene_ending_a',
+      cine_ending_b: 'cutscene_ending_b'
+    };
+    const resolvedId = cutsceneMap[cinematicId] || cinematicId;
+    onClose();
+    CutsceneManager.playCutscene(resolvedId);
     showGameNotification({
       type: 'story',
       title: 'PLAYING CINEMATIC ARCHIVE',
       message: 'Loading cinematic memory playback...',
       duration: 3000
     });
-    onClose();
   };
 
   const tabs = [

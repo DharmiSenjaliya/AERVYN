@@ -1,11 +1,29 @@
 # AERVYN: ECHOES OF TIME — Regression Test Report
 
-**Release Candidate:** `1.0.0-rc.2`  
-**Execution Date:** December 1, 2026
+**Latest Release Audited:** `1.1.2` (Commercial QA & Buyer Acceptance)  
+**Latest Execution Date:** December 2, 2026
 
 ---
 
-## 1. Automated Backend Regression Suite (`php artisan test`)
+## Latest Verification Run (`v1.1.2` — Post-Fix BUG-23 / BUG-24 / BUG-25)
+- **Automated Backend Suite (`php artisan test` against clean schema `aervyn_qa33_verify`):**
+  - **`138 passed` (`2,181 assertions`)**, `0` failures, `0` skipped (`12.51s`), covering all Unit and Feature suites (`AdminApiTest`, `AdvancedLiveOpsTest`, `AnalyticsIntelligenceTest`, `BrandingAndFeatureFlagsTest`, `BuyerDemoAccessTest`, `BuyerInquiryTest`, `CombatAndAbilitiesTest`, `CommercialLicensingTest`, `GameApiTest`, `GameLauncherAndSaveSlotsTest`, `LiveOpsTest`, `PlayerPortalApiTest`, `PostReleaseV11Test`, `ProductionInfrastructureTest`, `ReleaseCandidateQATest`, `SideContentAndReplayabilityTest`, `SocialApiTest`, `StoryAndDialogueTest`, `UserJourneyE2ETest`).
+- **Frontend Production Build (`npm run build`, `Vite v8.3.8`):**
+  - **`2,971` modules transformed in `1.10s`**, `0` errors (`MobileControls-CdrCPQff.js 15.57 kB`, `FracturedFuture-XmqCWrIz.js 44.48 kB`).
+- **Non-Destructive Database & Migration Check:**
+  - `php artisan migrate:status`: **`26/26 [Ran]`** cleanly.
+  - `audit_backend_db.php` on `aervyn_db`: `60` tables, `0` tables without PK, `58` FKs, `26` uniques, `0` orphan `player_progress`/`game_sessions` rows, `0` duplicate progress/achievement/collectible rows.
+- **Live Multi-Browser & API Regression (`qa33_full_probe.mjs` + `qa33_ui_flow_probe.mjs`):**
+  - **API & Anti-Cheat (`24/24` checks):** Auth validation (`422`), RBAC (`401`/`403`), anti-cheat `xp`/`level` & early ending blocks (`422`), stale save revision `409`, repeat world XP `500 -> 0`, concurrent Token Vault lock (`422/422`), license CSV escaping (`'=CMD`), XSS white-label reject (`422`), white-label reset, buyer demo create (`201`) -> validate (`200`) -> revoke (`403`), `404` redaction.
+  - **Headless Chrome (`360x800`..`1920x1080`):** `0px` horizontal overflow across `8` viewports, `/demo` & `/play` active WebGL `<canvas>`, Mobile HUD (`ATK`/`DEF`/`DASH`/`PULSE`), `0` console errors, route guards (`/login`, `/admin/login`).
+  - **Headless Microsoft Edge (`390x844` / `1366x768`):** `/demo` WebGL `<canvas>` active, `/play` MainMenuScene (`8` buttons rendered), `0px` mobile overflow, `0` console errors (post-click `/play` `<canvas>` timed out within single-pass wait).
+  - **Headless Firefox:** Landing page headless capture (`268,385` bytes).
+
+---
+
+## Archive (`1.0.0-rc.2` — December 1, 2026)
+
+### 1. Automated Backend Regression Suite (`php artisan test`)
 - **Command:** `Set-Location E:\AERVYN\backend; php artisan optimize:clear; php artisan test`
 - **Test Suites Executed:**
   - `Tests\Unit\ExampleTest` (1)

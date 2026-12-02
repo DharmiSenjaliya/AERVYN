@@ -119,6 +119,15 @@ export default function ChronarchBoss({ playerRef }) {
   useFrame((state, delta) => {
     if (!bossState.active || !bossGroupRef.current) return;
 
+    // Reset stale defeat flags when re-entering via Replay Boss Trial
+    if (bossState.health > 0 && isDyingRef.current) {
+      isDyingRef.current = false;
+      hasTriggeredIntroRef.current = false;
+      attackTimer.current = 0;
+      windowTimer.current = 0;
+      bossGroupRef.current.scale.set(1, 1, 1);
+    }
+
     const bossWorldPos = getBossWorldPos();
     const isHardcore = GameState.getState().bossDifficulty === 'hardcore';
     const paceMult = isHardcore ? 1.28 : 1.0;

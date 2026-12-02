@@ -269,4 +269,14 @@ Welcome to the official technical, commercial, and operational documentation rep
 96. [DEPENDENCY LICENSE MANIFEST](DEPENDENCY_LICENSE_MANIFEST.md) & [OPEN SOURCE NOTICES](OPEN_SOURCE_NOTICES.md)
     - Verified Composer (`113`) & NPM (`262`) package license inventory, flagging GSAP Standard terms & required notices.
 97. **Buyer Handover PDF Suite (`buyer-handover-pdfs/*.pdf`) & Commercial Agreement Templates (`contracts/*`)**
-    - 12 branded handover PDF manuals plus editable `.docx`, `.pdf`, and `.md` Commercial Agreement discussion drafts.
+    - 12 branded handover PDF manuals, QA/Acceptance PDFs, plus editable `.docx`, `.pdf`, and `.md` Commercial Agreement discussion drafts.
+
+---
+
+### 16. End-to-End Commercial QA, Buyer Acceptance & Release Validation (`Version 1.1.2`)
+98. [MASTER COMMERCIAL QA REPORT](QA_MASTER_REPORT.md) & [RELEASE READINESS REPORT](RELEASE_READINESS_REPORT.md)
+    - Complete technical, gameplay, security, API, multi-browser, clean-install audit (`138/138` PHPUnit pass, `BUG-23..25` fixed) and formal `READY WITH DOCUMENTED LIMITATIONS` determination.
+99. [QA TEST MATRIX](QA_TEST_MATRIX.md), [BUYER ACCEPTANCE TEST](BUYER_ACCEPTANCE_TEST.md), & [COMMERCIAL RELEASE CHECKLIST](COMMERCIAL_RELEASE_CHECKLIST.md)
+    - Detailed case-by-case test evidence, 8-stage Buyer Acceptance protocol, and P0–P3 release gate tracking.
+100. [KNOWN ISSUES & DISCLOSURES](KNOWN_ISSUES.md), [BUG TRACKING REPORT](BUG_TRACKING_REPORT.md), & [REGRESSION TEST REPORT](REGRESSION_TEST_REPORT.md)
+     - Transparent ledger of `BUG-00`–`BUG-26`, ESLint legacy count, transitive `cross-spawn` notice, host MariaDB vs prod MySQL 8.0 note, and explicit `NOT TESTED` operational boundaries.

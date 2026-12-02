@@ -50,10 +50,6 @@ export default function MobileControls({
 
   return (
     <div
-      onTouchStart={handleTouchLookStart}
-      onTouchMove={handleTouchLookMove}
-      onTouchEnd={handleTouchLookEnd}
-      onTouchCancel={handleTouchLookEnd}
       style={{
         position: 'absolute',
         top: 0,
@@ -69,9 +65,29 @@ export default function MobileControls({
         boxSizing: 'border-box'
       }}
     >
+      {/* Background Touch-Swipe Camera Look Zone (active behind HUD controls) */}
+      <div
+        onTouchStart={handleTouchLookStart}
+        onTouchMove={handleTouchLookMove}
+        onTouchEnd={handleTouchLookEnd}
+        onTouchCancel={handleTouchLookEnd}
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: '76px',
+          bottom: '160px',
+          pointerEvents: 'auto',
+          zIndex: 1
+        }}
+        aria-hidden="true"
+      />
+
       {/* Bottom Controls Area */}
       <div
         style={{
+          position: 'relative',
+          zIndex: 2,
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'flex-end',

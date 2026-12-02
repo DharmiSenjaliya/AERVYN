@@ -1,11 +1,22 @@
 # AERVYN: ECHOES OF TIME — Quality Assurance & Testing Report
-**Document Version:** `1.1.2` (Commercial Licensing, Buyer Handover & Release Verification)  
-**Execution Date:** December 1, 2026  
-**Environment:** Windows 11 / PHP 8.2 / MySQL 8.0 / Node.js v26.13.0 / Vite v8.3.8 / Chrome Headless WebGL
+**Document Version:** `1.1.2` (End-to-End Commercial QA & Buyer Acceptance Pass)  
+**Execution Date:** December 2, 2026  
+**Environment:** Windows 11 / `PHP 8.3.36` / `10.11.16-MariaDB` (Prod targets MySQL 8.0+) / `Node.js v26.13.0` / `Vite v8.3.8` / Chrome, Edge & Firefox
 
 ---
 
-## Latest Verification Summary (`v1.1.2` — Commercial Handover & Clean Install Pass)
+## Latest Verification Summary (`v1.1.2` — Prompt 33 End-to-End Commercial QA Pass)
+- **Bug Fixes Applied & Rebuilt (`BUG-23`, `BUG-24`, `BUG-25`):** Repaired dedicated mobile swipe camera touch layer in `MobileControls.jsx`, `ChronarchBoss.jsx` Trial replay state reset, and `ReplayMenuModal.jsx` Cinematic Vault cutscene mapping (`CutsceneManager`).
+- **PHPUnit Backend Suite (`php artisan test` against `aervyn_qa33_verify`):** **`138 passed` (`2,181` assertions)**, `0` failures, `0` skipped (`12.51s`).
+- **Migrations (`php artisan migrate:status`):** **`26/26` `[Ran]`** cleanly.
+- **Frontend Build (`npm run build`, `vite v8.3.8`):** **`2,971` modules transformed in `1.10s`**, `0` errors (`0` console errors in live Chrome & Edge probes).
+- **Security & Lint Audits:** `composer audit` -> `0` advisories; `npm audit --omit=dev` -> `1` critical transitive build-CLI advisory (`cross-spawn <=7.0.6` via `@react-three/drei`, unused in compiled static browser assets); `npm run lint` -> `939` legacy problems (`907` errors, `32` warnings in older unmodified files).
+- **Database Integrity (`aervyn_db`):** `60` tables, `0` without PK, `58` FKs, `26` uniques, `0` orphan rows, `0` duplicates.
+- **Full Documentation Suite:** Published `QA_MASTER_REPORT.md`, `QA_TEST_MATRIX.md`, `BUYER_ACCEPTANCE_TEST.md`, `COMMERCIAL_RELEASE_CHECKLIST.md`, `KNOWN_ISSUES.md`, `RELEASE_READINESS_REPORT.md` + updated `BUG_TRACKING_REPORT.md` and `REGRESSION_TEST_REPORT.md`.
+
+---
+
+## Verification Archive (`v1.1.2` — Commercial Handover & Clean Install Pass)
 - **PHPUnit Backend Suite (`php artisan test`):** `138 passed` (`2109 assertions`) with `0` failures and `0` skipped (includes `CommercialLicensingTest.php` 3/3).
 - **Migrations (`php artisan migrate:status`):** `26/26` `[Ran]` cleanly (Batch `12`: `2026_12_01_600001_create_commercial_licenses_tables`).
 - **Frontend Build (`npm run build`, `vite v8.3.8`):** `2971` modules transformed, `0` build errors (`AdminLicensingPage` + lazy-split Three.js world chunks).

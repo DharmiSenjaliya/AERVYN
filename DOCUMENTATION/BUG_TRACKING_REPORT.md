@@ -1,8 +1,8 @@
 # AERVYN: ECHOES OF TIME — Bug Tracking & Resolution Report
 
-**Release Candidate:** `1.0.0-rc.2`  
-**Audit Date:** December 1, 2026  
-**Summary:** **23 issues tracked across RC1 & RC2 stabilization** (`1 P0`, `15 P1`, `6 P2`, `1 P3/Audit Disclosure`). **22 fixed and verified**, **1 P3/Audit tracking item disclosed cleanly** (no open release blockers).
+**Release Version:** `1.1.2` (Commercial QA & Release Validation)  
+**Audit Date:** December 2, 2026  
+**Summary:** **27 issues tracked across RC1, RC2 & Commercial QA (`1.1.2`)** (`1 P0`, `16 P1`, `8 P2`, `2 P3/Audit Disclosures`). **25 fixed and verified**, **2 P3/Disclosures documented transparently** (no open release blockers).
 
 ---
 
@@ -31,3 +31,7 @@
 | **BUG-20** | **P1** | `frontend/src/game/camera/ThirdPersonCamera.jsx` (`RC2`) | Hardcoded World 1 outer wall bounds (`wallBounds = 24.5`, `idealZ < -33 || idealZ > 21`) clamped camera inward in Worlds 2–4. | Added per-world camera bounds (`world_1`..`world_final`) and elevation-aware floor clearance (`Math.max(0.65, target.y - 0.5)`). | **FIXED** |
 | **BUG-21** | **P1** | `frontend/src/game/ui/PauseMenu.jsx` (`RC2`) | Manual Cloud Save always rendered green `"Saved"` status even when `SaveSystem.saveProgress()` returned `error` or `retrying`. | Mapped `error` (red), `retrying` (amber), and `saved` (green) states accurately. | **FIXED** |
 | **BUG-22** | **P2** | `CharacterController.js`, `AppRoutes.jsx`, `GameEngine.jsx` (`RC2`) | Missing NaN/out-of-bounds snap guard on movement, blank `null` guard loading flash in `ProtectedRoute`/`AdminRoute`, and missing `chronoEnergy: 100` reset on Game Over retry. | Added finite-bound checkpoint snap in `CharacterController`, `<LoadingScreen />` in route guards, and full `chronoEnergy: 100` restore on checkpoint retry. | **FIXED** |
+| **BUG-23** | **P2** | `frontend/src/game/controls/MobileControls.jsx` (`v1.1.2 QA`) | Touch-swipe camera handlers attached to a `pointerEvents: 'none'` wrapper with `pointerEvents: 'auto'` button children blocked swipe camera look on mobile viewports. | Added dedicated transparent touch-look surface (`top: 76px`, `bottom: 160px`, `pointerEvents: 'auto'`, `zIndex: 1`) behind HUD (`zIndex: 20`) and action buttons (`zIndex: 2`). | **FIXED** |
+| **BUG-24** | **P1** | `frontend/src/game/worlds/fractured-future/boss/ChronarchBoss.jsx` (`v1.1.2 QA`) | `isDyingRef.current` stayed `true` when launching a Chronarch Boss Trial via `ReplayMenuModal` while `ChronarchBoss` stayed mounted, blocking combat & defeat triggers. | Added `useFrame` reset guard when `bossState.active && bossState.health > 0 && isDyingRef.current` to clear dying/intro flags, timers, and mesh scale. | **FIXED** |
+| **BUG-25** | **P2** | `frontend/src/game/ui/ReplayMenuModal.jsx` (`v1.1.2 QA`) | Cinematic Vault dispatched an unlistened `aervyn:play-cinematic` event and `cine_*` IDs mismatched from `CutsceneManager.js` (`cutscene_*`). | Imported `CutsceneManager` directly and mapped all 6 vault entries (`cine_intro` -> `cutscene_w1_intro`, etc.). | **FIXED** |
+| **BUG-26** | **P3** | Host DB Engine & Legacy Lint (`v1.1.2 QA`) | Local Windows QA host runs `10.11.16-MariaDB` while earlier docs cited `MySQL 8.0`; `npm run lint` reports `939` (`907` errors, `32` warnings) in pre-existing files. | Documented accurately in `QA_MASTER_REPORT.md` and `KNOWN_ISSUES.md` (all `26` Laravel migrations verified on MariaDB `10.11.16` & standard SQL). | **DISCLOSED** |
