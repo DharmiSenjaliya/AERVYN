@@ -17,7 +17,8 @@ import {
   X,
   Trophy,
   BarChart3,
-  Users
+  Users,
+  Layers
 } from 'lucide-react';
 import Logo from '../components/common/Logo';
 import Button from '../components/common/Button';
@@ -55,6 +56,7 @@ export default function PlayerLayout() {
     { label: 'Game Launcher', path: '/launcher', icon: Play },
     { label: 'Dashboard', path: '/player/dashboard', icon: Compass },
     { label: 'Live Events', path: '/player/events', icon: Zap },
+    { label: 'Expansions', path: '/player/expansions', icon: Layers },
     { label: 'Profile', path: '/player/profile', icon: User },
     { label: 'Achievements', path: '/player/achievements', icon: Award },
     { label: 'Statistics', path: '/player/statistics', icon: BarChart3 },

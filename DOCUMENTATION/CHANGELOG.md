@@ -5,6 +5,23 @@ All notable changes to the *AERVYN: ECHOES OF TIME* codebase are documented here
 
 ---
 
+## [Version 1.2.0 Framework] — 2026-12-02 (Content Expansion Framework, New Worlds & DLC Architecture)
+**Release Type:** Modular Expansion Architecture (Non-Breaking Foundation)
+
+### Implemented (Active Infrastructure)
+- **Incremental Schema & Models (`2026_12_02_100001_create_v12_expansion_framework_tables.php`):** Added `content_modules`, `content_module_versions`, `expansion_worlds`, `expansion_chapters`, `expansion_missions`, `expansion_entities`, `player_content_entitlements`, and `player_expansion_states` (`schema_version = 1.2.0`) without touching `player_progress` or resetting `aervyn_db`.
+- **Services & REST APIs (`ContentExpansionService`, `ExpansionAnalyticsService`, `ExpansionContentController`, `AdminExpansionController`, `TelemetryService`):** Added 29 endpoints supporting module lifecycles (`draft`..`archived`), UTC schedule windows, entitlements (`free`/`included`/`licensed`/`optional_dlc`), FSM mission transitions, SHA-256 hashed server-validated puzzles, duplicate-safe collectibles, allowlisted story flags, isolated admin previews (`is_preview_state`), version rollback, and real-data analytics.
+- **Feature Flags & Security (`BrandingController`, `AdminBrandingController`):** Added server-controlled flags (`expansion_enabled`, `timeless_city_enabled`, `new_boss_enabled`, `new_missions_enabled`, defaulting to `false`) and Sanctum/RBAC enforcement hiding draft/unpublished modules from players.
+- **Modular Frontend (`ContentRegistry.js`, `AdminExpansionsPage.jsx`, `ExpansionsPage.jsx`, `TimelessCityScenePlaceholder.jsx`):** Added lazy-loaded chunks (`/player/expansions`, `/admin/expansions`) inheriting white-label branding with zero bloat to the core campaign bundle.
+
+### Framework Prepared (Seeded in `in_development` State — Feature Flags OFF)
+- **Narrative & World Blueprints (`ExpansionFrameworkSeeder`, `EchoesBeyondTimeManifest.js`):** Prepared data definitions for *AERVYN: ECHOES BEYOND TIME*, Chapters 1–6 (*THE RESIDUAL ECHO* through *BEYOND THE ECHO*), *THE TIMELESS CITY*, 5 voice-ready character concepts, *THE PARADOX WARDEN* multi-phase boss blueprint, 3 sample missions, puzzle/collectible categories, and verified achievements.
+
+### Planned / Not Yet Implemented
+- Production 3D geometry/textures/enemy animations for *THE TIMELESS CITY* and *THE PARADOX WARDEN*, recorded voice acting, composed expansion music tracks, and translated locale files (hooks present; assets pending production).
+
+---
+
 ## [Version 1.1.2] — 2026-12-01 (Analytics Intelligence, Cohort Retention & Product Health)
 **Release Type:** Post-Release Analytics & Telemetry Expansion
 

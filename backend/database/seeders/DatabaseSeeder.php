@@ -51,5 +51,8 @@ class DatabaseSeeder extends Seeder
                 'playtime_seconds' => 720,
             ]
         );
+
+        // 4. Seed v1.2 Content Expansion Framework Blueprint (in_development, feature flags off)
+        $this->call(ExpansionFrameworkSeeder::class);
     }
 }

@@ -90,6 +90,10 @@ class BrandingController extends Controller
                 'white_label' => GameSetting::get('feature_white_label', 'true') === 'true',
                 'analytics' => GameSetting::get('feature_analytics', 'true') === 'true',
                 'landing_page' => GameSetting::get('feature_landing_page', 'true') === 'true',
+                'expansion_enabled' => GameSetting::get('feature_expansion_enabled', 'false') === 'true',
+                'timeless_city_enabled' => GameSetting::get('feature_timeless_city_enabled', 'false') === 'true',
+                'new_boss_enabled' => GameSetting::get('feature_new_boss_enabled', 'false') === 'true',
+                'new_missions_enabled' => GameSetting::get('feature_new_missions_enabled', 'false') === 'true',
                 'maintenance_mode' => GameSetting::get('maintenance_mode', 'false') === 'true',
                 'maintenance_reason' => GameSetting::get('maintenance_reason', 'Scheduled server maintenance in progress.'),
             ];

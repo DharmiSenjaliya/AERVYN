@@ -35,6 +35,10 @@ export const DEFAULT_FEATURES = {
   white_label: true,
   analytics: true,
   landing_page: true,
+  expansion_enabled: false,
+  timeless_city_enabled: false,
+  new_boss_enabled: false,
+  new_missions_enabled: false,
 };
 
 const BrandingContext = createContext({

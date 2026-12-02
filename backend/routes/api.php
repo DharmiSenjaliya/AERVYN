@@ -46,7 +46,9 @@ use App\Http\Controllers\Admin\AdminBuyerDemoController;
 use App\Http\Controllers\StoryController;
 use App\Http\Controllers\Admin\AdminStoryController;
 use App\Http\Controllers\SideContentController;
+use App\Http\Controllers\ExpansionContentController;
 use App\Http\Controllers\Admin\AdminSideMissionController;
+use App\Http\Controllers\Admin\AdminExpansionController;
 use App\Http\Controllers\Admin\AdminSecretController;
 use App\Http\Controllers\Admin\AdminChallengeController;
 use App\Http\Controllers\Admin\AdminNGPlusController;
@@ -84,6 +86,7 @@ Route::prefix('config')->group(function () {
     Route::get('/branding', [BrandingController::class, 'getPublicBranding']);
     Route::get('/features', [BrandingController::class, 'getPublicFeatures']);
     Route::get('/product-content', [AdminProductContentController::class, 'index']);
+    Route::get('/expansion-announcements', [ExpansionContentController::class, 'announcements']);
 });
 
 // Authenticated Routes (Sanctum Guard)
@@ -248,6 +251,18 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/leaderboard', [SocialLeaderboardController::class, 'index']);
     });
 
+    // v1.2 Content Expansion Modules, Worlds, Missions, Puzzles & Entitlements (Published Only)
+    Route::middleware('maintenance')->prefix('expansions')->group(function () {
+        Route::get('/modules', [ExpansionContentController::class, 'index']);
+        Route::get('/modules/{moduleKey}', [ExpansionContentController::class, 'show']);
+        Route::get('/entitlements', [ExpansionContentController::class, 'myEntitlements']);
+        Route::get('/state', [ExpansionContentController::class, 'getState']);
+        Route::post('/missions/{missionKey}/transition', [ExpansionContentController::class, 'transitionMission']);
+        Route::post('/puzzles/{puzzleKey}/attempt', [ExpansionContentController::class, 'attemptPuzzle'])->middleware('throttle:auth');
+        Route::post('/collectibles/{collectibleKey}/collect', [ExpansionContentController::class, 'collectItem']);
+        Route::post('/flags/grant', [ExpansionContentController::class, 'grantStoryFlag'])->middleware('throttle:auth');
+    });
+
     // Professional Admin Panel Endpoints (Admin Guard)
     Route::middleware('admin')->prefix('admin')->group(function () {
         // 1. Dashboard & Operations Monitor
@@ -405,6 +420,35 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/analytics', [AdminLiveOpsController::class, 'analyticsDetail']);
             Route::post('/scheduler/tick', [AdminLiveOpsController::class, 'runScheduler']);
             Route::get('/events/{slug}/leaderboard', [AdminLiveOpsController::class, 'leaderboard']);
+        });
+
+        // 24. v1.2 Content Expansion Architecture, Worlds, Missions, Entities & Entitlements
+        Route::prefix('expansions')->group(function () {
+            Route::get('/overview', [AdminExpansionController::class, 'overview']);
+            Route::post('/modules', [AdminExpansionController::class, 'storeModule']);
+            Route::put('/modules/{id}', [AdminExpansionController::class, 'updateModule']);
+            Route::post('/modules/{id}/status', [AdminExpansionController::class, 'transitionModuleStatus']);
+            Route::get('/modules/{id}/versions', [AdminExpansionController::class, 'versions']);
+            Route::post('/modules/{id}/versions', [AdminExpansionController::class, 'createVersion']);
+            Route::post('/modules/{id}/rollback/{versionId}', [AdminExpansionController::class, 'rollbackVersion']);
+            Route::get('/modules/{id}/preview', [AdminExpansionController::class, 'previewModule']);
+            Route::post('/modules/{id}/preview-simulate', [AdminExpansionController::class, 'simulatePreviewAction']);
+
+            Route::post('/worlds', [AdminExpansionController::class, 'storeWorld']);
+            Route::put('/worlds/{id}', [AdminExpansionController::class, 'updateWorld']);
+            Route::post('/chapters', [AdminExpansionController::class, 'storeChapter']);
+            Route::post('/missions', [AdminExpansionController::class, 'storeMission']);
+            Route::put('/missions/{id}', [AdminExpansionController::class, 'updateMission']);
+
+            Route::post('/entities', [AdminExpansionController::class, 'storeEntity']);
+            Route::put('/entities/{id}', [AdminExpansionController::class, 'updateEntity']);
+            Route::delete('/entities/{id}', [AdminExpansionController::class, 'deleteEntity']);
+
+            Route::get('/entitlements', [AdminExpansionController::class, 'entitlements']);
+            Route::post('/entitlements', [AdminExpansionController::class, 'grantEntitlement']);
+            Route::post('/entitlements/{id}/revoke', [AdminExpansionController::class, 'revokeEntitlement']);
+
+            Route::get('/analytics', [AdminExpansionController::class, 'analytics']);
         });
     });
 });

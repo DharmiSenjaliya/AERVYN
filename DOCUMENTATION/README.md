@@ -280,3 +280,15 @@ Welcome to the official technical, commercial, and operational documentation rep
     - Detailed case-by-case test evidence, 8-stage Buyer Acceptance protocol, and P0–P3 release gate tracking.
 100. [KNOWN ISSUES & DISCLOSURES](KNOWN_ISSUES.md), [BUG TRACKING REPORT](BUG_TRACKING_REPORT.md), & [REGRESSION TEST REPORT](REGRESSION_TEST_REPORT.md)
      - Transparent ledger of `BUG-00`–`BUG-26`, ESLint legacy count, transitive `cross-spawn` notice, host MariaDB vs prod MySQL 8.0 note, and explicit `NOT TESTED` operational boundaries.
+
+---
+
+### 17. v1.2 Content Expansion Framework, New Worlds & DLC Architecture (`Version 1.2.0 Framework`)
+101. [V1.2 CONTENT EXPANSION ARCHITECTURE](V1_2_CONTENT_EXPANSION_ARCHITECTURE.md) & [V1.2 ROADMAP](V1_2_ROADMAP.md)
+     - Core vs. expansion separation, modular database registry, white-label/mobile preservation, and implemented vs. planned disclosures.
+102. [CONTENT MODULE GUIDE](CONTENT_MODULE_GUIDE.md), [WORLD CREATION GUIDE](WORLD_CREATION_GUIDE.md), & [MISSION CREATION GUIDE](MISSION_CREATION_GUIDE.md)
+     - Lifecycle workflow (`draft`..`archived`), lazy R3F scene hooks (`THE TIMELESS CITY`), and FSM mission transitions.
+103. [NPC & DIALOGUE CONTENT GUIDE](NPC_AND_DIALOGUE_CONTENT_GUIDE.md), [PUZZLE CONTENT GUIDE](PUZZLE_CONTENT_GUIDE.md), & [CONTENT API DOCUMENTATION](CONTENT_API_DOCUMENTATION.md)
+     - Voice-ready character/dialogue frameworks, SHA-256 server-validated puzzles, duplicate-safe collectibles, bosses, and REST APIs.
+104. [EXPANSION RELEASE PROCESS](EXPANSION_RELEASE_PROCESS.md), [CONTENT VERSIONING GUIDE](CONTENT_VERSIONING_GUIDE.md), & [EXPANSION SAVE COMPATIBILITY](EXPANSION_SAVE_COMPATIBILITY.md)
+     - 9-stage publishing pipeline, immutable version snapshots/rollback, isolated admin preview, and `schema_version` compatibility guarantees.

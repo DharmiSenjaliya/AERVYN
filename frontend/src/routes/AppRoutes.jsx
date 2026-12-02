@@ -32,6 +32,7 @@ const StatisticsPage = lazy(() => import('../pages/player/StatisticsPage'));
 const AchievementsPage = lazy(() => import('../pages/player/AchievementsPage'));
 const LeaderboardPage = lazy(() => import('../pages/player/LeaderboardPage'));
 const LiveEventsPage = lazy(() => import('../pages/player/LiveEventsPage'));
+const ExpansionsPage = lazy(() => import('../pages/player/ExpansionsPage'));
 
 // Social Hub Pages
 const SocialHubPage = lazy(() => import('../pages/social/SocialHubPage'));
@@ -64,6 +65,7 @@ const AdminBrandingPage = lazy(() => import('../pages/admin/AdminBrandingPage'))
 const AdminProductContentPage = lazy(() => import('../pages/admin/AdminProductContentPage'));
 const AdminSideContentPage = lazy(() => import('../pages/admin/AdminSideContentPage'));
 const AdminLiveOpsPage = lazy(() => import('../pages/admin/AdminLiveOpsPage'));
+const AdminExpansionsPage = lazy(() => import('../pages/admin/AdminExpansionsPage'));
 
 // 3D Game Engine View & Launcher
 const GameView = lazy(() => import('../pages/game/GameView'));
@@ -138,6 +140,7 @@ export default function AppRoutes() {
           <Route path="achievements" element={<AchievementsPage />} />
           <Route path="leaderboard" element={<LeaderboardPage />} />
           <Route path="events" element={<LiveEventsPage />} />
+          <Route path="expansions" element={<ExpansionsPage />} />
           <Route path="settings" element={<ProfilePage />} />
           <Route path="missions" element={<StatisticsPage />} />
           <Route path="worlds" element={<DashboardPage />} />
@@ -186,6 +189,7 @@ export default function AppRoutes() {
           <Route path="challenges" element={<AdminSideContentPage />} />
           <Route path="replayability" element={<AdminSideContentPage />} />
           <Route path="live-ops" element={<AdminLiveOpsPage />} />
+          <Route path="expansions" element={<AdminExpansionsPage />} />
           <Route path="ng-plus" element={<AdminSideContentPage />} />
           <Route path="characters" element={<CollectibleManagementPage />} />
           <Route path="enemies" element={<WorldManagementPage />} />

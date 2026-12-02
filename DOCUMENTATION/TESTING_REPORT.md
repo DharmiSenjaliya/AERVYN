@@ -1,11 +1,20 @@
 # AERVYN: ECHOES OF TIME — Quality Assurance & Testing Report
-**Document Version:** `1.1.2` (End-to-End Commercial QA & Buyer Acceptance Pass)  
+**Document Version:** `1.2.0-framework` (v1.2 Content Expansion Framework & Regression Verification)  
 **Execution Date:** December 2, 2026  
-**Environment:** Windows 11 / `PHP 8.3.36` / `10.11.16-MariaDB` (Prod targets MySQL 8.0+) / `Node.js v26.13.0` / `Vite v8.3.8` / Chrome, Edge & Firefox
+**Environment:** Windows 11 / `PHP 8.3.36` / `10.11.16-MariaDB` (Prod targets MySQL 8.0+) / `Node.js v26.13.0` / `Vite v8.3.8` / Chrome Headless WebGL
 
 ---
 
-## Latest Verification Summary (`v1.1.2` — Prompt 33 End-to-End Commercial QA Pass)
+## Latest Verification Summary (`v1.2.0 Framework` — Prompt 34 Content Expansion Pass)
+- **PHPUnit Backend Regression Suite (`php artisan test` against isolated schema `aervyn_qa33_verify`):** **`142 passed` (`1,723` assertions)**, `0` failed, `0` skipped (`18.06s`), covering all 138 existing v1.0/v1.1 tests plus 4 comprehensive tests in `V12ContentExpansionFrameworkTest`.
+- **Migrations (`php artisan migrate:status`):** **`27/27` `[Ran]`** cleanly (`2026_12_02_100001_create_v12_expansion_framework_tables`).
+- **Frontend Production Build (`npm run build`, `Vite v8.3.8`):** **`2,975` modules transformed in `1.54s`**, `0` errors; entry chunk reduced to `67.15 kB`, lazy expansion chunks isolated (`TimelessCityScenePlaceholder` `4.00 kB`, `ExpansionsPage` `12.10 kB`, `AdminExpansionsPage` `20.64 kB`).
+- **Headless Chrome Verification (`v12_ui_probe.mjs`):** `/player/expansions` (`0px` overflow at `360x800` & `1366x768`, hides `in_development` content), `/admin/expansions` (`0px` overflow at `360x800` & `1366x768`, isolated preview mounts `<canvas>` WebGL, real analytics reports `Insufficient data`), and `0` console errors.
+- **Documentation Published:** `V1_2_CONTENT_EXPANSION_ARCHITECTURE.md`, `CONTENT_MODULE_GUIDE.md`, `WORLD_CREATION_GUIDE.md`, `MISSION_CREATION_GUIDE.md`, `NPC_AND_DIALOGUE_CONTENT_GUIDE.md`, `PUZZLE_CONTENT_GUIDE.md`, `EXPANSION_RELEASE_PROCESS.md`, `CONTENT_VERSIONING_GUIDE.md`, `EXPANSION_SAVE_COMPATIBILITY.md`, `CONTENT_API_DOCUMENTATION.md`, `V1_2_ROADMAP.md`, updated `CHANGELOG.md` & `README.md`, and `AERVYN_V1_2_EXPANSION_ARCHITECTURE.pdf`.
+
+---
+
+## Verification Archive (`v1.1.2` — Prompt 33 End-to-End Commercial QA Pass)
 - **Bug Fixes Applied & Rebuilt (`BUG-23`, `BUG-24`, `BUG-25`):** Repaired dedicated mobile swipe camera touch layer in `MobileControls.jsx`, `ChronarchBoss.jsx` Trial replay state reset, and `ReplayMenuModal.jsx` Cinematic Vault cutscene mapping (`CutsceneManager`).
 - **PHPUnit Backend Suite (`php artisan test` against `aervyn_qa33_verify`):** **`138 passed` (`2,181` assertions)**, `0` failures, `0` skipped (`12.51s`).
 - **Migrations (`php artisan migrate:status`):** **`26/26` `[Ran]`** cleanly.

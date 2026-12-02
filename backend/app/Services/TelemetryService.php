@@ -77,9 +77,27 @@ class TelemetryService
         'CHALLENGE_CREATED',
         'BUYER_DEMO_STARTED',
         'BUYER_DEMO_COMPLETED',
+        // v1.2 Content Expansion Telemetry Events
+        'EXPANSION_ENTERED',
+        'EXPANSION_WORLD_STARTED',
+        'EXPANSION_MISSION_STARTED',
+        'EXPANSION_MISSION_COMPLETED',
+        'EXPANSION_PUZZLE_ATTEMPTED',
+        'EXPANSION_PUZZLE_COMPLETED',
+        'EXPANSION_PUZZLE_FAILED',
+        'EXPANSION_BOSS_ATTEMPTED',
+        'EXPANSION_BOSS_DEFEATED',
+        'EXPANSION_COLLECTIBLE_FOUND',
+        'EXPANSION_ACHIEVEMENT_UNLOCKED',
+        'EXPANSION_DROPOFF',
     ];
 
     private const ALLOWED_META_KEYS = [
+        'module_key',
+        'world_key',
+        'chapter_key',
+        'puzzle_key',
+        'entity_key',
         'step',
         'mission_id',
         'side_mission_id',

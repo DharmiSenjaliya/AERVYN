@@ -272,6 +272,10 @@ class AdminBrandingController extends Controller
             'white_label' => ($settings['feature_white_label'] ?? 'true') === 'true',
             'analytics' => ($settings['feature_analytics'] ?? 'true') === 'true',
             'landing_page' => ($settings['feature_landing_page'] ?? 'true') === 'true',
+            'expansion_enabled' => ($settings['feature_expansion_enabled'] ?? 'false') === 'true',
+            'timeless_city_enabled' => ($settings['feature_timeless_city_enabled'] ?? 'false') === 'true',
+            'new_boss_enabled' => ($settings['feature_new_boss_enabled'] ?? 'false') === 'true',
+            'new_missions_enabled' => ($settings['feature_new_missions_enabled'] ?? 'false') === 'true',
         ];
 
         return response()->json([
@@ -298,6 +302,10 @@ class AdminBrandingController extends Controller
             'features.white_label' => 'nullable|boolean',
             'features.analytics' => 'nullable|boolean',
             'features.landing_page' => 'nullable|boolean',
+            'features.expansion_enabled' => 'nullable|boolean',
+            'features.timeless_city_enabled' => 'nullable|boolean',
+            'features.new_boss_enabled' => 'nullable|boolean',
+            'features.new_missions_enabled' => 'nullable|boolean',
         ]);
 
         foreach ($validated['features'] as $key => $val) {

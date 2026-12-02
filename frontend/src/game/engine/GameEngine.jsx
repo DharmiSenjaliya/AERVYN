@@ -6,6 +6,7 @@ const LostKingdomScene = lazy(() => import('../scenes/LostKingdomScene'));
 const BrokenPresentScene = lazy(() => import('../scenes/BrokenPresentScene'));
 const FracturedFutureScene = lazy(() => import('../scenes/FracturedFutureScene'));
 const LastTimelineScene = lazy(() => import('../scenes/LastTimelineScene'));
+const TimelessCityScenePlaceholder = lazy(() => import('../scenes/TimelessCityScenePlaceholder'));
 import MainMenuScene from '../scenes/MainMenuScene';
 import GameHUD from '../ui/GameHUD';
 import PauseMenu from '../ui/PauseMenu';
@@ -237,7 +238,9 @@ export default function GameEngine() {
         <>
           {/* Active World 3D Canvas Scene (On-Demand Streamed World Chunk) */}
           <Suspense fallback={null}>
-            {worldId === 'world_final' ? (
+            {worldId === 'timeless_city' ? (
+              <TimelessCityScenePlaceholder onExit={() => GameState.setScene('menu')} />
+            ) : worldId === 'world_final' ? (
               <LastTimelineScene mobileInput={mobileInput} />
             ) : worldId === 'world_3' ? (
               <FracturedFutureScene mobileInput={mobileInput} />
