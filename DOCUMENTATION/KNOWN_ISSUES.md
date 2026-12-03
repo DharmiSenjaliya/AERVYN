@@ -1,45 +1,16 @@
-# AERVYN: ECHOES OF TIME — Known Issues, Disclosures & Boundaries (`v1.1.2`)
+# AERVYN: ECHOES OF TIME — Known Issues & Honest Limitations (`v1.1.2 / v1.2.0-framework`)
 
-**Release Version:** `1.1.2`  
 **Audit Date:** December 2, 2026  
+**Scope:** Verified runtime, build, security, multi-browser, infrastructure, and expansion framework status.
 
 ---
 
-## 1. Non-Blocking Code & Dependency Disclosures (`P3`)
-
-1. **Legacy ESLint Errors in Unmodified Modules (`BUG-16`):**
-   - `npm run lint` (`eslint .`) currently reports **`939 problems` (`907 errors`, `32 warnings`)** concentrated in pre-existing files (`AdminDashboardPage.jsx`, `LandingPage.jsx`, `World1`–`World4` R3F modules, `eslint` v10 strict `react-hooks/set-state-in-effect` and `no-unused-vars`).
-   - **Impact:** Does not affect `vite build` (`2,971` modules built in `1.10s`, `0` errors) or runtime execution, and modified QA modules maintain clean compile checks. Recommended as post-handover code hygiene.
-
-2. **Transitive `npm audit --omit=dev` Critical Advisory (`cross-spawn <=7.0.6`):**
-   - `npm audit --omit=dev` reports **1 critical advisory** (`GHSA-ghv9-86vm-4v8m`, ReDoS vulnerability in `cross-spawn 7.0.0–7.0.6`), pulled transitively by `@react-three/drei`.
-   - **Impact:** `cross-spawn` is a Node.js child-process spawning helper and is **never invoked or shipped as an active executable inside the compiled browser SPA (`frontend/dist/`)**. `composer audit` reports **`0` vulnerabilities**.
-
----
-
-## 2. Environment, Database & Licensing Disclosures (`BUG-26`)
-
-3. **Local XAMPP MariaDB `10.11.16` vs Production MySQL `8.0+` Target (`BUG-26`):**
-   - Local Windows QA verification ran against **`10.11.16-MariaDB`** (`127.0.0.1:3306`), whereas several earlier handover and deployment guides referenced `MySQL 8.0`.
-   - **Impact:** All `26` Laravel migrations use standard schema builder syntax compatible with both MariaDB 10.11+ and MySQL 8.0+. Buyers deploying onto MySQL 8.0+ or MariaDB 10.11+ should follow `PRODUCTION_DEPLOYMENT_GUIDE.md`.
-
-4. **Windows CLI PHP Extensions (`opcache` & `gd`):**
-   - Local Windows CLI PHP `8.3.36` does not have `Zend OPcache` or `gd` enabled.
-   - **Impact:** White-label logo uploads use standard PHP `getimagesize()`, avoiding a hard `gd` requirement. For production deployments, **enabling `Zend OPcache` under PHP-FPM** is strongly recommended for PHP latency.
-
-5. **GSAP Standard License Review (`DEPENDENCY_LICENSE_MANIFEST.md`):**
-   - `gsap` is licensed under the Webflow/GSAP Standard "No Charge" License (separate from MIT/Apache packages). Commercial buyers distributing custom paid software or SaaS portals must have legal counsel confirm license eligibility for their exact commercialization model.
-
----
-
-## 3. Browser Timing & Explicit `NOT TESTED` Scope
-
-6. **Microsoft Edge Automated `/play` Transition Timing (`QA-BRW-02`):**
-   - In `qa33_ui_flow_probe.mjs`, Edge cleanly rendered `/demo` WebGL `<canvas>` (`0` errors) and rendered `/play` `MainMenuScene` (`8` menu buttons, `0px` mobile overflow, `0` console errors), whereas post-click World 1 `<canvas>` mount did not resolve within the single-pass `3.5s + 1.5s` automated wait window (succeeded cleanly in Chrome under identical build).
-   - **Recommendation:** Verify Edge cold-start lazy chunk timing interactively on target hardware.
-
-7. **Explicitly `NOT TESTED` Items (Do Not Extrapolate):**
-   - **Physical Mobile Devices:** Battery usage, thermal throttling, iOS Safari WebGL context pressure, and physical finger ergonomics were not tested (desktop Chrome/Edge touch emulation only).
-   - **Production Infrastructure:** Live HTTPS TLS certificates, real external SMTP (`MAIL_MAILER=log` used locally), Redis queues, and Nginx + multi-worker PHP-FPM scaling under external internet traffic were not executed.
-   - **Firefox Interactive WebGL Gameplay:** Verified landing page headless screenshot (`268,385` bytes); interactive 3D WebGL controls in Firefox require manual or GeckoDriver verification.
-   - **Full Human Multi-Hour Playthrough:** All 4 worlds, enemies, puzzles, combat, Chronarch boss, collectibles, and dual endings were audited at the source/controller/build/unit level and live WebGL scene mount, not via a continuous multi-minute human mouse/keyboard playthrough.
+| ID | Description | Severity | Affected Area | Workaround | Planned Fix | Status |
+|---|---|---|---|---|---|---|
+| **KI-01** | `npm run lint` (`eslint .`) reports **`946` findings (`913` errors, `33` warnings)** in legacy/older JSX & JS modules. | **Low (`P3`)** | Frontend Static Analysis | Build with `npm run build` (`0` Vite errors). | Gradual ESLint v10 React-Hooks cleanup sprint. | **DISCLOSED (Non-blocker)** |
+| **KI-02** | `npm audit --omit=dev` flags 1 transitive CLI dependency (`cross-spawn 7.0.0–7.0.6`, `GHSA-ghv9-86vm-4v8m`) pulled by `@react-three/drei`. | **Low (`P3`)** | NPM Build Graph | Browser bundle (`frontend/dist/`) is static JS and never runs Node `cross-spawn`. | Scheduled `npm audit fix` + WebGL regression validation. | **DISCLOSED** |
+| **KI-03** | In headless automated Edge script (`qa33_ui_flow_probe.mjs`), `/play` rendered all 8 `MainMenuScene` buttons (`0` console errors) and `/demo` WebGL `<canvas>` passed, while post-click `/play` `<canvas>` timed out within the single-pass wait. | **Medium (`P2`)** | Microsoft Edge Cold Transition | Works cleanly in Chrome (`playWebglActive: true`, Mobile HUD rendered); wait for lazy chunk load on cold Edge start. | Interactive Edge hardware profiling by buyer QA. | **DISCLOSED** |
+| **KI-04** | Local QA host runs **`10.11.16-MariaDB`** (`127.0.0.1:3306`) while production docs target `MySQL 8.0+` / `MariaDB 10.11+`, and Windows PHP CLI lacks `opcache` / `gd` enabled. | **Low (`P3`)** | Environment Parity | All `27` Laravel migrations use standard schema SQL compatible with both MySQL 8.0+ & MariaDB 10.11+; uploads use `getimagesize()` (no `gd` required). | Provision Linux + PHP 8.3 FPM with `Zend OPcache` enabled in production. | **DISCLOSED** |
+| **KI-05** | `gsap@3.15.1` uses the **Webflow / GSAP Standard "No Charge" License** (non-MIT), alongside MIT `webgl-constants@1.1.1` (verified via disk LICENSE file). | **Commercial (`P2`)** | Legal / Licensing | Retain `OPEN_SOURCE_NOTICES.md` and `DEPENDENCY_LICENSE_MANIFEST.md`. | Buyer legal counsel must confirm GSAP Standard terms match commercial model. | **DISCLOSED (Legal Review)** |
+| **KI-06** | `v1.2` expansion content (*AERVYN: ECHOES BEYOND TIME*, *THE TIMELESS CITY*, *THE PARADOX WARDEN*) is **Framework-Only (`in_development`)**; full 3D art, boss AI, voice acting, and locale packs are not produced. | **Scope Boundary** | `v1.2` Expansion | Hidden automatically from players via `status = in_development` & disabled feature flags (`false`). | Produce content incrementally atop the verified `1.2.0-framework`. | **INTENTIONAL / DOCUMENTED** |
+| **KI-07** | **Untested Operational Areas (`NOT TESTED`):** Physical mobile battery/thermal throttling, live HTTPS TLS/SMTP delivery, multi-worker Nginx/PHP-FPM cloud concurrency, interactive Firefox GeckoDriver WebGL gameplay, and continuous multi-hour manual mouse/keyboard 4-world playthrough. | **Verification Boundary** | Production & Hardware QA | Verified locally via Chromium CDP (`8` responsive widths `360px`–`1920px`), `142` PHPUnit tests, clean ZIP install, and isolated backup/restore drills. | Execute buyer staging acceptance tests on target cloud & physical mobile hardware prior to public launch. | **NOT TESTED (Disclosed)** |

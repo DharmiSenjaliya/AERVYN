@@ -5,6 +5,16 @@ All notable changes to the *AERVYN: ECHOES OF TIME* codebase are documented here
 
 ---
 
+## [Final Audit Consolidation] — 2026-12-02 (Long-Term Commercial & Maintenance Readiness)
+**Audit Baseline:** `1.1.2` Commercial Core + `1.2.0-framework` Expansion Architecture
+
+### Documentation, Governance & Handover Consolidation
+- **Added Final Audit & Governance Docs:** Published [AERVYN_FINAL_PRODUCT_AUDIT.md](AERVYN_FINAL_PRODUCT_AUDIT.md), [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md), [MAINTENANCE_HANDOVER.md](MAINTENANCE_HANDOVER.md), and root [AERVYN_RELEASE_MANIFEST.json](../AERVYN_RELEASE_MANIFEST.json).
+- **Updated Honest Disclosures (`KNOWN_ISSUES.md`):** Standardized ID/severity/workaround/status register covering ESLint legacy findings (`946`), `cross-spawn <=7.0.6` CLI notice, Edge `/play` single-pass wait timing, local `MariaDB 10.11.16` vs production `MySQL 8.0+`, GSAP Standard license review, `v1.2` framework-only scope, and untested hardware/production ops boundaries.
+- **Buyer & Developer Handover PDFs:** Generated `AERVYN_FINAL_PRODUCT_AUDIT.pdf`, `AERVYN_BUYER_QUICK_START.pdf`, and `AERVYN_DEVELOPER_HANDOVER.pdf` alongside updated clean commercial handover archive.
+
+---
+
 ## [Version 1.2.0 Framework] — 2026-12-02 (Content Expansion Framework, New Worlds & DLC Architecture)
 **Release Type:** Modular Expansion Architecture (Non-Breaking Foundation)
 

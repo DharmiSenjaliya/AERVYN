@@ -15,7 +15,7 @@ if (Test-Path $ZipPath) { Remove-Item -Force $ZipPath }
 New-Item -ItemType Directory -Force -Path $StageDir | Out-Null
 
 # 1. Copy root metadata files
-foreach ($rootFile in @(".gitignore", "LICENSE-INFO.md", "README.md")) {
+foreach ($rootFile in @(".gitignore", "LICENSE-INFO.md", "README.md", "AERVYN_RELEASE_MANIFEST.json")) {
     $src = Join-Path $RepoRoot $rootFile
     if (Test-Path $src) { Copy-Item $src (Join-Path $StageDir $rootFile) }
 }

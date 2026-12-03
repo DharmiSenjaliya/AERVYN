@@ -292,3 +292,13 @@ Welcome to the official technical, commercial, and operational documentation rep
      - Voice-ready character/dialogue frameworks, SHA-256 server-validated puzzles, duplicate-safe collectibles, bosses, and REST APIs.
 104. [EXPANSION RELEASE PROCESS](EXPANSION_RELEASE_PROCESS.md), [CONTENT VERSIONING GUIDE](CONTENT_VERSIONING_GUIDE.md), & [EXPANSION SAVE COMPATIBILITY](EXPANSION_SAVE_COMPATIBILITY.md)
      - 9-stage publishing pipeline, immutable version snapshots/rollback, isolated admin preview, and `schema_version` compatibility guarantees.
+
+---
+
+### 18. Final Product Audit, Governance & Long-Term Maintenance (`Prompt 35 Final Consolidation`)
+105. [FINAL PRODUCT AUDIT REPORT](AERVYN_FINAL_PRODUCT_AUDIT.md) & [`AERVYN_RELEASE_MANIFEST.json`](../AERVYN_RELEASE_MANIFEST.json)
+     - Full 25-area inventory, quality gate verification, commercial status (`FINAL — COMMERCIAL READY WITH DOCUMENTED LIMITATIONS`), and machine-readable release manifest.
+106. [KNOWN ISSUES](KNOWN_ISSUES.md), [TECHNICAL DEBT](TECHNICAL_DEBT.md), & [LONG-TERM MAINTENANCE HANDOVER](MAINTENANCE_HANDOVER.md)
+     - Consolidated disclosure tables, dependency maintenance policies, incident playbooks, safe rollback steps, and support boundaries.
+107. **Final Buyer & Developer PDF Handovers (`buyer-handover-pdfs/`)**
+     - [AERVYN_FINAL_PRODUCT_AUDIT.pdf](buyer-handover-pdfs/AERVYN_FINAL_PRODUCT_AUDIT.pdf), [AERVYN_BUYER_QUICK_START.pdf](buyer-handover-pdfs/AERVYN_BUYER_QUICK_START.pdf), and [AERVYN_DEVELOPER_HANDOVER.pdf](buyer-handover-pdfs/AERVYN_DEVELOPER_HANDOVER.pdf).
