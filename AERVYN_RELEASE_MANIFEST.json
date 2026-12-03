@@ -3,7 +3,7 @@
   "tagline": "CHANGE THE PAST. SURVIVE THE PRESENT. DISCOVER THE FUTURE.",
   "core_version": "1.1.2",
   "expansion_framework_version": "1.2.0-framework",
-  "release_date": "2026-12-02",
+  "release_date": "2026-12-03",
   "official_logo": "frontend/public/assets/aervyn-logo.png",
   "backend": {
     "framework": "Laravel 12.74.0",
@@ -13,6 +13,7 @@
     "database_name": "aervyn_db",
     "database_tables_count": 68,
     "migrations_status": "27/27 [Ran]",
+    "api_routes_count": 261,
     "composer_audit": "0 security vulnerability advisories"
   },
   "frontend": {
@@ -22,20 +23,20 @@
     "react_three_fiber": "^9.8.2",
     "drei": "^10.7.9",
     "gsap": "^3.15.1",
-    "production_build_status": "PASS (2975 modules, 0 build errors)",
-    "eslint_status": "946 pre-existing findings (913 errors, 33 warnings, non-blocking)",
-    "npm_audit_omit_dev": "1 critical transitive CLI advisory (cross-spawn <=7.0.6 via @react-three/drei, unused at browser runtime)"
+    "production_build_status": "PASS (2975 modules, 967ms, 0 build errors)",
+    "eslint_status": "932 pre-existing findings (900 errors, 32 warnings, non-blocking)",
+    "npm_audit_omit_dev": "0 vulnerabilities (cross-spawn patched cleanly to 7.1.2)"
   },
   "verification": {
-    "phpunit_suite": "142 passed (1733 assertions), 0 failed, 0 skipped",
-    "browser_checks": "Chrome CDP PASS (/demo, /play, Mobile HUD, /player/expansions, /admin/expansions, 0 console errors, 0px overflow 360px-1920px); Edge /demo & MainMenuScene PASS (single-pass /play canvas wait timed out); Firefox headless landing render PASS",
+    "phpunit_suite": "143 passed (1765 assertions) in 12.25s, 0 failed, 0 skipped",
+    "browser_checks": "Chrome CDP & Microsoft Edge CDP both PASS (/demo WebGL, /play World 1 WebGL <canvas>, Mobile HUD, 0 console errors, 0px overflow); Chrome 8 viewports (360px-1920px) 0px overflow; Firefox headless landing render PASS",
     "secret_scan": "0 hardcoded secrets matched in source directories",
     "clean_install_tested": true
   },
   "documentation_and_legal": {
-    "documentation_status": "Consolidated in DOCUMENTATION/ with 18+ branded buyer PDFs & DOCX contract template",
+    "documentation_status": "Consolidated in DOCUMENTATION/ & docs/ with 18+ branded buyer PDFs & DOCX contract template",
     "license_audit_status": "Complete (DEPENDENCY_LICENSE_MANIFEST.md + THIRD_PARTY_ASSET_LICENSE_AUDIT.md; buyer legal review required for GSAP Standard license & agreement template)"
   },
-  "known_issues_count": 7,
-  "final_release_status": "FINAL — COMMERCIAL READY WITH DOCUMENTED LIMITATIONS"
+  "known_open_disclosures_count": 5,
+  "final_release_status": "READY WITH DOCUMENTED LIMITATIONS"
 }

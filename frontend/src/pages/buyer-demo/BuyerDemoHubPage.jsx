@@ -88,15 +88,6 @@ export default function BuyerDemoHubPage() {
   const [feedbackNotes, setFeedbackNotes] = useState('');
   const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
 
-  // Check URL token parameter on mount
-  useEffect(() => {
-    const urlToken = searchParams.get('token');
-    if (urlToken) {
-      setTokenInput(urlToken);
-      validateBuyerToken(urlToken);
-    }
-  }, [searchParams]);
-
   const validateBuyerToken = async (tokenToTest) => {
     const token = tokenToTest || tokenInput;
     if (!token) return;
@@ -121,6 +112,15 @@ export default function BuyerDemoHubPage() {
       setValidatingToken(false);
     }
   };
+
+  // Check URL token parameter on mount
+  useEffect(() => {
+    const urlToken = searchParams.get('token');
+    if (urlToken) {
+      setTokenInput(urlToken);
+      validateBuyerToken(urlToken);
+    }
+  }, [searchParams]);
 
   const handleStartGuidedTour = () => {
     playPortal();

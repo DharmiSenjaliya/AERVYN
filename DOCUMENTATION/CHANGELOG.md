@@ -5,10 +5,15 @@ All notable changes to the *AERVYN: ECHOES OF TIME* codebase are documented here
 
 ---
 
-## [Final Audit Consolidation] — 2026-12-02 (Long-Term Commercial & Maintenance Readiness)
+## [Final Audit Consolidation] — 2026-12-03 (Issue Resolution, Security Patch & Blocker Sign-Off)
 **Audit Baseline:** `1.1.2` Commercial Core + `1.2.0-framework` Expansion Architecture
 
-### Documentation, Governance & Handover Consolidation
+### Resolved Defects & Hardening (`docs/FINAL_FIX_MATRIX.md`)
+- **P1 Fixes (`StoryController.php` & `StoryAndDialogueTest.php`):** Extended story/dialogue/lore endpoints to support New Game+ Slot `4` (`min:1|max:4`), added array bounds & string sanitization (`assertSafeStoryFlags`), and blocked forged campaign-ending flags (`ending_a_achieved`, `ending_b_achieved`, `chose_ending_a`, `chose_ending_b`) outside `world_final` (`10/10` tests passing, `55` assertions).
+- **P2 Fixes (`AudioSystem.js`, `StoryManager.js`, `ScenePerformanceHelper.jsx`, `TimeStorm.jsx`, Three.js/React 19 Hooks, `package-lock.json`):** Removed shadowed `playDialogueBlip` method duplicate, scoped `case 'npc_interaction'` lexical declaration, removed dead `graphicsRef`, moved `TimeStorm` buffer setup to deterministic `useMemo`, hoisted hook-referenced helpers in `EnemyEntity`, `NPCEntity`, `TemporalObject`, `NotificationSystem`, and `BuyerDemoHubPage`, patched transitive `cross-spawn 7.0.6 -> 7.1.2` (`npm audit --omit=dev` -> `0` vulnerabilities), and verified both Chrome & Microsoft Edge `/demo` + `/play` World 1 WebGL + Mobile HUD (`0` console errors, `0px` overflow).
+- **P3 & Consolidation:** Removed unused `React` import in `AppRoutes.jsx`, updated `KNOWN_ISSUES.md`, `TECHNICAL_DEBT.md`, `AERVYN_RELEASE_MANIFEST.json`, and published [FINAL_FIX_MATRIX.md](../docs/FINAL_FIX_MATRIX.md) & [FINAL_RELEASE_BLOCKER_REPORT.md](../docs/FINAL_RELEASE_BLOCKER_REPORT.md) (`143/143` PHPUnit tests passing, `1,765` assertions).
+
+### Documentation, Governance & Handover Consolidation (2026-12-02)
 - **Added Final Audit & Governance Docs:** Published [AERVYN_FINAL_PRODUCT_AUDIT.md](AERVYN_FINAL_PRODUCT_AUDIT.md), [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md), [MAINTENANCE_HANDOVER.md](MAINTENANCE_HANDOVER.md), and root [AERVYN_RELEASE_MANIFEST.json](../AERVYN_RELEASE_MANIFEST.json).
 - **Updated Honest Disclosures (`KNOWN_ISSUES.md`):** Standardized ID/severity/workaround/status register covering ESLint legacy findings (`946`), `cross-spawn <=7.0.6` CLI notice, Edge `/play` single-pass wait timing, local `MariaDB 10.11.16` vs production `MySQL 8.0+`, GSAP Standard license review, `v1.2` framework-only scope, and untested hardware/production ops boundaries.
 - **Buyer & Developer Handover PDFs:** Generated `AERVYN_FINAL_PRODUCT_AUDIT.pdf`, `AERVYN_BUYER_QUICK_START.pdf`, and `AERVYN_DEVELOPER_HANDOVER.pdf` alongside updated clean commercial handover archive.

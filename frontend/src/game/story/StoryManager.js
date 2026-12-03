@@ -37,12 +37,13 @@ class StoryManagerSystem {
     const { triggerType, id, data } = e.detail;
 
     switch (triggerType) {
-      case 'npc_interaction':
+      case 'npc_interaction': {
         const dialogueId = CharacterManager.getAvailableDialogue(id);
         if (dialogueId) {
           DialogueManager.startDialogue(dialogueId);
         }
         break;
+      }
 
       case 'area_entered':
         if (data?.flag) {

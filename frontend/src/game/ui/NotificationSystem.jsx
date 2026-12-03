@@ -28,6 +28,10 @@ export const showGameNotification = (notification) => {
 export default function NotificationSystem() {
   const [notifications, setNotifications] = useState([]);
 
+  const removeNotification = useCallback((id) => {
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
+  }, []);
+
   const addNotification = useCallback((detail) => {
     if (!detail) return;
 
@@ -61,11 +65,7 @@ export default function NotificationSystem() {
         removeNotification(id);
       }, duration);
     }
-  }, []);
-
-  const removeNotification = useCallback((id) => {
-    setNotifications((prev) => prev.filter((n) => n.id !== id));
-  }, []);
+  }, [removeNotification]);
 
   useEffect(() => {
     const handleEvent = (e) => {

@@ -84,7 +84,6 @@ class AudioSystemManager {
   // Voice & Dialogue Pipeline
   startDialogue(speaker) { VoiceManager.startDialogue(speaker); }
   stopDialogue() { VoiceManager.stopDialogue(); }
-  playDialogueBlip(char) { VoiceManager.playSpeechBlip(char); }
 
   // UI Sound Palette
   playUIHover() { AudioManager.playUIHover(); }

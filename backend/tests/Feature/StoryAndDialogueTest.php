@@ -223,4 +223,64 @@ class StoryAndDialogueTest extends TestCase
 
         $response->assertStatus(403);
     }
+
+    public function test_ng_plus_slot_4_story_isolation_and_ending_flag_guard()
+    {
+        // Slot 4 (New Game+) story save, dialogue choice, and lore unlock succeed independently of Slot 1
+        $this->actingAs($this->player, 'sanctum')
+            ->postJson('/api/game/story/save-state', [
+                'save_slot' => 4,
+                'world_id' => 'world_1',
+                'active_chapter' => 'THE_LOST_KINGDOM',
+                'story_flags' => ['ng_plus_echo_seen'],
+            ])->assertStatus(200);
+
+        $this->actingAs($this->player, 'sanctum')
+            ->postJson('/api/game/story/dialogue-choice', [
+                'save_slot' => 4,
+                'world_id' => 'world_1',
+                'dialogue_id' => 'dlg_ng_1',
+                'choice_id' => 'choice_a',
+                'flag_awarded' => 'ng_plus_eloria_note',
+            ])->assertStatus(200);
+
+        $this->actingAs($this->player, 'sanctum')
+            ->postJson('/api/game/story/lore-unlock', [
+                'save_slot' => 4,
+                'world_id' => 'world_1',
+                'lore_id' => 'lore_ng_plus_origin',
+            ])->assertStatus(200);
+
+        $slot4State = $this->actingAs($this->player, 'sanctum')
+            ->getJson('/api/game/story/state?slot=4&world_id=world_1')
+            ->assertStatus(200);
+
+        $this->assertSame(4, $slot4State->json('save_slot'));
+        $this->assertContains('ng_plus_echo_seen', $slot4State->json('story_flags'));
+        $this->assertContains('ng_plus_eloria_note', $slot4State->json('story_flags'));
+        $this->assertContains('lore_ng_plus_origin', $slot4State->json('unlocked_lore'));
+
+        // Slot 1 remains isolated
+        $slot1State = $this->actingAs($this->player, 'sanctum')
+            ->getJson('/api/game/story/state?slot=1&world_id=world_1')
+            ->assertStatus(200);
+        $this->assertNotContains('ng_plus_echo_seen', $slot1State->json('story_flags'));
+
+        // Forging campaign ending flags outside world_final must fail with 422
+        $this->actingAs($this->player, 'sanctum')
+            ->postJson('/api/game/story/save-state', [
+                'save_slot' => 1,
+                'world_id' => 'world_1',
+                'story_flags' => ['ending_a_achieved'],
+            ])->assertStatus(422);
+
+        $this->actingAs($this->player, 'sanctum')
+            ->postJson('/api/game/story/dialogue-choice', [
+                'save_slot' => 1,
+                'world_id' => 'world_1',
+                'dialogue_id' => 'dlg_hack',
+                'choice_id' => 'c1',
+                'flag_awarded' => 'chose_ending_b',
+            ])->assertStatus(422);
+    }
 }

@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
@@ -15,12 +15,14 @@ export default function TimeStorm() {
   const vortexRing2Ref = useRef();
   const lightningLightRef = useRef();
 
-  // Create 60 particles
+  // Create 60 particles deterministically for initial buffer
   const particleCount = 60;
-  const initialPositions = useRef(
-    new Float32Array(
-      Array.from({ length: particleCount * 3 }, () => (Math.random() - 0.5) * 80)
-    )
+  const initialPositions = useMemo(
+    () =>
+      new Float32Array(
+        Array.from({ length: particleCount * 3 }, (_, i) => ((((i * 9301 + 49297) % 233280) / 233280) - 0.5) * 80)
+      ),
+    []
   );
 
   useFrame((state, delta) => {
@@ -99,7 +101,7 @@ export default function TimeStorm() {
           <bufferAttribute
             attach="attributes-position"
             count={particleCount}
-            array={initialPositions.current}
+            array={initialPositions}
             itemSize={3}
           />
         </bufferGeometry>

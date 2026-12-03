@@ -302,3 +302,5 @@ Welcome to the official technical, commercial, and operational documentation rep
      - Consolidated disclosure tables, dependency maintenance policies, incident playbooks, safe rollback steps, and support boundaries.
 107. **Final Buyer & Developer PDF Handovers (`buyer-handover-pdfs/`)**
      - [AERVYN_FINAL_PRODUCT_AUDIT.pdf](buyer-handover-pdfs/AERVYN_FINAL_PRODUCT_AUDIT.pdf), [AERVYN_BUYER_QUICK_START.pdf](buyer-handover-pdfs/AERVYN_BUYER_QUICK_START.pdf), and [AERVYN_DEVELOPER_HANDOVER.pdf](buyer-handover-pdfs/AERVYN_DEVELOPER_HANDOVER.pdf).
+108. **Final Fix Matrix & Blocker Decision (`../docs/`)**
+     - [FINAL_FIX_MATRIX.md](../docs/FINAL_FIX_MATRIX.md) (`2` P1, `5` P2, `1` P3 resolved & verified) and [FINAL_RELEASE_BLOCKER_REPORT.md](../docs/FINAL_RELEASE_BLOCKER_REPORT.md) (`READY WITH DOCUMENTED LIMITATIONS`).

@@ -10,6 +10,13 @@ use Illuminate\Http\JsonResponse;
 
 class StoryController extends Controller
 {
+    private const RESERVED_FINALE_FLAGS = [
+        'ending_a_achieved',
+        'ending_b_achieved',
+        'chose_ending_a',
+        'chose_ending_b',
+    ];
+
     /**
      * Get active story state (chapter, flags, lore, relationships, dialogue)
      */
@@ -17,7 +24,7 @@ class StoryController extends Controller
     {
         $user = $request->user();
         $slot = (int) ($request->query('save_slot') ?? $request->query('slot') ?? 1);
-        if ($slot < 1 || $slot > 3) {
+        if ($slot < 1 || $slot > 4) {
             $slot = 1;
         }
 
@@ -92,17 +99,23 @@ class StoryController extends Controller
         $user = $request->user();
 
         $validated = $request->validate([
-            'save_slot' => 'sometimes|integer|min:1|max:3',
-            'world_id' => 'sometimes|string',
-            'active_chapter' => 'sometimes|string',
-            'story_flags' => 'sometimes|array',
-            'unlocked_lore' => 'sometimes|array',
+            'save_slot' => 'sometimes|integer|min:1|max:4',
+            'world_id' => 'sometimes|string|max:40',
+            'active_chapter' => 'sometimes|string|max:64',
+            'story_flags' => 'sometimes|array|max:120',
+            'story_flags.*' => 'string|max:80',
+            'unlocked_lore' => 'sometimes|array|max:120',
+            'unlocked_lore.*' => 'string|max:80',
             'dialogue_state' => 'sometimes|array',
-            'character_relationships' => 'sometimes|array',
+            'character_relationships' => 'sometimes|array|max:40',
         ]);
 
         $slot = (int) ($validated['save_slot'] ?? 1);
         $worldId = $validated['world_id'] ?? 'world_1';
+
+        if (!empty($validated['story_flags'])) {
+            $this->assertSafeStoryFlags($validated['story_flags'], $worldId);
+        }
 
         $progress = PlayerProgress::firstOrCreate(
             [
@@ -176,17 +189,21 @@ class StoryController extends Controller
         $user = $request->user();
 
         $validated = $request->validate([
-            'save_slot' => 'sometimes|integer|min:1|max:3',
-            'world_id' => 'sometimes|string',
-            'dialogue_id' => 'required|string',
-            'choice_id' => 'required|string',
-            'flag_awarded' => 'nullable|string',
-            'npc_id' => 'nullable|string',
-            'rapport_delta' => 'sometimes|integer',
+            'save_slot' => 'sometimes|integer|min:1|max:4',
+            'world_id' => 'sometimes|string|max:40',
+            'dialogue_id' => 'required|string|max:80',
+            'choice_id' => 'required|string|max:80',
+            'flag_awarded' => 'nullable|string|max:80',
+            'npc_id' => 'nullable|string|max:80',
+            'rapport_delta' => 'sometimes|integer|min:-10|max:10',
         ]);
 
         $slot = (int) ($validated['save_slot'] ?? 1);
         $worldId = $validated['world_id'] ?? 'world_1';
+
+        if (!empty($validated['flag_awarded'])) {
+            $this->assertSafeStoryFlags([$validated['flag_awarded']], $worldId);
+        }
 
         $progress = PlayerProgress::firstOrCreate(
             [
@@ -256,9 +273,9 @@ class StoryController extends Controller
         $user = $request->user();
 
         $validated = $request->validate([
-            'save_slot' => 'sometimes|integer|min:1|max:3',
-            'world_id' => 'sometimes|string',
-            'lore_id' => 'required|string',
+            'save_slot' => 'sometimes|integer|min:1|max:4',
+            'world_id' => 'sometimes|string|max:40',
+            'lore_id' => 'required|string|max:80',
         ]);
 
         $slot = (int) ($validated['save_slot'] ?? 1);
@@ -300,5 +317,24 @@ class StoryController extends Controller
             'unlocked_lore' => $progress->unlocked_lore,
             'total_unlocked' => count($progress->unlocked_lore),
         ]);
+    }
+
+    /**
+     * Prevent forged ending flags outside world_final and block disallowed active script tags.
+     */
+    private function assertSafeStoryFlags(array $flags, string $worldId): void
+    {
+        foreach ($flags as $flag) {
+            if (!is_string($flag)) {
+                abort(422, 'Invalid story flag format.');
+            }
+            $clean = trim(strip_tags($flag));
+            if ($clean === '' || $clean !== $flag || strlen($flag) > 80) {
+                abort(422, 'Story flag contains disallowed characters or exceeds max length.');
+            }
+            if ($worldId !== 'world_final' && in_array($clean, self::RESERVED_FINALE_FLAGS, true)) {
+                abort(422, 'Campaign ending flags cannot be awarded outside the Final Chapter.');
+            }
+        }
     }
 }

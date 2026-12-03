@@ -45,6 +45,49 @@ export default function EnemyEntity({
   const patrolTargetRef = useRef(new THREE.Vector3(...initialPosition));
   const patrolWaitRef = useRef(0);
 
+  // Apply Damage with Stagger and Floater
+  const applyDamage = (amount, knockback = 2.0) => {
+    if (isDeadRef.current) return;
+
+    const next = Math.max(0, currentHpRef.current - amount);
+    currentHpRef.current = next;
+    setCurrentHp(next);
+
+    // Hit Flash feedback
+    setIsHitFlashing(true);
+    setTimeout(() => setIsHitFlashing(false), 140);
+
+    // Audio & Floater
+    AudioSystem.playEnemyHurt();
+    CombatManager.spawnDamageFloater(
+      [currentPosRef.current.x, currentPosRef.current.y + 1.8, currentPosRef.current.z],
+      amount,
+      amount > 25 ? '#F5B942' : '#00D9FF'
+    );
+
+    // Knockback away from player
+    const playerPos = GameState.state.player.position || [0, 0, 0];
+    const dirX = currentPosRef.current.x - playerPos[0];
+    const dirZ = currentPosRef.current.z - playerPos[2];
+    const len = Math.sqrt(dirX * dirX + dirZ * dirZ) || 1;
+    currentPosRef.current.x += (dirX / len) * knockback * 0.4;
+    currentPosRef.current.z += (dirZ / len) * knockback * 0.4;
+
+    // Stagger
+    staggerTimerRef.current = 0.45;
+    setAiState('stagger');
+
+    if (next <= 0) {
+      isDeadRef.current = true;
+      setIsDead(true);
+      setAiState('dead');
+      GameState.recordEnemyDefeated(1);
+      setTimeout(() => {
+        if (onDefeated) onDefeated(id);
+      }, 600);
+    }
+  };
+
   // Subscribe to Combat and Ability Events
   useEffect(() => {
     // 1. Player Primary Chrono Strike Hit Check
@@ -107,49 +150,6 @@ export default function EnemyEntity({
       window.removeEventListener('aervyn:ability-time-freeze', handleTimeFreeze);
     };
   }, [isDead]);
-
-  // Apply Damage with Stagger and Floater
-  const applyDamage = (amount, knockback = 2.0) => {
-    if (isDeadRef.current) return;
-
-    const next = Math.max(0, currentHpRef.current - amount);
-    currentHpRef.current = next;
-    setCurrentHp(next);
-
-    // Hit Flash feedback
-    setIsHitFlashing(true);
-    setTimeout(() => setIsHitFlashing(false), 140);
-
-    // Audio & Floater
-    AudioSystem.playEnemyHurt();
-    CombatManager.spawnDamageFloater(
-      [currentPosRef.current.x, currentPosRef.current.y + 1.8, currentPosRef.current.z],
-      amount,
-      amount > 25 ? '#F5B942' : '#00D9FF'
-    );
-
-    // Knockback away from player
-    const playerPos = GameState.state.player.position || [0, 0, 0];
-    const dirX = currentPosRef.current.x - playerPos[0];
-    const dirZ = currentPosRef.current.z - playerPos[2];
-    const len = Math.sqrt(dirX * dirX + dirZ * dirZ) || 1;
-    currentPosRef.current.x += (dirX / len) * knockback * 0.4;
-    currentPosRef.current.z += (dirZ / len) * knockback * 0.4;
-
-    // Stagger
-    staggerTimerRef.current = 0.45;
-    setAiState('stagger');
-
-    if (next <= 0) {
-      isDeadRef.current = true;
-      setIsDead(true);
-      setAiState('dead');
-      GameState.recordEnemyDefeated(1);
-      setTimeout(() => {
-        if (onDefeated) onDefeated(id);
-      }, 600);
-    }
-  };
 
   // AI & Locomotion Frame Loop
   useFrame((state, delta) => {

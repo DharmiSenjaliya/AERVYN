@@ -61,12 +61,15 @@ if (Test-Path (Join-Path $RepoRoot "frontend\.env.production.example")) {
     Copy-Item (Join-Path $RepoRoot "frontend\.env.production.example") (Join-Path $FrontendDest ".env.production.example") -Force
 }
 
-# 4. Copy deployment templates, scripts, and complete DOCUMENTATION + PDFs + Contracts
-foreach ($folder in @("deployment", "scripts", "DOCUMENTATION")) {
-    $dest = Join-Path $StageDir $folder
-    New-Item -ItemType Directory -Force -Path $dest | Out-Null
-    $null = robocopy (Join-Path $RepoRoot $folder) $dest /E /XD ".git" /XF "*.log"
-    if ($LASTEXITCODE -ge 8) { throw "Robocopy $folder failed with exit code $LASTEXITCODE" }
+# 4. Copy deployment templates, scripts, and complete DOCUMENTATION + docs + PDFs + Contracts
+foreach ($folder in @("deployment", "scripts", "DOCUMENTATION", "docs")) {
+    $srcFolder = Join-Path $RepoRoot $folder
+    if (Test-Path $srcFolder) {
+        $dest = Join-Path $StageDir $folder
+        New-Item -ItemType Directory -Force -Path $dest | Out-Null
+        $null = robocopy $srcFolder $dest /E /XD ".git" /XF "*.log"
+        if ($LASTEXITCODE -ge 8) { throw "Robocopy $folder failed with exit code $LASTEXITCODE" }
+    }
 }
 
 # 5. Generate Release Manifest & Version Descriptor

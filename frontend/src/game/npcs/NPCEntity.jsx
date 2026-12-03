@@ -30,6 +30,20 @@ export default function NPCEntity({
   const [isNear, setIsNear] = useState(false);
   const [isTalking, setIsTalking] = useState(false);
 
+  const triggerTalk = () => {
+    setIsTalking(true);
+    CharacterManager.setState(npcId, 'talking');
+    AudioSystem.playInteract?.();
+
+    const dialogueId = CharacterManager.getAvailableDialogue(npcId);
+    if (dialogueId) {
+      DialogueManager.startDialogue(dialogueId, () => {
+        setIsTalking(false);
+        CharacterManager.setState(npcId, config.defaultState);
+      });
+    }
+  };
+
   // Register with InteractionSystem
   useEffect(() => {
     const handleInteract = () => {
@@ -58,20 +72,6 @@ export default function NPCEntity({
       window.removeEventListener('aervyn:dialogue-end', handleDialogueEnd);
     };
   }, [npcId, position, interactionRadius]);
-
-  const triggerTalk = () => {
-    setIsTalking(true);
-    CharacterManager.setState(npcId, 'talking');
-    AudioSystem.playInteract?.();
-
-    const dialogueId = CharacterManager.getAvailableDialogue(npcId);
-    if (dialogueId) {
-      DialogueManager.startDialogue(dialogueId, () => {
-        setIsTalking(false);
-        CharacterManager.setState(npcId, config.defaultState);
-      });
-    }
-  };
 
   useFrame((state, delta) => {
     if (!npcGroupRef.current) return;

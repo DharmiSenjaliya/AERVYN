@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
@@ -16,8 +16,6 @@ import Button from '../../components/common/Button';
 export function SceneLifecycleController({ onContextLost = null }) {
   const { scene, gl, camera } = useThree();
   const graphics = useGraphicsSettings();
-  const graphicsRef = useRef(graphics);
-  graphicsRef.current = graphics;
 
   // Apply draw distance & texture anisotropy when graphics profile updates
   useEffect(() => {

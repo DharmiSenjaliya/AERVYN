@@ -28,26 +28,6 @@ export default function TemporalObject({
   const gearRef = useRef();
   const ringRef = useRef();
 
-  // Register with InteractionSystem
-  useEffect(() => {
-    const handleShift = () => {
-      const pPos = GameState.state.player.position || [0, 0, 0];
-      const dist = Math.hypot(pPos[0] - position[0], pPos[2] - position[2]);
-
-      if (dist <= 3.2) {
-        cycleState();
-      }
-    };
-
-    InteractionSystem.register(puzzleKey, position, 3.2, `[E] Shift ${title}`);
-    window.addEventListener('aervyn:player-interact', handleShift);
-
-    return () => {
-      InteractionSystem.unregister(puzzleKey);
-      window.removeEventListener('aervyn:player-interact', handleShift);
-    };
-  }, [currentState, puzzleKey, position, title, isSolved]);
-
   const cycleState = () => {
     const states = ['present', 'past', 'future'];
     const nextIdx = (states.indexOf(currentState) + 1) % states.length;
@@ -69,6 +49,26 @@ export default function TemporalObject({
       if (onSolved) onSolved();
     }
   };
+
+  // Register with InteractionSystem
+  useEffect(() => {
+    const handleShift = () => {
+      const pPos = GameState.state.player.position || [0, 0, 0];
+      const dist = Math.hypot(pPos[0] - position[0], pPos[2] - position[2]);
+
+      if (dist <= 3.2) {
+        cycleState();
+      }
+    };
+
+    InteractionSystem.register(puzzleKey, position, 3.2, `[E] Shift ${title}`);
+    window.addEventListener('aervyn:player-interact', handleShift);
+
+    return () => {
+      InteractionSystem.unregister(puzzleKey);
+      window.removeEventListener('aervyn:player-interact', handleShift);
+    };
+  }, [currentState, puzzleKey, position, title, isSolved]);
 
   useFrame((state, delta) => {
     if (gearRef.current) {
