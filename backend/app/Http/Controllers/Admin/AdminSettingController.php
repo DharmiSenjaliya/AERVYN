@@ -67,12 +67,20 @@ class AdminSettingController extends Controller
         $validated = $request->validate([
             'enabled' => 'required|boolean',
             'reason' => 'nullable|string|max:255',
+            'expected_availability' => 'nullable|string|max:120',
+            'support_contact' => 'nullable|string|max:160',
         ]);
 
         $isMaintenance = $validated['enabled'] ? 'true' : 'false';
         GameSetting::set('maintenance_mode', $isMaintenance, 'Global server maintenance lock', 'maintenance');
-        if (!empty($validated['reason'])) {
-            GameSetting::set('maintenance_reason', $validated['reason'], 'Notice message during maintenance', 'maintenance');
+        if (array_key_exists('reason', $validated) && $validated['reason'] !== null) {
+            GameSetting::set('maintenance_reason', strip_tags($validated['reason']), 'Notice message during maintenance', 'maintenance');
+        }
+        if (array_key_exists('expected_availability', $validated)) {
+            GameSetting::set('maintenance_eta', strip_tags((string) ($validated['expected_availability'] ?? '')), 'Expected availability window', 'maintenance');
+        }
+        if (array_key_exists('support_contact', $validated)) {
+            GameSetting::set('maintenance_support_contact', strip_tags((string) ($validated['support_contact'] ?? '')), 'Support contact shown during maintenance', 'maintenance');
         }
         Cache::forget('aervyn_public_features');
 
@@ -87,6 +95,8 @@ class AdminSettingController extends Controller
             'success' => true,
             'message' => $validated['enabled'] ? 'Maintenance mode enabled.' : 'Maintenance mode disabled.',
             'maintenance_mode' => $validated['enabled'],
+            'expected_availability' => GameSetting::get('maintenance_eta', ''),
+            'support_contact' => GameSetting::get('maintenance_support_contact', ''),
         ]);
     }
 

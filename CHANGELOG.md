@@ -5,6 +5,17 @@ All notable changes to the *AERVYN: ECHOES OF TIME* codebase are documented here
 
 ---
 
+## [Production Operations & Post-Sale Support] — 2026-12-03 (Operations Console, Ticket Portal & Release Governance)
+**Baseline:** `1.1.2` Commercial Core + `1.2.0-framework` Expansion Architecture
+
+### Implemented
+- **Incremental Schema & Models (`2026_12_03_200001_create_operations_support_incidents_releases_tables.php`):** Added `support_tickets`, `operational_incidents`, `scheduled_maintenances`, `software_releases`, `buyer_environments`, and `backup_verification_logs`, and extended `application_errors` (`environment`, `severity`, `resolution_state`) non-destructively (`75` tables, `29/29` migrations).
+- **Buyer Post-Sale Support Portal (`SupportTicketController`, `/player/support`):** IDOR-protected account-scoped tickets (`OPEN`..`CLOSED`), `P0`–`P3` priorities, private attachment storage (`storage/app/private/support_attachments/`, rejecting executables/HTML/SVG), and server-stripped `internal_notes` (`toBuyerSafeArray()`).
+- **Production Operations Console (`AdminOperationsController`, `/admin/operations`):** Live honest health telemetry (`PASS`/`WARNING`/`FAIL`/`NOT CONFIGURED`), error resolution (`NEW`..`CLOSED`), incident workflows (`P0`–`P3`), safe Maintenance Mode (`expected_availability` + `support_contact` keeping admin endpoints unlocked), software release/rollback registry, backup/restore drill logger, and white-label buyer environment tracking.
+- **Operational Documentation Suite (`docs/operations/` — 11 Manuals + `docs/FINAL_OPERATIONS_READINESS.md`):** Added end-to-end operations, support policy, incident response, change management, hotfix, backup/restore drill, release management, roadmap, post-release review, buyer portal guide, and security patch manuals.
+
+---
+
 ## [Final Audit Consolidation] — 2026-12-03 (Issue Resolution, Security Patch & Blocker Sign-Off)
 **Audit Baseline:** `1.1.2` Commercial Core + `1.2.0-framework` Expansion Architecture
 

@@ -41,6 +41,8 @@ use App\Http\Controllers\BrandingController;
 use App\Http\Controllers\Admin\AdminBrandingController;
 use App\Http\Controllers\Admin\AdminLicenseController;
 use App\Http\Controllers\Admin\AdminProposalController;
+use App\Http\Controllers\Admin\AdminOperationsController;
+use App\Http\Controllers\SupportTicketController;
 use App\Http\Controllers\Admin\AdminProductContentController;
 use App\Http\Controllers\BuyerDemoController;
 use App\Http\Controllers\Admin\AdminBuyerDemoController;
@@ -97,6 +99,15 @@ Route::middleware('auth:sanctum')->group(function () {
     // Current User Profile
     Route::get('/user', [AuthController::class, 'user']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
+
+    // Buyer / Post-Sale Support Portal (Accessible even during gameplay maintenance; strict owner IDOR guard)
+    Route::prefix('support')->group(function () {
+        Route::get('/tickets', [SupportTicketController::class, 'myTickets']);
+        Route::post('/tickets', [SupportTicketController::class, 'store'])->middleware('throttle:auth');
+        Route::get('/tickets/{id}', [SupportTicketController::class, 'show']);
+        Route::post('/tickets/{id}/reply', [SupportTicketController::class, 'reply'])->middleware('throttle:auth');
+        Route::get('/tickets/{id}/attachment', [SupportTicketController::class, 'downloadAttachment']);
+    });
 
     // Game Engine State & Progress Persistence (blocked safely during maintenance)
     Route::middleware('maintenance')->prefix('game')->group(function () {
@@ -316,6 +327,22 @@ Route::middleware('auth:sanctum')->group(function () {
         // 10. Activity & Security Monitoring Logs
         Route::get('/activity-logs', [AdminActivityLogController::class, 'index']);
         Route::get('/security/overview', [\App\Http\Controllers\Admin\AdminSecurityController::class, 'overview']);
+
+        // 10B. Production Operations, Support Tickets, Incidents, Maintenance, Releases & Backups
+        Route::get('/operations/overview', [AdminOperationsController::class, 'overview']);
+        Route::put('/operations/errors/{id}', [AdminOperationsController::class, 'updateErrorState']);
+        Route::post('/operations/incidents', [AdminOperationsController::class, 'storeIncident']);
+        Route::put('/operations/incidents/{id}', [AdminOperationsController::class, 'updateIncident']);
+        Route::post('/operations/maintenances', [AdminOperationsController::class, 'storeMaintenance']);
+        Route::put('/operations/maintenances/{id}', [AdminOperationsController::class, 'updateMaintenance']);
+        Route::post('/operations/releases', [AdminOperationsController::class, 'storeRelease']);
+        Route::post('/operations/releases/{id}/status', [AdminOperationsController::class, 'updateReleaseStatus']);
+        Route::post('/operations/backups', [AdminOperationsController::class, 'storeBackupLog']);
+        Route::post('/operations/environments', [AdminOperationsController::class, 'storeEnvironment']);
+        Route::put('/operations/environments/{id}', [AdminOperationsController::class, 'updateEnvironment']);
+
+        Route::get('/support/tickets', [SupportTicketController::class, 'adminIndex']);
+        Route::put('/support/tickets/{id}', [SupportTicketController::class, 'adminUpdate']);
 
         // 11. Settings & Password
         Route::get('/settings', [AdminSettingController::class, 'index']);

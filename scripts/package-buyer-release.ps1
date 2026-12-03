@@ -31,7 +31,7 @@ if (Test-Path $RootHandover) {
 $BackendDest = Join-Path $StageDir "backend"
 New-Item -ItemType Directory -Force -Path $BackendDest | Out-Null
 $null = robocopy (Join-Path $RepoRoot "backend") $BackendDest /E `
-    /XD "vendor" "node_modules" ".git" "storage\logs" "storage\framework\cache\data" "storage\framework\sessions" "storage\framework\views" "public\uploads" "bootstrap\cache" `
+    /XD "vendor" "node_modules" ".git" "storage\logs" "storage\framework\cache\data" "storage\framework\sessions" "storage\framework\views" "storage\app\private" "public\uploads" "bootstrap\cache" `
     /XF ".env" ".env.*" "*.log" "*.key" "*.pem" "*.p12" "*.sqlite" ".phpunit.result.cache" "database.sqlite"
 if ($LASTEXITCODE -ge 8) { throw "Robocopy backend failed with exit code $LASTEXITCODE" }
 

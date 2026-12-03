@@ -33,6 +33,7 @@ const AchievementsPage = lazy(() => import('../pages/player/AchievementsPage'));
 const LeaderboardPage = lazy(() => import('../pages/player/LeaderboardPage'));
 const LiveEventsPage = lazy(() => import('../pages/player/LiveEventsPage'));
 const ExpansionsPage = lazy(() => import('../pages/player/ExpansionsPage'));
+const SupportPortalPage = lazy(() => import('../pages/player/SupportPortalPage'));
 
 // Social Hub Pages
 const SocialHubPage = lazy(() => import('../pages/social/SocialHubPage'));
@@ -66,6 +67,7 @@ const AdminProductContentPage = lazy(() => import('../pages/admin/AdminProductCo
 const AdminSideContentPage = lazy(() => import('../pages/admin/AdminSideContentPage'));
 const AdminLiveOpsPage = lazy(() => import('../pages/admin/AdminLiveOpsPage'));
 const AdminExpansionsPage = lazy(() => import('../pages/admin/AdminExpansionsPage'));
+const AdminOperationsPage = lazy(() => import('../pages/admin/AdminOperationsPage'));
 
 // 3D Game Engine View & Launcher
 const GameView = lazy(() => import('../pages/game/GameView'));
@@ -141,6 +143,7 @@ export default function AppRoutes() {
           <Route path="leaderboard" element={<LeaderboardPage />} />
           <Route path="events" element={<LiveEventsPage />} />
           <Route path="expansions" element={<ExpansionsPage />} />
+          <Route path="support" element={<SupportPortalPage />} />
           <Route path="settings" element={<ProfilePage />} />
           <Route path="missions" element={<StatisticsPage />} />
           <Route path="worlds" element={<DashboardPage />} />
@@ -207,6 +210,7 @@ export default function AppRoutes() {
           <Route path="inquiries" element={<AdminInquiriesPage />} />
           <Route path="buyer-demo" element={<AdminBuyerDemoPage />} />
           <Route path="licensing" element={<AdminLicensingPage />} />
+          <Route path="operations" element={<AdminOperationsPage />} />
           <Route path="branding" element={<AdminBrandingPage />} />
           <Route path="product-content" element={<AdminProductContentPage />} />
           <Route path="product-settings" element={<AdminBrandingPage />} />

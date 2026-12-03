@@ -34,7 +34,8 @@ import {
   Mail,
   Palette,
   FileText,
-  Compass
+  Compass,
+  Server
 } from 'lucide-react';
 import Logo from '../components/common/Logo';
 import Badge from '../components/common/Badge';
@@ -77,6 +78,7 @@ export default function AdminLayout() {
     { label: 'Buyer Inquiries', path: '/admin/inquiries', icon: Mail },
     { label: 'Buyer Demo Access', path: '/admin/buyer-demo', icon: Key },
     { label: 'Licensing & Handover', path: '/admin/licensing', icon: ShieldCheck },
+    { label: 'Operations & Support', path: '/admin/operations', icon: Server },
     { label: 'Analytics', path: '/admin/analytics', icon: BarChart3 },
     { label: 'Reports & CSV', path: '/admin/reports', icon: FileSpreadsheet },
     { label: 'Admin Accounts', path: '/admin/users', icon: ShieldCheck },

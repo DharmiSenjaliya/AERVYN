@@ -25,6 +25,8 @@ class CheckMaintenanceMode
                 'success' => false,
                 'maintenance_mode' => true,
                 'message' => GameSetting::get('maintenance_reason', 'Scheduled AERVYN server maintenance in progress. Please try again shortly.'),
+                'expected_availability' => GameSetting::get('maintenance_eta', ''),
+                'support_contact' => GameSetting::get('maintenance_support_contact', ''),
             ], 503);
         }
 

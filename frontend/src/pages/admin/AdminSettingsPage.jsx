@@ -34,7 +34,13 @@ export default function AdminSettingsPage() {
   const [msg, setMsg] = useState(null);
 
   // Maintenance Toggle Confirmation
-  const [maintenanceModal, setMaintenanceModal] = useState({ isOpen: false, enable: false, reason: '' });
+  const [maintenanceModal, setMaintenanceModal] = useState({
+    isOpen: false,
+    enable: false,
+    reason: '',
+    expected_availability: '',
+    support_contact: ''
+  });
 
   // Password Change
   const [pwdForm, setPwdForm] = useState({ current_password: '', new_password: '', new_password_confirmation: '' });
@@ -88,11 +94,18 @@ export default function AdminSettingsPage() {
     try {
       const res = await api.post('/admin/settings/maintenance', {
         enabled: maintenanceModal.enable,
-        reason: maintenanceModal.reason
+        reason: maintenanceModal.reason,
+        expected_availability: maintenanceModal.expected_availability || null,
+        support_contact: maintenanceModal.support_contact || null
       });
       if (res.data?.success) {
-        setSettings((prev) => ({ ...prev, maintenance_mode: res.data.maintenance_mode ? 'true' : 'false' }));
-        setMaintenanceModal({ isOpen: false, enable: false, reason: '' });
+        setSettings((prev) => ({
+          ...prev,
+          maintenance_mode: res.data.maintenance_mode ? 'true' : 'false',
+          maintenance_eta: res.data.expected_availability || '',
+          maintenance_support_contact: res.data.support_contact || ''
+        }));
+        setMaintenanceModal({ isOpen: false, enable: false, reason: '', expected_availability: '', support_contact: '' });
         setMsg({ type: 'success', text: res.data.message });
       }
     } catch {
@@ -248,7 +261,13 @@ export default function AdminSettingsPage() {
             size="sm"
             onClick={() => {
               playClick();
-              setMaintenanceModal({ isOpen: true, enable: !isMaintenanceActive, reason: '' });
+              setMaintenanceModal({
+                isOpen: true,
+                enable: !isMaintenanceActive,
+                reason: '',
+                expected_availability: settings.maintenance_eta || '',
+                support_contact: settings.maintenance_support_contact || ''
+              });
             }}
           >
             {isMaintenanceActive ? 'Deactivate Maintenance' : 'Activate Maintenance Mode'}
@@ -323,18 +342,34 @@ export default function AdminSettingsPage() {
             </p>
 
             {maintenanceModal.enable && (
-              <input
-                type="text"
-                placeholder="Reason (e.g. Scheduled database upgrade)..."
-                value={maintenanceModal.reason}
-                onChange={(e) => setMaintenanceModal({ ...maintenanceModal, reason: e.target.value })}
-                style={{ width: '100%', padding: '0.55rem 0.85rem', background: 'rgba(255, 255, 255, 0.05)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', color: '#FFFFFF', fontSize: '0.82rem', marginBottom: '1.5rem', outline: 'none', boxSizing: 'border-box' }}
-              />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', marginBottom: '1.5rem' }}>
+                <input
+                  type="text"
+                  placeholder="Reason (e.g. Scheduled database upgrade)..."
+                  value={maintenanceModal.reason}
+                  onChange={(e) => setMaintenanceModal({ ...maintenanceModal, reason: e.target.value })}
+                  style={{ width: '100%', padding: '0.55rem 0.85rem', background: 'rgba(255, 255, 255, 0.05)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', color: '#FFFFFF', fontSize: '0.82rem', outline: 'none', boxSizing: 'border-box' }}
+                />
+                <input
+                  type="text"
+                  placeholder="Expected Availability (e.g. 2026-12-04 03:00 UTC)..."
+                  value={maintenanceModal.expected_availability}
+                  onChange={(e) => setMaintenanceModal({ ...maintenanceModal, expected_availability: e.target.value })}
+                  style={{ width: '100%', padding: '0.55rem 0.85rem', background: 'rgba(255, 255, 255, 0.05)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', color: '#FFFFFF', fontSize: '0.82rem', outline: 'none', boxSizing: 'border-box' }}
+                />
+                <input
+                  type="text"
+                  placeholder="Support Contact (e.g. ops@aervyn.local)..."
+                  value={maintenanceModal.support_contact}
+                  onChange={(e) => setMaintenanceModal({ ...maintenanceModal, support_contact: e.target.value })}
+                  style={{ width: '100%', padding: '0.55rem 0.85rem', background: 'rgba(255, 255, 255, 0.05)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', color: '#FFFFFF', fontSize: '0.82rem', outline: 'none', boxSizing: 'border-box' }}
+                />
+              </div>
             )}
 
             <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center' }}>
               <button
-                onClick={() => setMaintenanceModal({ isOpen: false, enable: false, reason: '' })}
+                onClick={() => setMaintenanceModal({ isOpen: false, enable: false, reason: '', expected_availability: '', support_contact: '' })}
                 style={{ padding: '0.55rem 1.25rem', borderRadius: 'var(--radius-sm)', background: 'rgba(255, 255, 255, 0.08)', border: '1px solid var(--border-subtle)', color: '#FFFFFF', cursor: 'pointer', fontSize: '0.82rem' }}
               >
                 Cancel

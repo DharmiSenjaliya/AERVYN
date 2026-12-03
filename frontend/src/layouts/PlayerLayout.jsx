@@ -18,7 +18,8 @@ import {
   Trophy,
   BarChart3,
   Users,
-  Layers
+  Layers,
+  LifeBuoy
 } from 'lucide-react';
 import Logo from '../components/common/Logo';
 import Button from '../components/common/Button';
@@ -61,7 +62,8 @@ export default function PlayerLayout() {
     { label: 'Achievements', path: '/player/achievements', icon: Award },
     { label: 'Statistics', path: '/player/statistics', icon: BarChart3 },
     { label: 'Leaderboard', path: '/player/leaderboard', icon: Trophy },
-    { label: 'Social Hub', path: '/social', icon: Users }
+    { label: 'Social Hub', path: '/social', icon: Users },
+    { label: 'Support', path: '/player/support', icon: LifeBuoy }
   ];
 
   const handleLogout = async () => {

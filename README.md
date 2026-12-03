@@ -20,7 +20,7 @@
 - **Cloud Saves & Recovery:** 4 save slots (`1–3` manual, `4` NG+) backed by optimistic `save_revision` conflict guards (`409`) and server-authoritative progression integrity (`ProgressionIntegrityService`).
 - **Player Portal & Social Hub (`/player/*`, `/social/*`):** Dashboard, Launcher (`/launcher`), Profile, Statistics & Personal Timeline, Achievements, Leaderboards, Friends, 1v1 Challenges, Notifications, and granular privacy controls.
 - **Live Operations (`/player/events`, `/admin/live-ops`):** Daily/Weekly Challenges, Seasonal Progression Track, Chrono Token Vault & Event Shop (atomic balance ledger locks; zero paid loot boxes or randomized gambling), driven by `php artisan live-ops:tick`.
-- **24-Section Studio Admin Console (`/admin/*`):** Player management, world/mission/side-content CMS, Real-Data Analytics (`/admin/analytics`), Buyer Inquiries CRM, Private Buyer Demo Links (`/demo`, `/buyer-demo`), Commercial License Governance (`/admin/licensing`), White-Label Branding (`/admin/branding`), and v1.2 Expansion Studio (`/admin/expansions`).
+- **24-Section Studio Admin Console & Operations Suite (`/admin/*`):** Player management, world/mission/side-content CMS, Real-Data Analytics (`/admin/analytics`), Buyer Inquiries CRM & Proposals, Private Buyer Demo Links (`/demo`, `/buyer-demo`), Commercial License Governance (`/admin/licensing`), White-Label Branding (`/admin/branding`), Production Operations Dashboard (`/admin/operations` — system health, incidents, error resolution, maintenance mode, releases/rollbacks, backup logs, buyer environments), Authenticated Support Portal (`/player/support`), and v1.2 Expansion Studio (`/admin/expansions`).
 - **v1.2 Expansion Architecture (`v1.2.0-framework`):** Non-destructive modular schema (`content_modules`, `expansion_worlds`, `expansion_missions`, `expansion_entities`, `player_content_entitlements`, `player_expansion_states`), hidden safely behind disabled feature flags (`false`) until future DLC content is authored.
 
 ---
@@ -28,7 +28,7 @@
 ## 2. Technology Stack & Requirements
 
 - **Backend:** PHP `8.2+` (`8.3.36` verified), Laravel `12.x` (`12.74.0` verified), Composer `2.x`, Laravel Sanctum `^4.0`, extensions: `pdo_mysql`, `mbstring`, `openssl`, `xml`, `curl`, `opcache` (recommended in production PHP-FPM).
-- **Database:** MySQL `8.0+` or MariaDB `10.11+` (`10.11.16-MariaDB` verified locally, `68` InnoDB tables, `27` incremental migrations).
+- **Database:** MySQL `8.0+` or MariaDB `10.11+` (`10.11.16-MariaDB` verified locally, `75` InnoDB tables, `29` incremental migrations).
 - **Frontend:** Node.js `20+` LTS (`v26.13.0` verified), npm (`11.20.0` verified), React `^19.3.1`, Vite `^8.3.6` (`8.3.8` lock), Three.js `^0.187.0`, `@react-three/fiber` `^9.8.2`, `@react-three/drei` `^10.7.9`, `gsap` `^3.15.1`, `axios`, `lucide-react`.
 
 ---
