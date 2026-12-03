@@ -43,11 +43,11 @@ export default function ProductInfoPage() {
     },
     {
       title: 'Full Database Schema & Seeders',
-      desc: 'Comprehensive relational schema across 14 tables including users, game_progress, inventory, achievements, social relationships, audit logs, and inquiries.'
+      desc: 'Relational InnoDB schema spanning 68 tables across 27 incremental migrations (users, multi-slot progress, inventory, achievements, social, Live Ops, licensing, audit logs, and inquiries).'
     },
     {
       title: 'Procedural 3D Geometry & Audio',
-      desc: '100% royalty-free runtime assets: procedural Three.js world meshes, procedural character rigging, and Web Audio API synthesized soundscapes.'
+      desc: 'Original procedural Three.js world meshes, character rigging, and Web Audio API soundscapes; third-party runtime packages remain governed by their respective licenses.'
     },
     {
       title: '23-Module Admin Operations Suite',
@@ -87,8 +87,8 @@ export default function ProductInfoPage() {
     },
     {
       system: 'Quality & Test Coverage',
-      tech: 'PHPUnit, 54 Feature Tests',
-      details: '1,000+ assertions verifying authentication, state save/load, achievement unlocking, admin authorization, and end-to-end player journeys.'
+      tech: 'PHPUnit, 143 Feature/Unit Tests',
+      details: '1,765 assertions verifying authentication, Slots 1-4 cloud saves, achievement unlocking, admin authorization, licensing CRUD, and end-to-end player journeys.'
     }
   ];
 
@@ -132,7 +132,7 @@ export default function ProductInfoPage() {
               margin: '0 auto 2.25rem auto'
             }}
           >
-            A turnkey 3D indie action-adventure game built entirely for the modern web. Packaged with full commercial rights, self-hosted infrastructure, and zero third-party platform royalties.
+            A turnkey 3D indie action-adventure game built for modern web browsers. Delivered with clean source architecture, self-hosted backend control, and contract-defined commercial licensing options.
           </p>
 
           <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>

@@ -206,16 +206,16 @@ export default function CustomizationDemo({ onRequestCustomization }) {
 
             <div className="pt-2 flex items-center justify-between">
               <span className="text-[11px] text-gray-500">
-                Dynamic CSS custom variables ready
+                Security, authentication, server configuration and protected infrastructure settings remain controlled by the underlying application architecture.
               </span>
               <Button
                 variant="cyan"
                 size="sm"
                 icon={Send}
                 onClick={handleRequestCustomization}
-                className="text-xs"
+                className="text-xs flex-shrink-0"
               >
-                Request This Customization
+                Request White-Label Quote
               </Button>
             </div>
           </div>

@@ -196,4 +196,103 @@ class BuyerDemoController extends Controller
             ],
         ]);
     }
+
+    /**
+     * Curated allowlist of buyer-appropriate non-sensitive documentation files.
+     * Explicitly excludes internal security, audit, or environment documents.
+     */
+    private function allowedBuyerDocuments(): array
+    {
+        return [
+            'product-overview' => [
+                'title' => 'Product Overview',
+                'stage' => 'Discovery & Evaluation',
+                'filename' => 'PRODUCT_OVERVIEW.md',
+            ],
+            'technical-documentation' => [
+                'title' => 'System Requirements & Architecture',
+                'stage' => 'Technical Review',
+                'filename' => 'SYSTEM_REQUIREMENTS.md',
+            ],
+            'installation-guide' => [
+                'title' => 'Installation Guide',
+                'stage' => 'Engineering Evaluation / Handover',
+                'filename' => 'INSTALLATION_GUIDE.md',
+            ],
+            'deployment-guide' => [
+                'title' => 'Deployment Guide',
+                'stage' => 'Infrastructure Planning / Handover',
+                'filename' => 'DEPLOYMENT_GUIDE.md',
+            ],
+            'licensing-guide' => [
+                'title' => 'Licensing Guide',
+                'stage' => 'Commercial Discussion',
+                'filename' => 'LICENSING_GUIDE.md',
+            ],
+            'white-label-guide' => [
+                'title' => 'White-Label Guide',
+                'stage' => 'Branding & Adaptation',
+                'filename' => 'WHITE_LABEL_GUIDE.md',
+            ],
+            'acceptance-checklist' => [
+                'title' => 'Buyer Acceptance Checklist',
+                'stage' => 'Handover Sign-Off',
+                'filename' => 'BUYER_ACCEPTANCE_CHECKLIST.md',
+            ],
+        ];
+    }
+
+    /**
+     * List buyer-appropriate documents for download without exposing internal security guides.
+     */
+    public function listDocuments(): JsonResponse
+    {
+        $docs = [];
+        foreach ($this->allowedBuyerDocuments() as $slug => $meta) {
+            $path = base_path('../docs/buyer/' . $meta['filename']);
+            if (is_file($path)) {
+                $docs[] = [
+                    'slug' => $slug,
+                    'title' => $meta['title'],
+                    'stage' => $meta['stage'],
+                    'filename' => $meta['filename'],
+                    'bytes' => filesize($path),
+                ];
+            }
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $docs,
+        ]);
+    }
+
+    /**
+     * Download an allowlisted buyer markdown document safely (zero path traversal).
+     */
+    public function downloadDocument(string $slug)
+    {
+        $catalog = $this->allowedBuyerDocuments();
+        if (!array_key_exists($slug, $catalog)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Requested document is unavailable or restricted.',
+            ], 404);
+        }
+
+        $meta = $catalog[$slug];
+        $path = realpath(base_path('../docs/buyer/' . $meta['filename']));
+        $allowedRoot = realpath(base_path('../docs/buyer'));
+
+        if (!$path || !$allowedRoot || !str_starts_with($path, $allowedRoot) || !is_file($path)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Document file not found.',
+            ], 404);
+        }
+
+        return response()->download($path, $meta['filename'], [
+            'Content-Type' => 'text/markdown; charset=UTF-8',
+        ]);
+    }
 }

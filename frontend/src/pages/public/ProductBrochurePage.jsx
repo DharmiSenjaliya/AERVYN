@@ -22,6 +22,7 @@ import Logo from '../../components/common/Logo';
 import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
 import { useBranding } from '../../context/BrandingContext';
+import { APP_VERSION } from '../../config/appConfig';
 
 /**
  * Commercial Web-Based Product Brochure Page (/brochure)
@@ -93,7 +94,7 @@ export default function ProductBrochurePage() {
             </div>
             <div className="text-left md:text-right print:text-right">
               <span className="inline-block px-3 py-1 rounded bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 print:border-gray-400 print:text-gray-800 text-xs font-mono mb-1">
-                COMMERCIAL SPECIFICATION v1.0
+                COMMERCIAL SPECIFICATION v{APP_VERSION}
               </span>
               <p className="text-xs text-gray-400 print:text-gray-600">
                 Single-Player 3D Action-Adventure Commercial Package
@@ -283,20 +284,23 @@ export default function ProductBrochurePage() {
               <thead>
                 <tr className="bg-gray-900/80 print:bg-gray-100 text-gray-300 print:text-gray-700 border-b border-gray-800 print:border-gray-300">
                   <th className="p-3 font-bold">Deliverable / Capability</th>
-                  <th className="p-3 font-bold text-center text-cyan-400 print:text-cyan-800">Package A (Standard)</th>
-                  <th className="p-3 font-bold text-center text-purple-400 print:text-purple-800">Package B (Custom)</th>
+                  <th className="p-3 font-bold text-center text-cyan-400 print:text-cyan-800">Package A (Game Source)</th>
+                  <th className="p-3 font-bold text-center text-purple-400 print:text-purple-800">Package B (Commercial License)</th>
                   <th className="p-3 font-bold text-center text-amber-400 print:text-amber-800">Package C (White-Label)</th>
+                  <th className="p-3 font-bold text-center text-emerald-400 print:text-emerald-800">Package D (Exclusive Custom)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-800/60 print:divide-gray-200 text-gray-300 print:text-gray-700">
                 <tr>
                   <td className="p-3">Full Source Code (Frontend & Backend)</td>
-                  <td className="p-3 text-center text-emerald-400">Yes</td>
-                  <td className="p-3 text-center text-emerald-400">Yes</td>
-                  <td className="p-3 text-center text-emerald-400">Yes</td>
+                  <td className="p-3 text-center text-emerald-400">Included</td>
+                  <td className="p-3 text-center text-gray-400">Per Contract</td>
+                  <td className="p-3 text-center text-emerald-400">Per Contract</td>
+                  <td className="p-3 text-center text-emerald-400">Included</td>
                 </tr>
                 <tr>
                   <td className="p-3">All 4 Story Worlds & Dual Endings</td>
+                  <td className="p-3 text-center text-emerald-400">Yes</td>
                   <td className="p-3 text-center text-emerald-400">Yes</td>
                   <td className="p-3 text-center text-emerald-400">Yes</td>
                   <td className="p-3 text-center text-emerald-400">Yes</td>
@@ -306,30 +310,32 @@ export default function ProductBrochurePage() {
                   <td className="p-3 text-center text-emerald-400">Yes</td>
                   <td className="p-3 text-center text-emerald-400">Yes</td>
                   <td className="p-3 text-center text-emerald-400">Yes</td>
+                  <td className="p-3 text-center text-emerald-400">Yes</td>
                 </tr>
                 <tr>
                   <td className="p-3">White-Label Branding Engine</td>
                   <td className="p-3 text-center text-gray-500">—</td>
-                  <td className="p-3 text-center text-emerald-400">Assisted</td>
-                  <td className="p-3 text-center text-emerald-400">Full & Unrestricted</td>
+                  <td className="p-3 text-center text-emerald-400">Configurable</td>
+                  <td className="p-3 text-center text-emerald-400">Enabled</td>
+                  <td className="p-3 text-center text-emerald-400">Custom Scoped</td>
                 </tr>
                 <tr>
                   <td className="p-3">Deployment Scripts (Linux/Windows)</td>
                   <td className="p-3 text-center text-emerald-400">Included</td>
                   <td className="p-3 text-center text-emerald-400">Included</td>
-                  <td className="p-3 text-center text-emerald-400">Custom Setup Assisted</td>
+                  <td className="p-3 text-center text-emerald-400">Assisted Setup</td>
+                  <td className="p-3 text-center text-emerald-400">Dedicated SLA</td>
                 </tr>
                 <tr>
-                  <td className="p-3">Ongoing Royalties / Per-Seat Fees</td>
-                  <td className="p-3 text-center font-bold text-emerald-400">$0 (100% Royalty Free)</td>
-                  <td className="p-3 text-center font-bold text-emerald-400">$0 (100% Royalty Free)</td>
-                  <td className="p-3 text-center font-bold text-emerald-400">$0 (100% Royalty Free)</td>
+                  <td className="p-3">Licensing, IP & Ownership Terms</td>
+                  <td className="p-3 text-center font-mono text-gray-300" colSpan={4}>Defined by signed commercial agreement (Software License / Source / IP distinguished in contract).</td>
                 </tr>
                 <tr>
                   <td className="p-3">Pricing Structure</td>
                   <td className="p-3 text-center font-mono font-bold text-cyan-300 print:text-gray-900">Contact for Quote</td>
                   <td className="p-3 text-center font-mono font-bold text-purple-300 print:text-gray-900">Contact for Quote</td>
                   <td className="p-3 text-center font-mono font-bold text-amber-300 print:text-gray-900">Contact for Quote</td>
+                  <td className="p-3 text-center font-mono font-bold text-emerald-300 print:text-gray-900">Custom Agreement</td>
                 </tr>
               </tbody>
             </table>

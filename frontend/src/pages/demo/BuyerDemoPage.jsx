@@ -11,10 +11,17 @@ import {
   ChevronRight,
   ShieldCheck,
   Zap,
-  Info
+  Info,
+  Pause,
+  SkipForward,
+  Maximize2,
+  Minimize2,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import Logo from '../../components/common/Logo';
 import Button from '../../components/common/Button';
+import Badge from '../../components/common/Badge';
 import LostKingdomScene from '../../game/scenes/LostKingdomScene';
 import DesktopControls from '../../game/controls/DesktopControls';
 import MobileControls from '../../game/controls/MobileControls';
@@ -28,9 +35,12 @@ import api from '../../services/api';
  */
 export default function BuyerDemoPage() {
   const navigate = useNavigate();
-  const [demoPhase, setDemoPhase] = useState('briefing'); // briefing | playing | completed
+  const [demoPhase, setDemoPhase] = useState('briefing'); // briefing | playing | paused | completed
   const [mobileInput, setMobileInput] = useState({ x: 0, y: 0, jump: false, sprint: false });
   const [isMobile, setIsMobile] = useState(false);
+  const [presentationHudHidden, setPresentationHudHidden] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const rootRef = useRef(null);
 
   // In-Memory Sandboxed Demo State
   const [demoStep, setDemoStep] = useState(1);
@@ -128,11 +138,61 @@ export default function BuyerDemoPage() {
     navigate('/demo/complete');
   };
 
-  // Keyboard shortcut listener for in-slice interactions [E]
-  useEffect(() => {
-    if (demoPhase !== 'playing') return;
+  const handleRestartDemo = () => {
+    AudioSystem.playInteract();
+    setHasFragment(false);
+    setPuzzleSolved(false);
+    setPortalActive(false);
+    setShowPuzzleModal(false);
+    setPuzzleDial(45);
+    setDemoStep(1);
+    startTimeRef.current = Date.now();
+    setDemoPhase('playing');
+    showNotification('Demo slice restarted cleanly (in-memory sandbox reset).');
+  };
 
+  const handleSkipStage = () => {
+    if (!hasFragment) {
+      handleCollectFragment();
+      return;
+    }
+    if (!puzzleSolved) {
+      AudioSystem.playPuzzleSolved();
+      setPuzzleDial(180);
+      setPuzzleSolved(true);
+      setShowPuzzleModal(false);
+      setPortalActive(true);
+      setDemoStep(3);
+      showNotification('Stage skipped: Runic alignment completed & Gateway Portal opened.');
+      sendTelemetry(3, false);
+      return;
+    }
+    handleStepIntoPortal();
+  };
+
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement && rootRef.current?.requestFullscreen) {
+        await rootRef.current.requestFullscreen();
+        setIsFullscreen(true);
+      } else if (document.fullscreenElement && document.exitFullscreen) {
+        await document.exitFullscreen();
+        setIsFullscreen(false);
+      }
+    } catch {
+      setIsFullscreen(false);
+    }
+  };
+
+  // Keyboard shortcut listener for in-slice interactions [E] and [Escape] Pause
+  useEffect(() => {
     const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && (demoPhase === 'playing' || demoPhase === 'paused')) {
+        setDemoPhase((prev) => (prev === 'playing' ? 'paused' : 'playing'));
+        return;
+      }
+      if (demoPhase !== 'playing') return;
+
       if (e.key === 'e' || e.key === 'E') {
         if (!hasFragment) {
           handleCollectFragment();
@@ -150,6 +210,7 @@ export default function BuyerDemoPage() {
 
   return (
     <div
+      ref={rootRef}
       style={{
         position: 'relative',
         width: '100vw',
@@ -195,8 +256,39 @@ export default function BuyerDemoPage() {
         </div>
       </div>
 
-      {/* Exit Demo Button */}
-      <div style={{ position: 'absolute', top: '16px', right: '20px', zIndex: 100 }}>
+      {/* Evaluator Controls & Exit Demo Button */}
+      <div style={{ position: 'absolute', top: '16px', right: '20px', zIndex: 100, display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+        {demoPhase === 'playing' && (
+          <>
+            <Button variant="ghost" size="sm" icon={Pause} onClick={() => setDemoPhase('paused')} title="Pause Demo [Esc]">
+              Pause
+            </Button>
+            <Button variant="ghost" size="sm" icon={SkipForward} onClick={handleSkipStage} title="Skip Current Stage">
+              Skip
+            </Button>
+            <Button variant="ghost" size="sm" icon={RotateCcw} onClick={handleRestartDemo} title="Restart Demo Slice">
+              Restart
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={presentationHudHidden ? Eye : EyeOff}
+              onClick={() => setPresentationHudHidden((p) => !p)}
+              title="Toggle Clean Presentation View"
+            >
+              {presentationHudHidden ? 'Show HUD' : 'Clean View'}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={isFullscreen ? Minimize2 : Maximize2}
+              onClick={toggleFullscreen}
+              title="Toggle Fullscreen"
+            >
+              {isFullscreen ? 'Window' : 'Fullscreen'}
+            </Button>
+          </>
+        )}
         <Link to="/">
           <Button variant="secondary" size="sm">
             Exit Demo
@@ -321,11 +413,65 @@ export default function BuyerDemoPage() {
         </div>
       )}
 
+      {/* 2B. PAUSED DEMO OVERLAY */}
+      {demoPhase === 'paused' && (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            zIndex: 250,
+            backgroundColor: 'rgba(6, 9, 19, 0.86)',
+            backdropFilter: 'blur(12px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '24px'
+          }}
+        >
+          <div
+            style={{
+              maxWidth: '420px',
+              width: '100%',
+              background: '#0D1322',
+              border: '1px solid rgba(0, 217, 255, 0.35)',
+              borderRadius: '20px',
+              padding: '28px',
+              textAlign: 'center',
+              boxShadow: '0 0 40px rgba(0, 217, 255, 0.2)'
+            }}
+          >
+            <Badge variant="cyan" size="sm" style={{ marginBottom: '10px' }}>DEMO PAUSED</Badge>
+            <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#FFFFFF', marginBottom: '8px' }}>
+              Evaluation Slice Paused
+            </h2>
+            <p style={{ fontSize: '0.82rem', color: '#94A3B8', marginBottom: '20px' }}>
+              Continue evaluating, skip ahead, or restart the isolated sandbox slice cleanly.
+            </p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <Button variant="cyan" size="md" fullWidth icon={Play} onClick={() => setDemoPhase('playing')}>
+                Continue Demo
+              </Button>
+              <Button variant="outline" size="md" fullWidth icon={SkipForward} onClick={() => { setDemoPhase('playing'); handleSkipStage(); }}>
+                Skip Current Stage
+              </Button>
+              <Button variant="secondary" size="md" fullWidth icon={RotateCcw} onClick={handleRestartDemo}>
+                Restart Demo Slice
+              </Button>
+              <Link to="/" style={{ display: 'block' }}>
+                <Button variant="ghost" size="md" fullWidth>
+                  Exit to Product Page
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* 3. ACTIVE 3D CANVAS SCENE */}
       <LostKingdomScene mobileInput={mobileInput} />
 
       {/* 4. ACTIVE DEMO SLICE INTERACTIVE HUD */}
-      {demoPhase === 'playing' && (
+      {demoPhase === 'playing' && !presentationHudHidden && (
         <>
           {/* Target Milestone Tracker */}
           <div

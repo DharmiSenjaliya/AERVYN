@@ -16,15 +16,17 @@ import Logo from '../../components/common/Logo';
 import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
 import { useAudio } from '../../context/AudioContext';
+import api from '../../services/api';
 
 /**
- * Executive Buyer Presentation Mode (/presentation)
- * 10-Section B2B Guided Walkthrough with keyboard navigation, fullscreen layout,
- * mobile controls, progress bar, optional presenter notes, and safe read-only boundaries.
+ * Executive B2B Sales Presentation Mode (/presentation)
+ * 12-Section Guided Sales Walkthrough:
+ * INTRO -> PROBLEM/OPPORTUNITY -> PRODUCT -> GAMEPLAY -> TECHNOLOGY -> ADMIN -> COMMERCIAL OPTIONS -> DEMO -> NEXT STEP
  */
 export default function BuyerPresentationPage() {
   const { playClick, playPortal } = useAudio();
   const containerRef = useRef(null);
+  const sessionIdRef = useRef('pres_' + Math.random().toString(36).substring(2, 10));
   const [currentSlide, setCurrentSlide] = useState(0);
   const [showNotes, setShowNotes] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -35,51 +37,77 @@ export default function BuyerPresentationPage() {
       title: 'AERVYN: ECHOES OF TIME',
       badge: '01 / AERVYN INTRODUCTION',
       subtitle: 'CHANGE THE PAST. SURVIVE THE PRESENT. DISCOVER THE FUTURE.',
-      notes: 'Open with live browser capability: zero installation required, standard WebGL 2.0 execution, and full source-code ownership for B2B buyers.',
+      notes: 'Open with clear positioning: browser-native 3D adventure platform built with React 19, Three.js, React Three Fiber, and Laravel 12 — without exaggerated claims.',
       content: (
         <div>
-          <p style={{ fontSize: '1.12rem', lineHeight: 1.7, color: 'var(--color-text-secondary)', marginBottom: '1.5rem' }}>
-            A turnkey, single-player 3D action-adventure web game combining exploration, environmental puzzles, real-time combat, and branching temporal storytelling across four distinct eras.
+          <p style={{ fontSize: '1.1rem', lineHeight: 1.7, color: 'var(--color-text-secondary)', marginBottom: '1.5rem' }}>
+            A complete browser-based 3D action-adventure game and commercial platform architecture pairing a playable 4-world campaign with player accounts, cloud saves, social challenges, Live Ops, white-label tools, and B2B operations.
           </p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem' }}>
             <div className="glass-panel" style={{ padding: '1.15rem', textAlign: 'center' }}>
-              <div style={{ fontSize: '1.7rem', fontWeight: 800, color: 'var(--color-cyan)' }}>4 Worlds</div>
+              <div style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--color-cyan)' }}>4 Worlds</div>
               <div style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)' }}>Past, Present, Future & Zero Horizon</div>
             </div>
             <div className="glass-panel" style={{ padding: '1.15rem', textAlign: 'center' }}>
-              <div style={{ fontSize: '1.7rem', fontWeight: 800, color: 'var(--color-gold)' }}>28 + 14</div>
+              <div style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--color-gold)' }}>28 + 14</div>
               <div style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)' }}>Main Steps & Side Quests</div>
             </div>
             <div className="glass-panel" style={{ padding: '1.15rem', textAlign: 'center' }}>
-              <div style={{ fontSize: '1.7rem', fontWeight: 800, color: 'var(--color-purple)' }}>100% Web</div>
-              <div style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)' }}>Browser-Native Three.js + Laravel 12</div>
+              <div style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--color-purple)' }}>WebGL 2.0</div>
+              <div style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)' }}>Three.js + Laravel 12 Stack</div>
             </div>
           </div>
         </div>
       )
     },
     {
-      id: 'story',
-      title: 'Story Overview & Dual Endings',
-      badge: '02 / STORY OVERVIEW',
-      subtitle: 'The Splintering of the Spacetime Continuum',
-      notes: 'Highlight the narrative arc: 28 main campaign steps, 5 original NPCs with interactive dialogue trees, Codex Journal, and two distinct endings at the Zero Horizon.',
+      id: 'problem_opportunity',
+      title: 'Adventure + Mystery + Time Travel',
+      badge: '02 / PROBLEM & OPPORTUNITY',
+      subtitle: 'Zero-Install Browser Delivery Meets Full Operational Infrastructure',
+      notes: 'Contrast standalone web prototypes with AERVYN: buyers receive gameplay plus persistent cloud saves, admin moderation, analytics, and white-label controls.',
       content: (
-        <div>
-          <p style={{ fontSize: '1.05rem', lineHeight: 1.7, color: 'var(--color-text-secondary)', marginBottom: '1.25rem' }}>
-            When the ancient <strong>Chrono Keystone</strong> fractures, linear time splits into unstable epochs. Guided by Archivist Eloria, Survivor Kael, Witness Orion, and Chronologist Aethel, players battle anomalies, unlock temporal abilities, and confront <strong>The Chronarch</strong>.
-          </p>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem' }}>
-            <div className="glass-panel" style={{ padding: '1rem', borderLeft: '3px solid var(--color-cyan)' }}>
-              <div style={{ fontWeight: 700, color: 'var(--color-cyan)', fontSize: '0.92rem' }}>ENDING A: TIMELINE RESTORED</div>
-              <p style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)', margin: '0.35rem 0 0 0' }}>
-                Stabilize linear history and seal temporal rifts across all fractured realities.
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1rem' }}>
+          <div className="glass-panel" style={{ padding: '1.1rem', borderLeft: '3px solid #F59E0B' }}>
+            <div style={{ fontWeight: 700, color: '#FCD34D', fontSize: '0.88rem', marginBottom: '0.4rem' }}>THE BUYER CHALLENGE</div>
+            <p style={{ fontSize: '0.84rem', color: 'var(--color-text-muted)', margin: 0, lineHeight: 1.55 }}>
+              Building an interactive 3D browser adventure plus user auth, multi-slot saves, Live Ops, admin tooling, and white-label support from scratch takes substantial engineering cycles.
+            </p>
+          </div>
+          <div className="glass-panel" style={{ padding: '1.1rem', borderLeft: '3px solid var(--color-cyan)' }}>
+            <div style={{ fontWeight: 700, color: 'var(--color-cyan)', fontSize: '0.88rem', marginBottom: '0.4rem' }}>THE AERVYN SOLUTION</div>
+            <p style={{ fontSize: '0.84rem', color: 'var(--color-text-muted)', margin: 0, lineHeight: 1.55 }}>
+              An already-implemented mystery & time-travel 3D product combining campaign storytelling, environmental puzzles, combat, backend APIs, and buyer documentation ready for evaluation.
+            </p>
+          </div>
+        </div>
+      )
+    },
+    {
+      id: 'core_experience',
+      title: 'Core Game Experience & Player Platform',
+      badge: '03 / CORE GAME EXPERIENCE',
+      subtitle: 'Launcher, 4-Slot Cloud Saves, Progression & Social Challenges',
+      notes: 'Highlight implemented features: Slots 1-3 + NG+ Slot 4, Web Audio 7-bus synthesis, achievements, leaderboards, and mobile virtual HUD.',
+      content: (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem', alignItems: 'center' }}>
+          <img
+            src="/assets/screenshots/game-launcher.png"
+            alt="AERVYN Multi-Slot Game Launcher"
+            loading="lazy"
+            style={{ width: '100%', borderRadius: '10px', border: '1px solid var(--border-cyan)' }}
+          />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            <div className="glass-panel" style={{ padding: '0.85rem' }}>
+              <strong style={{ color: '#FFFFFF', fontSize: '0.9rem' }}>Game Launcher & Multi-Slot Cloud Saves</strong>
+              <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', margin: '0.25rem 0 0 0' }}>
+                Slots 1–3 campaign persistence, optimistic concurrency (`409` protection), crash recovery, and Slot 4 New Game+ isolation.
               </p>
             </div>
-            <div className="glass-panel" style={{ padding: '1rem', borderLeft: '3px solid var(--color-gold)' }}>
-              <div style={{ fontWeight: 700, color: 'var(--color-gold)', fontSize: '0.92rem' }}>ENDING B: TIMELINE FRACTURED</div>
-              <p style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)', margin: '0.35rem 0 0 0' }}>
-                Accept divergent branching possibilities and open the continuum to New Game+.
+            <div className="glass-panel" style={{ padding: '0.85rem' }}>
+              <strong style={{ color: '#FFFFFF', fontSize: '0.9rem' }}>Player Portal, Achievements & Social Hub</strong>
+              <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', margin: '0.25rem 0 0 0' }}>
+                Player statistics, achievements, global leaderboards, friends, async challenges, and mobile touch controls (`360px`–`1920px`).
               </p>
             </div>
           </div>
@@ -88,17 +116,17 @@ export default function BuyerPresentationPage() {
     },
     {
       id: 'worlds',
-      title: 'World Showcase: Four Chronological Eras',
-      badge: '03 / WORLD SHOWCASE',
-      subtitle: 'Distinct Lighting, Shaders, Weather & Environmental Mechanics',
-      notes: 'Point out that each world uses real-time procedural WebGL geometry and weather (mist, rain, temporal storm, cosmic dust) with captured live engine screenshots.',
+      title: 'Worlds: Four Distinct Chronological Eras',
+      badge: '04 / WORLDS',
+      subtitle: 'Actual Implemented 3D Environments & Procedural Atmospheres',
+      notes: 'Show real screenshots captured directly from the 4 implemented campaign scenes.',
       content: (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.9rem' }}>
           {[
-            { name: 'World 1: Lost Kingdom', era: 'Past (-840)', img: '/assets/screenshots/world-1-lost-kingdom.png', desc: 'Ancient ruins, waterfall cove, runic dials, 10 campaign steps.' },
-            { name: 'World 2: Broken Present', era: 'Present (2026)', img: '/assets/screenshots/world-2-broken-present.png', desc: 'Flooded highways, electrical arcs, security drones, Time Core.' },
-            { name: 'World 3: Fractured Future', era: 'Future (2480)', img: '/assets/screenshots/world-3-fractured-future.png', desc: 'Floating islands, Time Labyrinth, Research Spire, Chronarch Boss.' },
-            { name: 'Final Chapter: Last Timeline', era: 'Zero Horizon', img: '/assets/screenshots/world-final-last-timeline.png', desc: 'Synchronization Matrix, Primordial Core & Dual Endings.' }
+            { name: 'World 1: The Lost Kingdom', era: 'Past (-840)', img: '/assets/screenshots/world-1-lost-kingdom.png', desc: 'Ancient ruins, waterfall cove, runic dials, 10 campaign steps.' },
+            { name: 'World 2: The Broken Present', era: 'Present (2026)', img: '/assets/screenshots/world-2-broken-present.png', desc: 'Collapsed city transit, hazard arcs, security drones, circuit hubs.' },
+            { name: 'World 3: The Fractured Future', era: 'Future (2480)', img: '/assets/screenshots/world-3-fractured-future.png', desc: 'Cyber sky platforms, laser barriers, frequency nodes, Chronarch encounter.' },
+            { name: 'Final Chapter: The Last Timeline', era: 'Zero Horizon', img: '/assets/screenshots/world-final-last-timeline.png', desc: 'Synchronization Matrix, Primordial Core & Dual Narrative Endings.' }
           ].map((w) => (
             <div key={w.name} className="glass-panel" style={{ overflow: 'hidden', padding: 0 }}>
               <img src={w.img} alt={w.name} loading="lazy" style={{ width: '100%', aspectRatio: '16/9', objectFit: 'cover', display: 'block' }} />
@@ -113,212 +141,217 @@ export default function BuyerPresentationPage() {
       )
     },
     {
-      id: 'gameplay',
-      title: 'Playable Gameplay Systems & Replayability',
-      badge: '04 / GAMEPLAY SYSTEMS',
-      subtitle: 'Combat, Chrono Abilities, Side Quests, Collectibles & New Game+',
-      notes: 'Emphasize depth: 9 unlockable temporal abilities, multi-phase boss AI, 14 side quests, 22 collectibles, 8 environmental secrets, boss trials, and Slot 4 New Game+.',
+      id: 'story_timeline',
+      title: 'Story & Timeline System',
+      badge: '05 / STORY & TIMELINE SYSTEM',
+      subtitle: 'NPC Dialogue Trees, Codex Journal, Branching Flags & Dual Endings',
+      notes: 'Note server-side ending flag validation (FIX-02) protecting ending integrity and v1.2 modular content expansion hooks.',
+      content: (
+        <div>
+          <p style={{ fontSize: '1rem', lineHeight: 1.65, color: 'var(--color-text-secondary)', marginBottom: '1.15rem' }}>
+            28 campaign steps guided by Archivist Eloria, Survivor Kael, Witness Orion, and Chronologist Aethel, culminating at The Zero Horizon with two validated campaign endings and Codex lore persistence.
+          </p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '1rem' }}>
+            <div className="glass-panel" style={{ padding: '1rem', borderLeft: '3px solid var(--color-cyan)' }}>
+              <div style={{ fontWeight: 700, color: 'var(--color-cyan)', fontSize: '0.9rem' }}>ENDING A: TIMELINE RESTORED</div>
+              <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', margin: '0.3rem 0 0 0' }}>
+                Stabilize linear history and seal temporal rifts across collapsed epochs.
+              </p>
+            </div>
+            <div className="glass-panel" style={{ padding: '1rem', borderLeft: '3px solid var(--color-gold)' }}>
+              <div style={{ fontWeight: 700, color: 'var(--color-gold)', fontSize: '0.9rem' }}>ENDING B: TIMELINE FRACTURED</div>
+              <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', margin: '0.3rem 0 0 0' }}>
+                Embrace divergent timeline branching and unlock New Game+ Slot 4 replay.
+              </p>
+            </div>
+          </div>
+        </div>
+      )
+    },
+    {
+      id: 'combat_puzzle_exploration',
+      title: 'Combat, Puzzles & Exploration',
+      badge: '06 / COMBAT, PUZZLE & EXPLORATION',
+      subtitle: 'Temporal Abilities, Telegraphed Boss AI, Side Missions & Collectibles',
+      notes: 'All mechanics execute client-side in Three.js with server-verified XP/progress rewards.',
       content: (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.9rem' }}>
           {[
-            { title: 'Combat & Boss AI', text: 'Light/heavy combos, parrying, enemy archetypes, and 3-phase telegraphed Chronarch boss battle.' },
-            { title: 'Temporal Abilities', text: 'Time Pulse, Chrono Dash, Chronostasis freeze, Temporal Rewind, Reality Anchor, and Phase Shift.' },
-            { title: 'Side Quests & Secrets', text: '14 non-linear side missions, 22 3D collectibles, and 8 hidden environmental secret triggers.' },
-            { title: 'Replay & New Game+', text: 'Mission replay, Standard & Hardcore Boss Trials, speedrun challenges, and Slot 4 NG+ (+35% scaling).' }
+            { title: 'Combat & Boss Encounter', text: 'Light/heavy combos, parrying, enemy archetypes, and multi-phase Chronarch encounter.' },
+            { title: 'Chrono Abilities', text: 'Time Pulse, Chrono Dash, Chronostasis freeze, Temporal Rewind, Reality Anchor, Phase Shift.' },
+            { title: 'Environmental Puzzles', text: 'Runic alignment dials, electrified city circuit hubs, and quantum frequency nodes.' },
+            { title: 'Side Quests & Secrets', text: '14 non-linear side missions, 22 collectibles, 8 secret triggers, and Boss Trials.' }
           ].map((item) => (
             <div key={item.title} className="glass-panel" style={{ padding: '1rem' }}>
-              <h4 style={{ color: 'var(--color-cyan)', margin: '0 0 0.35rem 0', fontSize: '0.95rem' }}>{item.title}</h4>
-              <p style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)', margin: 0, lineHeight: 1.5 }}>{item.text}</p>
+              <h4 style={{ color: 'var(--color-cyan)', margin: '0 0 0.35rem 0', fontSize: '0.94rem' }}>{item.title}</h4>
+              <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', margin: 0, lineHeight: 1.5 }}>{item.text}</p>
             </div>
           ))}
         </div>
       )
     },
     {
-      id: 'player',
-      title: 'Player Experience, Launcher & Cloud Saves',
-      badge: '05 / PLAYER EXPERIENCE',
-      subtitle: 'Seamless Onboarding, 4-Slot Cloud Progress & Social Community',
-      notes: 'Note the multi-slot cloud save architecture (Slots 1-3 + NG+ Slot 4), interactive launcher, Web Audio 7-bus mixer, and mobile touch controls.',
-      content: (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem', alignItems: 'center' }}>
-          <img
-            src="/assets/screenshots/game-launcher.png"
-            alt="AERVYN Premium Game Launcher"
-            loading="lazy"
-            style={{ width: '100%', borderRadius: '10px', border: '1px solid var(--border-cyan)' }}
-          />
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            <div className="glass-panel" style={{ padding: '0.85rem' }}>
-              <strong style={{ color: '#FFFFFF', fontSize: '0.9rem' }}>Premium Game Launcher & Cloud Slots</strong>
-              <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', margin: '0.25rem 0 0 0' }}>
-                Resume exact world checkpoints across devices with automatic background sync and manual Save Slots 1-3 + Slot 4 NG+.
-              </p>
-            </div>
-            <div className="glass-panel" style={{ padding: '0.85rem' }}>
-              <strong style={{ color: '#FFFFFF', fontSize: '0.9rem' }}>Portal, Achievements & Social Hub</strong>
-              <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', margin: '0.25rem 0 0 0' }}>
-                37 server-verified achievements, player telemetry stats, world completion percentages, leaderboards, friends, and challenge duels.
-              </p>
-            </div>
-          </div>
-        </div>
-      )
-    },
-    {
       id: 'admin',
-      title: 'Enterprise Admin Dashboard & Lead CRM',
-      badge: '06 / ADMIN DASHBOARD',
-      subtitle: 'Read-Only Walkthrough Summary (No Production Mutations Here)',
-      notes: 'Clarify to buyers that Presentation Mode is strictly read-only; live administrative mutations require authenticated /admin credentials.',
+      title: 'Admin Platform & Sales CRM',
+      badge: '07 / ADMIN PLATFORM',
+      subtitle: 'Sanctum Role-Protected Back-Office & Commercial Operations',
+      notes: 'Clarify Presentation Mode is read-only; live mutations require authenticated /admin access and audit logging.',
       content: (
-        <div>
-          <p style={{ fontSize: '0.98rem', color: 'var(--color-text-secondary)', marginBottom: '1rem' }}>
-            Publishers manage the live game platform through a role-protected Admin Suite backed by Sanctum authentication and activity audit logs.
-          </p>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '0.65rem' }}>
-            {[
-              'Dashboard Telemetry',
-              'Player Moderation',
-              'Worlds & Missions Editor',
-              'Side Quests & Replay CRM',
-              'Collectibles & Secrets',
-              'Buyer Inquiries & CSV',
-              'Buyer Demo Access Links',
-              'White-Label Branding',
-              'Showcase & Trailer CMS',
-              'Social Moderation',
-              'Session Analytics',
-              'Security Audit Logs'
-            ].map((mod) => (
-              <div key={mod} style={{ padding: '0.6rem 0.8rem', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-subtle)', borderRadius: '6px', fontSize: '0.82rem', color: '#FFFFFF' }}>
-                ✓ {mod}
-              </div>
-            ))}
-          </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '0.65rem' }}>
+          {[
+            'Dashboard Telemetry',
+            'Player Moderation',
+            'Worlds & Missions',
+            'Side Quests & Replay',
+            'Live Ops & Seasons',
+            'v1.2 Expansion Modules',
+            'B2B Lead CRM & Scoring',
+            'Proposals & Estimates',
+            'Buyer Demo Access Links',
+            'Commercial Licensing',
+            'White-Label Branding',
+            'Admin Audit Logs'
+          ].map((mod) => (
+            <div key={mod} style={{ padding: '0.65rem 0.85rem', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-subtle)', borderRadius: '6px', fontSize: '0.82rem', color: '#FFFFFF' }}>
+              ✓ {mod}
+            </div>
+          ))}
         </div>
       )
     },
     {
       id: 'tech',
-      title: 'Technical Architecture & Performance',
-      badge: '07 / TECHNICAL ARCHITECTURE',
-      subtitle: 'Modern Web Standards with Code-Split Lazy Loading',
-      notes: 'Highlight bundle optimization: vendor chunks split React, Three.js, and Icons cleanly so public showcase pages load fast while 3D runtime loads on demand.',
+      title: 'Technology Architecture',
+      badge: '08 / TECHNOLOGY ARCHITECTURE',
+      subtitle: 'React 19 + Vite + Three.js/R3F + Laravel 12 + 68-Table MySQL Schema',
+      notes: 'Monolithic API + modular SPA (not microservices). Tested locally with 146 PHPUnit tests and 2,975-module Vite build.',
       content: (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '1rem' }}>
           <div className="glass-panel" style={{ padding: '1rem' }}>
-            <div style={{ fontSize: '0.75rem', color: 'var(--color-cyan)', fontWeight: 700 }}>FRONTEND ENGINE</div>
-            <div style={{ fontSize: '1.05rem', fontWeight: 700, color: '#FFFFFF', marginTop: '0.2rem' }}>React 19 + Vite 8</div>
-            <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginTop: '0.35rem' }}>Route-level lazy loading, accessible focus UI, responsive 360px-1920px grid.</p>
+            <div style={{ fontSize: '0.75rem', color: 'var(--color-cyan)', fontWeight: 700 }}>FRONTEND LAYER</div>
+            <div style={{ fontSize: '1rem', fontWeight: 700, color: '#FFFFFF', marginTop: '0.2rem' }}>React 19 + Vite 8</div>
+            <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginTop: '0.35rem' }}>Code-split SPA, responsive portals (`360px`–`1920px`), accessible focus navigation.</p>
           </div>
           <div className="glass-panel" style={{ padding: '1rem' }}>
-            <div style={{ fontSize: '0.75rem', color: 'var(--color-gold)', fontWeight: 700 }}>3D WEBGL & AUDIO</div>
-            <div style={{ fontSize: '1.05rem', fontWeight: 700, color: '#FFFFFF', marginTop: '0.2rem' }}>Three.js + R3F + WebAudio</div>
-            <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginTop: '0.35rem' }}>Hardware-adaptive LOW/MED/HIGH/ULTRA scaling, GPU resource disposal, 7-bus procedural mixer.</p>
+            <div style={{ fontSize: '0.75rem', color: 'var(--color-gold)', fontWeight: 700 }}>3D GAME LAYER</div>
+            <div style={{ fontSize: '1rem', fontWeight: 700, color: '#FFFFFF', marginTop: '0.2rem' }}>Three.js + R3F + Drei + GSAP</div>
+            <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginTop: '0.35rem' }}>Adaptive quality presets, GPU resource disposal, Web Audio procedural synthesizer.</p>
           </div>
           <div className="glass-panel" style={{ padding: '1rem' }}>
             <div style={{ fontSize: '0.75rem', color: 'var(--color-purple)', fontWeight: 700 }}>BACKEND API</div>
-            <div style={{ fontSize: '1.05rem', fontWeight: 700, color: '#FFFFFF', marginTop: '0.2rem' }}>Laravel 12 + Sanctum</div>
-            <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginTop: '0.35rem' }}>Token auth, rate-limited inquiry & auth routes, server-side progression validation.</p>
+            <div style={{ fontSize: '1rem', fontWeight: 700, color: '#FFFFFF', marginTop: '0.2rem' }}>Laravel 12 + Sanctum</div>
+            <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginTop: '0.35rem' }}>Controllers, RBAC policies, rate limiting, and audit trail logging.</p>
           </div>
           <div className="glass-panel" style={{ padding: '1rem' }}>
             <div style={{ fontSize: '0.75rem', color: '#10B981', fontWeight: 700 }}>PERSISTENCE & QA</div>
-            <div style={{ fontSize: '1.05rem', fontWeight: 700, color: '#FFFFFF', marginTop: '0.2rem' }}>MySQL 8.0+ & PHPUnit</div>
-            <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginTop: '0.35rem' }}>Normalized schema, indexed telemetry tables, and automated feature test coverage.</p>
+            <div style={{ fontSize: '1rem', fontWeight: 700, color: '#FFFFFF', marginTop: '0.2rem' }}>68-Table MySQL + PHPUnit</div>
+            <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginTop: '0.35rem' }}>28 incremental migrations and automated PHPUnit feature test verification.</p>
           </div>
         </div>
       )
     },
     {
-      id: 'white-label',
-      title: 'White-Label Customization Engine',
-      badge: '08 / WHITE-LABEL CUSTOMIZATION',
-      subtitle: 'Rebrand Public Portal, Launcher & UI Without Modifying Core Gameplay',
-      notes: 'Demonstrates safe isolation: buyers can upload custom logos, change product title/tagline/colors, and toggle feature flags right in Admin Branding.',
+      id: 'white_label',
+      title: 'White-Label Capability',
+      badge: '09 / WHITE-LABEL CAPABILITY',
+      subtitle: 'Configurable Brand Presentation Without Modifying Core Protected Systems',
+      notes: 'State clearly: security, authentication, server configuration, and protected infrastructure remain controlled by underlying architecture.',
       content: (
         <div>
-          <p style={{ fontSize: '0.98rem', color: 'var(--color-text-secondary)', marginBottom: '1.25rem' }}>
-            Visual branding tokens, official assets, public copy, and feature visibility flags are decoupled from 3D world logic via the White-Label Branding & Product CMS layer.
-          </p>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
             <div className="glass-panel" style={{ padding: '1rem', borderLeft: '3px solid var(--color-cyan)' }}>
-              <div style={{ fontSize: '0.8rem', color: 'var(--color-cyan)', fontWeight: 700 }}>CONFIGURABLE IN ADMIN CMS</div>
+              <div style={{ fontSize: '0.8rem', color: 'var(--color-cyan)', fontWeight: 700 }}>BRANDING CONFIGURATION</div>
               <ul style={{ margin: '0.5rem 0 0 1rem', padding: 0, fontSize: '0.82rem', color: 'var(--color-text-secondary)', lineHeight: 1.6 }}>
-                <li>Custom Product Title, Tagline & Intro Copy</li>
-                <li>Logo & Favicon Replacement + Default Reset</li>
-                <li>Primary, Secondary & Accent CSS Color Tokens</li>
-                <li>Trailer Cut, Package Names & Pricing Display</li>
+                <li>Custom Product Title, Tagline &amp; Intro Copy</li>
+                <li>Custom Logo, Favicon &amp; Factory Reset</li>
+                <li>CSS Color Palette Tokens &amp; Feature Flags</li>
               </ul>
             </div>
             <div className="glass-panel" style={{ padding: '1rem', borderLeft: '3px solid var(--color-gold)' }}>
-              <div style={{ fontSize: '0.8rem', color: 'var(--color-gold)', fontWeight: 700 }}>OPTIONAL CUSTOM COMMISSION</div>
+              <div style={{ fontSize: '0.8rem', color: 'var(--color-gold)', fontWeight: 700 }}>SCOPED CUSTOMIZATION</div>
               <ul style={{ margin: '0.5rem 0 0 1rem', padding: 0, fontSize: '0.82rem', color: 'var(--color-text-secondary)', lineHeight: 1.6 }}>
-                <li>Custom 3D Architectural Props & Skins</li>
-                <li>Enterprise OAuth / SSO Integration</li>
-                <li>Custom Multi-Tenant Billing Integrations</li>
-                <li>Mobile Store WebView Wrapper Packaging</li>
+                <li>Additional Worlds / Characters / Missions</li>
+                <li>Localization &amp; Subtitles</li>
+                <li>Separately Agreed Custom Integrations</li>
               </ul>
             </div>
           </div>
+          <p style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', margin: 0 }}>
+            Security, authentication, server configuration, and protected infrastructure settings remain controlled by the underlying application architecture.
+          </p>
         </div>
       )
     },
     {
-      id: 'deployment',
-      title: 'Deployment & Handover Overview',
-      badge: '09 / DEPLOYMENT OVERVIEW',
-      subtitle: 'Turnkey Self-Hosted Stack for Linux VPS, Cloud VM, or On-Premise',
-      notes: 'Cover system requirements: PHP 8.2+, Composer, MySQL 8.0+, Node.js 20+ for building static Vite bundle, served via Nginx or Apache with SSL.',
-      content: (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
-          <div className="glass-panel" style={{ padding: '1rem' }}>
-            <div style={{ fontWeight: 700, color: '#FFFFFF', marginBottom: '0.35rem' }}>1. Server Prerequisites</div>
-            <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', margin: 0, lineHeight: 1.5 }}>
-              Standard PHP 8.2+, MySQL 8.0+, Nginx/Apache, and Node.js build environment. No proprietary cloud lock-in.
-            </p>
-          </div>
-          <div className="glass-panel" style={{ padding: '1rem' }}>
-            <div style={{ fontWeight: 700, color: '#FFFFFF', marginBottom: '0.35rem' }}>2. Included Deployment Assets</div>
-            <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', margin: 0, lineHeight: 1.5 }}>
-              Production Nginx/Apache templates, database migrations, seeders, and verification checklists inside <code>DOCUMENTATION/</code>.
-            </p>
-          </div>
-          <div className="glass-panel" style={{ padding: '1rem' }}>
-            <div style={{ fontWeight: 700, color: '#FFFFFF', marginBottom: '0.35rem' }}>3. Security Hardening Ready</div>
-            <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', margin: 0, lineHeight: 1.5 }}>
-              Configured for <code>APP_DEBUG=false</code>, HTTPS CORS whitelisting, Sanctum token lifetimes, and route rate limiting.
-            </p>
-          </div>
-        </div>
-      )
-    },
-    {
-      id: 'inquiry',
-      title: 'Commercial Packages & Next Steps',
-      badge: '10 / COMMERCIAL INQUIRY',
-      subtitle: 'Flexible Acquisition, Customization & Deployment Support Options',
-      notes: 'Remind buyers pricing is configured/quoted per scope ("CONTACT FOR PRICING") and third-party MIT libraries retain their respective open-source licenses.',
+      id: 'commercial_options',
+      title: 'Commercial Options & Licensing Clarity',
+      badge: '10 / COMMERCIAL OPTIONS',
+      subtitle: 'Source Code, License, IP Ownership, White-Label & Support Clearly Separated',
+      notes: 'Never imply automatic IP/ownership transfer or third-party GSAP exemptions; terms depend on signed contract.',
       content: (
         <div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '0.9rem', marginBottom: '1.5rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '0.85rem', marginBottom: '1rem' }}>
             {[
-              { tier: 'Complete Game Source Code', note: 'Frontend, Backend, DB, Admin, Docs — CONTACT FOR PRICING' },
-              { tier: 'Game + Customization', note: 'Source + branding/feature adaptations — CONTACT FOR PRICING' },
-              { tier: 'White-Label Edition', note: 'Full white-label portal & setup support — CONTACT FOR PRICING' }
+              { tier: 'Core Source', note: 'Game + backend/frontend source + docs (per contract)' },
+              { tier: 'Commercial License', note: 'Agreed deployment & usage rights under license terms' },
+              { tier: 'White-Label', note: 'Brand customization + deployment configuration' },
+              { tier: 'Custom Development', note: 'Additional worlds/features by separate scope' }
             ].map((pkg) => (
               <div key={pkg.tier} className="glass-panel" style={{ padding: '1rem', borderTop: '3px solid var(--color-cyan)' }}>
-                <div style={{ fontWeight: 700, color: '#FFFFFF', fontSize: '0.92rem' }}>{pkg.tier}</div>
-                <div style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', marginTop: '0.35rem' }}>{pkg.note}</div>
+                <div style={{ fontWeight: 700, color: '#FFFFFF', fontSize: '0.88rem' }}>{pkg.tier}</div>
+                <div style={{ fontSize: '0.76rem', color: 'var(--color-text-muted)', marginTop: '0.35rem' }}>{pkg.note}</div>
               </div>
             ))}
           </div>
+          <p style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', textAlign: 'center', margin: 0 }}>
+            Source code delivery, software license, IP ownership, white-label, and support are separate commercial terms defined by signed contract.
+          </p>
+        </div>
+      )
+    },
+    {
+      id: 'handover',
+      title: 'Buyer Handover Process',
+      badge: '11 / BUYER HANDOVER',
+      subtitle: 'Agreement → Settlement → Clean Package → Install Verification → Acceptance → Support',
+      notes: 'Clean PKZIP archive ships with HANDOVER_MANIFEST.md, SHA-256 CHECKSUMS.txt, 21+ buyer docs, and clean installation test checklist.',
+      content: (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem' }}>
+          {[
+            '1. Commercial Agreement',
+            '2. Payment Confirmation',
+            '3. Clean Package & Checksums',
+            '4. Buyer Installation',
+            '5. Configuration & QA',
+            '6. Acceptance & Support'
+          ].map((step) => (
+            <div key={step} className="glass-panel" style={{ padding: '0.9rem', fontSize: '0.84rem', fontWeight: 700, color: '#FFFFFF' }}>
+              {step}
+            </div>
+          ))}
+        </div>
+      )
+    },
+    {
+      id: 'next_step',
+      title: 'Interactive Demo & Commercial Next Step',
+      badge: '12 / DEMO & CONTACT CTA',
+      subtitle: 'Evaluate the Sandboxed 3D Slice or Submit Structured Requirements',
+      notes: 'Invite evaluator directly into /demo, /buyer-demo requirements checker, or /#inquiry qualification form.',
+      content: (
+        <div style={{ textAlign: 'center' }}>
+          <p style={{ fontSize: '1rem', color: 'var(--color-text-secondary)', lineHeight: 1.65, maxWidth: '680px', margin: '0 auto 1.5rem auto' }}>
+            Launch the isolated WebGL evaluation slice, complete the Buyer Requirements & Scope Checker in the Buyer Demo Room, or submit a structured commercial inquiry to schedule next steps.
+          </p>
           <div style={{ display: 'flex', justifyContent: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-            <Link to="/#inquiry" onClick={playClick}>
-              <Button variant="cyan" size="lg" icon={Mail}>Submit Commercial Inquiry</Button>
+            <Link to="/demo" onClick={() => { playPortal(); playClick(); }}>
+              <Button variant="cyan" size="lg" icon={Play}>Launch Game Demo</Button>
             </Link>
-            <Link to="/trailer" onClick={playClick}>
-              <Button variant="outline" size="lg" icon={Video}>Watch 3D Trailer</Button>
+            <Link to="/buyer-demo" onClick={playClick}>
+              <Button variant="outline" size="lg" icon={Video}>Buyer Demo Room</Button>
+            </Link>
+            <Link to="/#inquiry" onClick={playClick}>
+              <Button variant="ghost" size="lg" icon={Mail}>Request Commercial Proposal</Button>
             </Link>
             <Link to="/brochure" onClick={playClick}>
               <Button variant="ghost" size="lg" icon={FileText}>Printable Brochure</Button>
@@ -328,6 +361,17 @@ export default function BuyerPresentationPage() {
       )
     }
   ];
+
+  useEffect(() => {
+    const active = slides[currentSlide];
+    if (!active) return;
+    api.post('/buyer-demo/session/ping', {
+      session_id: sessionIdRef.current,
+      token: sessionStorage.getItem('aervyn_buyer_demo_token') || null,
+      section_id: `presentation_${active.id}`,
+      completed: currentSlide === slides.length - 1,
+    }).catch(() => {});
+  }, [currentSlide]);
 
   const current = slides[currentSlide];
 

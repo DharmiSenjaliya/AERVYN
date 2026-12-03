@@ -6,7 +6,7 @@
 
 | Category | Check Item | Observed Result | Status |
 |---|---|---|---|
-| **Installation** | Clean zero-secret ZIP extracts cleanly (`composer install --no-dev`, 27 migrations, `npm install && npm run build`) | Isolated clean-ZIP install & smoke verified (`0` secrets, `0` personal paths) | **PASS** |
+| **Installation** | Clean zero-secret ZIP extracts cleanly (`composer install --no-dev`, 27 migrations, `npm install && npm run build`) | Isolated clean-ZIP install, SHA-256 `CHECKSUMS.txt` & smoke verified (`0` secrets, `0` personal paths) | **PASS** |
 | **Database** | `aervyn_db` schema integrity & incremental migrations (`27/27 [Ran]`, `68` tables, `0` orphans/PK-less) | Verified via `audit_backend_db.php` on `10.11.16-MariaDB` | **PASS** |
 | **Backend** | `GET /api/health` (`200`), `php artisan test` (`143 passed, 1,765 assertions` in `12.25s`), `261` API routes | Zero test failures or skipped tests | **PASS** |
 | **Frontend** | Production Vite bundle (`npm run build`: `2,975` modules in `967ms`, `0` errors), official logo intact | Verified `dist/` build & `/assets/aervyn-logo.png` | **PASS** |
@@ -24,3 +24,19 @@
 | **Licensing** | Clean manifest separating proprietary assets vs `MIT`/`ISC`/`BSD` libraries vs GSAP Standard license review (`KI-05`) | Documented honestly (`Needs buyer counsel review on GSAP & DOCX`) | **PASS WITH LIMITATIONS** |
 | **Backup / Restore** | Backup & restore scripts verified in `scripts/` + non-destructive restore drill executed | Verified locally (`mysqldump`/restore) | **PASS** |
 | **Live Production Cloud** | Live HTTPS TLS termination, real SMTP email delivery, Nginx/PHP-FPM OPcache scaling, interactive Firefox GeckoDriver WebGL | Local environment scope limit | **NOT TESTED** |
+
+---
+
+## Buyer Acceptance Sign-Off
+
+Select final **Buyer Acceptance Status** upon completion of staging verification:
+
+- [ ] **ACCEPTED** — All contracted deliverables received and production checks passed without open conditions.
+- [ ] **ACCEPTED WITH DOCUMENTED LIMITATIONS** — Source, database, demos, and documentation accepted; documented limitations (ESLint legacy backlog, GSAP legal review, and buyer cloud VPS / MySQL 8.0 / SMTP verification) acknowledged.
+- [ ] **NOT ACCEPTED** — Blocking issue recorded in buyer acceptance notes.
+
+| Role | Name & Organization | Signature | Date |
+|---|---|---|---|
+| **Buyer Technical Lead** | | | |
+| **Buyer Authorized Signatory** | | | |
+| **Seller Handover Representative** | | | |

@@ -67,13 +67,21 @@ class AdminInquiryController extends Controller
                 'total' => BuyerInquiry::count(),
                 'new' => BuyerInquiry::where('status', 'new')->count(),
                 'contacted' => BuyerInquiry::where('status', 'contacted')->count(),
+                'qualified' => BuyerInquiry::where('status', 'qualified')->count(),
+                'demo_scheduled' => BuyerInquiry::where('status', 'demo_scheduled')->count(),
+                'demo_completed' => BuyerInquiry::where('status', 'demo_completed')->count(),
                 'discussion' => BuyerInquiry::where('status', 'discussion')->count(),
                 'demo_sent' => BuyerInquiry::where('status', 'demo_sent')->count(),
+                'proposal_sent' => BuyerInquiry::where('status', 'proposal_sent')->count(),
                 'negotiation' => BuyerInquiry::where('status', 'negotiation')->count(),
-                'qualified' => BuyerInquiry::where('status', 'qualified')->count(),
                 'won' => BuyerInquiry::where('status', 'won')->count(),
                 'lost' => BuyerInquiry::where('status', 'lost')->count(),
+                'on_hold' => BuyerInquiry::where('status', 'on_hold')->count(),
+                'archived' => BuyerInquiry::where('status', 'archived')->count(),
                 'closed' => BuyerInquiry::where('status', 'closed')->count(),
+                'active_followups' => BuyerInquiry::whereNotNull('follow_up_date')
+                    ->whereNotIn('status', ['won', 'lost', 'archived', 'closed'])
+                    ->count(),
                 'urgent_priority' => BuyerInquiry::where('priority', 'urgent')->count(),
                 'high_priority' => BuyerInquiry::where('priority', 'high')->count(),
             ],
@@ -104,10 +112,17 @@ class AdminInquiryController extends Controller
     public function update(Request $request, $id): JsonResponse
     {
         $request->validate([
-            'status' => 'required|in:new,contacted,discussion,demo_sent,negotiation,won,lost,qualified,closed',
+            'status' => 'required|in:new,contacted,qualified,demo_scheduled,demo_completed,proposal_sent,discussion,demo_sent,negotiation,won,lost,on_hold,archived,closed',
             'priority' => 'nullable|in:low,medium,high,urgent',
+            'buyer_type' => 'nullable|in:game_studio,publisher,white_label_buyer,licensing_buyer,dev_company,investor_partner,other',
+            'expected_timeline' => 'nullable|string|max:64',
+            'decision_maker_status' => 'nullable|in:decision_maker,evaluator,influencer,unknown',
+            'hosting_preference' => 'nullable|in:vps,managed_hosting,private_infra,undecided',
             'admin_notes' => 'nullable|string|max:3000',
             'follow_up_date' => 'nullable|date',
+            'demo_scheduled_at' => 'nullable|date',
+            'proposal_sent_at' => 'nullable|date',
+            'decision_date' => 'nullable|date',
             'follow_up_notes' => 'nullable|string|max:2000',
         ]);
 
@@ -117,13 +132,30 @@ class AdminInquiryController extends Controller
         if ($request->has('priority') && $request->priority) {
             $inquiry->priority = $request->priority;
         }
+        foreach (['buyer_type', 'expected_timeline', 'decision_maker_status', 'hosting_preference'] as $field) {
+            if ($request->exists($field)) {
+                $inquiry->{$field} = $request->input($field);
+            }
+        }
         $inquiry->assigned_admin_id = $request->user()?->id;
         $inquiry->admin_notes = $request->admin_notes;
         $inquiry->follow_up_date = $request->follow_up_date;
+        foreach (['demo_scheduled_at', 'proposal_sent_at', 'decision_date'] as $dateField) {
+            if ($request->exists($dateField)) {
+                $inquiry->{$dateField} = $request->input($dateField);
+            }
+        }
         $inquiry->follow_up_notes = $request->follow_up_notes;
-        if (in_array($request->status, ['contacted', 'discussion', 'demo_sent', 'negotiation', 'won', 'lost'], true)) {
+        if (in_array($request->status, ['contacted', 'qualified', 'demo_scheduled', 'demo_completed', 'proposal_sent', 'discussion', 'demo_sent', 'negotiation', 'won', 'lost'], true)) {
             $inquiry->last_contacted_at = now();
         }
+        if ($request->status === 'proposal_sent' && empty($inquiry->proposal_sent_at)) {
+            $inquiry->proposal_sent_at = now()->toDateString();
+        }
+
+        $qualData = BuyerInquiry::computeQualificationScore($inquiry->toArray());
+        $inquiry->qualification_score = $qualData['score'];
+        $inquiry->qualification_breakdown = $qualData;
 
         $history = is_array($inquiry->status_history) ? $inquiry->status_history : [];
         $history[] = [
@@ -137,12 +169,14 @@ class AdminInquiryController extends Controller
         $inquiry->save();
 
         AdminActivityLog::log(
-            'BUYER_LEAD_UPDATED',
+            $oldStatus !== $inquiry->status ? 'BUYER_LEAD_STATUS_CHANGED' : 'BUYER_LEAD_UPDATED',
             'buyer_inquiry',
             (string) $inquiry->id,
             [
+                'from_status' => $oldStatus,
                 'status' => $inquiry->status,
                 'priority' => $inquiry->priority,
+                'qualification_score' => $inquiry->qualification_score,
                 'company' => $inquiry->company,
                 'type' => $inquiry->inquiry_type,
             ]
@@ -201,7 +235,7 @@ class AdminInquiryController extends Controller
     }
 
     /**
-     * Get commercial conversion telemetry analytics
+     * Get commercial conversion telemetry & factual B2B pipeline analytics.
      */
     public function analytics(): JsonResponse
     {
@@ -211,9 +245,31 @@ class AdminInquiryController extends Controller
         $m2 = CommercialDemoTelemetry::where('milestone_step', '>=', 2)->count();
         $m3 = CommercialDemoTelemetry::where('milestone_step', '>=', 3)->count();
 
+        $hubSessions = \App\Models\BuyerDemoSession::count();
+        $hubCompleted = \App\Models\BuyerDemoSession::whereNotNull('completed_at')->count();
+        $recentHubSessions = \App\Models\BuyerDemoSession::select('sections_viewed')
+            ->whereNotNull('sections_viewed')
+            ->limit(250)
+            ->get();
+        $popularSections = [];
+        foreach ($recentHubSessions as $sess) {
+            foreach (($sess->sections_viewed ?? []) as $sec) {
+                $popularSections[$sec] = ($popularSections[$sec] ?? 0) + 1;
+            }
+        }
+        arsort($popularSections);
+
         $byType = BuyerInquiry::selectRaw('inquiry_type, count(*) as count')
             ->groupBy('inquiry_type')
             ->pluck('count', 'inquiry_type');
+
+        $byBuyerType = BuyerInquiry::selectRaw("COALESCE(buyer_type, 'unspecified') as buyer_type, count(*) as count")
+            ->groupBy('buyer_type')
+            ->pluck('count', 'buyer_type');
+
+        $byPackage = BuyerInquiry::selectRaw("COALESCE(interested_package, 'Unspecified') as package_name, count(*) as count")
+            ->groupBy('interested_package')
+            ->pluck('count', 'package_name');
 
         $byStatus = BuyerInquiry::selectRaw('status, count(*) as count')
             ->groupBy('status')
@@ -223,8 +279,18 @@ class AdminInquiryController extends Controller
             ->groupBy('priority')
             ->pluck('count', 'priority');
 
+        $leadsOverTime = BuyerInquiry::selectRaw('DATE(created_at) as date, count(*) as count')
+            ->where('created_at', '>=', now()->subDays(14))
+            ->groupBy('date')
+            ->orderBy('date')
+            ->get();
+
+        $totalInquiries = BuyerInquiry::count();
+        $inquiryConversionPct = $hubSessions > 0 ? round(($totalInquiries / $hubSessions) * 100, 1) : 0;
+
         return response()->json([
             'success' => true,
+            'label' => 'Product / Demo Analytics (Observed Database Records Only)',
             'demo_funnel' => [
                 'total_starts' => $totalDemos,
                 'milestone_1_fragment' => $m1,
@@ -233,7 +299,18 @@ class AdminInquiryController extends Controller
                 'completions' => $completedDemos,
                 'completion_rate' => $totalDemos > 0 ? round(($completedDemos / $totalDemos) * 100, 1) : 0,
             ],
+            'presentation_analytics' => [
+                'demo_sessions' => $hubSessions,
+                'demo_completed' => $hubCompleted,
+                'demo_completion_rate' => $hubSessions > 0 ? round(($hubCompleted / $hubSessions) * 100, 1) : 0,
+                'popular_sections' => array_slice($popularSections, 0, 10, true),
+                'total_inquiries' => $totalInquiries,
+                'inquiry_vs_session_ratio_pct' => $inquiryConversionPct,
+            ],
+            'leads_over_time' => $leadsOverTime,
             'leads_by_type' => $byType,
+            'leads_by_buyer_type' => $byBuyerType,
+            'leads_by_package' => $byPackage,
             'leads_by_status' => $byStatus,
             'leads_by_priority' => $byPriority,
         ]);

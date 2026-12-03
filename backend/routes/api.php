@@ -40,6 +40,7 @@ use App\Http\Controllers\Admin\AdminInquiryController;
 use App\Http\Controllers\BrandingController;
 use App\Http\Controllers\Admin\AdminBrandingController;
 use App\Http\Controllers\Admin\AdminLicenseController;
+use App\Http\Controllers\Admin\AdminProposalController;
 use App\Http\Controllers\Admin\AdminProductContentController;
 use App\Http\Controllers\BuyerDemoController;
 use App\Http\Controllers\Admin\AdminBuyerDemoController;
@@ -79,6 +80,8 @@ Route::prefix('buyer-demo')->group(function () {
     Route::post('/session/ping', [BuyerDemoController::class, 'recordSessionPing']);
     Route::post('/session/feedback', [BuyerDemoController::class, 'submitFeedback']);
     Route::get('/sample-data', [BuyerDemoController::class, 'getShowcaseSampleData']);
+    Route::get('/documents', [BuyerDemoController::class, 'listDocuments']);
+    Route::get('/documents/{slug}', [BuyerDemoController::class, 'downloadDocument'])->middleware('throttle:api');
 });
 
 // Public Branding & Features Configuration
@@ -346,6 +349,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/licenses/{id}', [AdminLicenseController::class, 'update']);
         Route::post('/licenses/{id}/status', [AdminLicenseController::class, 'updateStatus']);
         Route::get('/licenses/{id}/history', [AdminLicenseController::class, 'history']);
+
+        // 14C. B2B Sales Proposals & Configurable Commercial Estimates (Admin-Only)
+        Route::get('/proposals', [AdminProposalController::class, 'index']);
+        Route::post('/proposals', [AdminProposalController::class, 'store']);
+        Route::put('/proposals/{id}', [AdminProposalController::class, 'update']);
+        Route::post('/proposals/{id}/status', [AdminProposalController::class, 'updateStatus']);
 
         // 15. Product Settings, White-Label & Feature Flags
         Route::get('/branding', [AdminBrandingController::class, 'index']);

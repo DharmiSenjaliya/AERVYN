@@ -102,6 +102,16 @@ class BuyerInquiryTest extends TestCase
             'status' => 'negotiation',
             'priority' => 'urgent',
         ]);
+
+        // 4. Transition through proposal_sent and archived (Section 17 CRM statuses)
+        $this->actingAs($admin, 'sanctum')->putJson("/api/admin/inquiries/{$inquiry->id}", [
+            'status' => 'proposal_sent',
+            'priority' => 'high',
+        ])->assertStatus(200)->assertJsonPath('data.status', 'proposal_sent');
+
+        $this->actingAs($admin, 'sanctum')->putJson("/api/admin/inquiries/{$inquiry->id}", [
+            'status' => 'archived',
+        ])->assertStatus(200)->assertJsonPath('data.status', 'archived');
     }
 
     public function test_admin_can_export_csv_and_view_analytics()

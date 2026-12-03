@@ -30,7 +30,7 @@ export default function TechnicalArchitectureShowcase() {
             Technical Architecture & Engineering Stack
           </h3>
           <p className="text-xs text-gray-400 mt-1">
-            Production-proven, web-first engineering stack built entirely on open, permissive, standard technologies.
+            Web-first engineering stack built on standard technologies (permissive OSS packages plus GSAP Standard License — see THIRD_PARTY_ASSET_LICENSES.md).
           </p>
         </div>
 
@@ -85,7 +85,7 @@ export default function TechnicalArchitectureShowcase() {
                 <div className="p-3 bg-[#0d152b] rounded border border-cyan-500/20">
                   <span className="text-[10px] text-gray-400 font-mono block mb-1">Layer 4</span>
                   <strong className="text-emerald-300 block">Browser WebGL 2.0</strong>
-                  <span className="text-[11px] text-gray-400">Native 60 FPS GPU canvas</span>
+                  <span className="text-[11px] text-gray-400">Hardware-accelerated GPU canvas</span>
                 </div>
               </div>
             </div>
@@ -125,7 +125,7 @@ export default function TechnicalArchitectureShowcase() {
         {activeTechTab === 'database' && (
           <div className="space-y-4 text-xs">
             <p className="text-gray-400">
-              The relational schema comprises 14 normalized, indexed tables optimized for high-throughput single-player saves and real-time administrative telemetry:
+              The relational schema comprises 68 normalized InnoDB tables across 27 incremental migrations, including core domain groups below:
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
               {[

@@ -153,12 +153,12 @@ export default function GuidedTour({ onExit, onLaunchPlayableDemo, onRequestQuot
               <strong className="text-sm text-purple-300">Three.js / R3F</strong>
             </div>
             <div className="p-4 rounded-lg bg-gray-900/60 border border-gray-800">
-              <span className="text-xs text-gray-400 block mb-1">Performance</span>
-              <strong className="text-sm text-emerald-300">Target 60 FPS</strong>
+              <span className="text-xs text-gray-400 block mb-1">Rendering</span>
+              <strong className="text-sm text-emerald-300">WebGL 2.0 Native</strong>
             </div>
             <div className="p-4 rounded-lg bg-gray-900/60 border border-gray-800">
-              <span className="text-xs text-gray-400 block mb-1">Commercial Rights</span>
-              <strong className="text-sm text-amber-300">100% Royalty-Free</strong>
+              <span className="text-xs text-gray-400 block mb-1">Commercial Terms</span>
+              <strong className="text-sm text-amber-300">Contract-Defined</strong>
             </div>
           </div>
         </div>
@@ -489,28 +489,35 @@ export default function GuidedTour({ onExit, onLaunchPlayableDemo, onRequestQuot
     // 15. Commercial Packages
     {
       title: '15. Commercial Licensing Packages & Rights',
-      subtitle: 'Zero ongoing royalties, full source ownership, and transparent options',
+      subtitle: 'Final rights and licensing terms are defined by the signed commercial agreement',
       render: () => (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
           <div className="p-4 rounded-lg bg-gray-900/70 border border-cyan-500/30">
             <span className="text-[10px] font-mono uppercase text-cyan-400 font-bold block mb-1">PACKAGE A</span>
-            <strong className="text-base text-white block mb-1">Complete Game</strong>
-            <p className="text-gray-400 text-[11px] mb-3">Full source code for frontend, backend, 4 worlds, and 23 admin modules.</p>
+            <strong className="text-base text-white block mb-1">Game Source</strong>
+            <p className="text-gray-400 text-[11px] mb-3">Complete frontend, Laravel 12 backend, 4 worlds, migrations, and admin suite under contract terms.</p>
             <span className="text-sm font-black text-cyan-300 font-mono">Contact for Quote</span>
           </div>
 
           <div className="p-4 rounded-lg bg-gray-900/70 border border-purple-500/40 relative">
             <span className="text-[10px] font-mono uppercase text-purple-400 font-bold block mb-1">PACKAGE B</span>
-            <strong className="text-base text-white block mb-1">Game + Customization</strong>
-            <p className="text-gray-400 text-[11px] mb-3">Full source plus 40 hours of dedicated senior dev hours for custom mechanics.</p>
+            <strong className="text-base text-white block mb-1">Commercial License</strong>
+            <p className="text-gray-400 text-[11px] mb-3">Deployment license & scoped customization agreed per signed contract.</p>
             <span className="text-sm font-black text-purple-300 font-mono">Contact for Quote</span>
           </div>
 
           <div className="p-4 rounded-lg bg-gray-900/70 border border-amber-500/30">
             <span className="text-[10px] font-mono uppercase text-amber-400 font-bold block mb-1">PACKAGE C</span>
-            <strong className="text-base text-white block mb-1">White-Label Edition</strong>
-            <p className="text-gray-400 text-[11px] mb-3">Unrestricted white-label commercial distribution rights and multi-tenant setup.</p>
+            <strong className="text-base text-white block mb-1">White-Label</strong>
+            <p className="text-gray-400 text-[11px] mb-3">Brand customization suite & deployment configuration per agreement.</p>
             <span className="text-sm font-black text-amber-300 font-mono">Contact for Quote</span>
+          </div>
+
+          <div className="p-4 rounded-lg bg-gray-900/70 border border-emerald-500/30">
+            <span className="text-[10px] font-mono uppercase text-emerald-400 font-bold block mb-1">PACKAGE D</span>
+            <strong className="text-base text-white block mb-1">Exclusive Custom</strong>
+            <p className="text-gray-400 text-[11px] mb-3">Custom commercial rights, IP terms, & SLA defined in contract.</p>
+            <span className="text-sm font-black text-emerald-300 font-mono">Custom Agreement</span>
           </div>
         </div>
       )

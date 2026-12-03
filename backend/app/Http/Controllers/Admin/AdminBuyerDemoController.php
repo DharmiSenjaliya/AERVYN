@@ -121,6 +121,13 @@ class AdminBuyerDemoController extends Controller
         $model = $result['model'];
         $plainToken = $result['plain_token'];
 
+        \App\Models\AdminActivityLog::log('BUYER_DEMO_CREATED', 'buyer_demo_access', (string) $model->id, [
+            'buyer_name' => $model->buyer_name,
+            'company' => $model->company,
+            'access_tier' => $model->access_tier,
+            'access_limit' => $model->access_limit,
+        ]);
+
         return response()->json([
             'status' => 'success',
             'message' => 'Private buyer demo link created successfully.',
@@ -152,6 +159,11 @@ class AdminBuyerDemoController extends Controller
         }
 
         $access->revoke();
+
+        \App\Models\AdminActivityLog::log('BUYER_DEMO_REVOKED', 'buyer_demo_access', (string) $access->id, [
+            'buyer_name' => $access->buyer_name,
+            'company' => $access->company,
+        ]);
 
         return response()->json([
             'status' => 'success',

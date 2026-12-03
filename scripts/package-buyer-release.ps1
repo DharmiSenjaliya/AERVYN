@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$Version = "1.1.2",
     [string]$RepoRoot = (Split-Path -Parent $PSScriptRoot),
     [string]$OutputRoot = ""
@@ -21,6 +21,10 @@ New-Item -ItemType Directory -Force -Path $StageDir | Out-Null
 foreach ($rootFile in @(".gitignore", "LICENSE-INFO.md", "README.md", "CHANGELOG.md", "RELEASE_MANIFEST.md", "AERVYN_RELEASE_MANIFEST.json")) {
     $src = Join-Path $RepoRoot $rootFile
     if (Test-Path $src) { Copy-Item $src (Join-Path $StageDir $rootFile) }
+}
+$RootHandover = Join-Path $RepoRoot "docs\buyer\HANDOVER_MANIFEST.md"
+if (Test-Path $RootHandover) {
+    Copy-Item $RootHandover (Join-Path $StageDir "HANDOVER_MANIFEST.md")
 }
 
 # 2. Copy sanitized Backend (strictly excluding .env, vendor, logs, cache, uploads, sqlite, keys)
@@ -97,17 +101,66 @@ $Manifest = [ordered]@{
     dependency_manifest_file = "DOCUMENTATION/DEPENDENCY_LICENSE_MANIFEST.md"
     agreement_template = "DOCUMENTATION/contracts/AERVYN_COMMERCIAL_AGREEMENT_TEMPLATE.docx"
     buyer_pdfs_directory = "DOCUMENTATION/buyer-handover-pdfs/"
+    handover_manifest_file = "HANDOVER_MANIFEST.md"
+    checksums_file = "docs/buyer/CHECKSUMS.txt"
+    commercial_status_file = "docs/FINAL_COMMERCIAL_STATUS.md"
 }
 $Manifest | ConvertTo-Json -Depth 4 | Set-Content -Path (Join-Path $StageDir "RELEASE_MANIFEST.json") -Encoding UTF8
 
-# 6. Build ZIP Archive via built-in tar.exe (-a -c -f)
-Push-Location $OutputRoot
-try {
-    & tar.exe -a -c -f $ZipPath "AERVYN-ECHOES-OF-TIME-v$Version"
-    if ($LASTEXITCODE -ne 0) { throw "Archive creation failed." }
-} finally {
-    Pop-Location
+# 5B. Generate real SHA-256 Checksums for major deliverables into docs/buyer/CHECKSUMS.txt (both stage & repo)
+$ChecksumTargets = @(
+    "README.md",
+    "CHANGELOG.md",
+    "RELEASE_MANIFEST.md",
+    "RELEASE_MANIFEST.json",
+    "AERVYN_RELEASE_MANIFEST.json",
+    "HANDOVER_MANIFEST.md",
+    "LICENSE-INFO.md",
+    "backend/composer.json",
+    "backend/composer.lock",
+    "backend/.env.example",
+    "backend/routes/api.php",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "frontend/.env.example",
+    "frontend/.env.production.example",
+    "frontend/public/assets/aervyn-logo.png",
+    "scripts/package-buyer-release.ps1",
+    "docs/FINAL_COMMERCIAL_STATUS.md",
+    "docs/FINAL_DELIVERY_READINESS.md",
+    "docs/buyer/HANDOVER_MANIFEST.md",
+    "docs/buyer/BUYER_ACCEPTANCE_CHECKLIST.md",
+    "docs/buyer/THIRD_PARTY_ASSET_LICENSES.md",
+    "DOCUMENTATION/contracts/AERVYN_COMMERCIAL_AGREEMENT_TEMPLATE.docx"
+)
+$ChecksumLines = @(
+    "# AERVYN: ECHOES OF TIME — Commercial Package SHA-256 Checksums",
+    "# Version: $Version",
+    "# Generated UTC: $((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'))",
+    ""
+)
+foreach ($rel in $ChecksumTargets) {
+    $full = Join-Path $StageDir ($rel -replace '/', '\')
+    if (Test-Path $full) {
+        $hash = (Get-FileHash -Path $full -Algorithm SHA256).Hash.ToLowerInvariant()
+        $ChecksumLines += "$hash  $rel"
+    }
 }
+$StageChecksumPath = Join-Path $StageDir "docs\buyer\CHECKSUMS.txt"
+Set-Content -Path $StageChecksumPath -Value ($ChecksumLines -join "`r`n") -Encoding UTF8
+$RepoChecksumPath = Join-Path $RepoRoot "docs\buyer\CHECKSUMS.txt"
+if (Test-Path (Split-Path -Parent $RepoChecksumPath)) {
+    Copy-Item $StageChecksumPath $RepoChecksumPath -Force
+}
+
+# 6. Build ZIP Archive via native .NET ZipFile (100% standard PKZIP compatibility)
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+if (Test-Path $ZipPath) { Remove-Item -Force $ZipPath }
+[System.IO.Compression.ZipFile]::CreateFromDirectory($StageDir, $ZipPath, [System.IO.Compression.CompressionLevel]::Optimal, $true)
+
+$ZipHash = (Get-FileHash -Path $ZipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+Set-Content -Path ($ZipPath + ".sha256") -Value "$ZipHash  $(Split-Path -Leaf $ZipPath)" -Encoding UTF8
+Write-Host "[SUCCESS] ZIP SHA-256: $ZipHash"
 
 $FileCount = (Get-ChildItem -Recurse -File $StageDir).Count
 $ZipBytes = (Get-Item $ZipPath).Length

@@ -66,15 +66,18 @@ export default function LandingPage() {
     overview_text: 'Built from the ground up without heavy external binary bloat, AERVYN pairs a responsive Three.js runtime with a battle-tested Laravel 12 backend to deliver seamless cross-platform performance, instant load times, and an immersive single-player campaign.',
     contact_email: 'sales@aervyn-game.com',
     contact_phone: '+1 (555) 019-2834',
-    package_a_name: 'Complete Game Source Code',
+    package_a_name: 'Package A — Game Source',
     package_a_price: 'CONTACT FOR PRICING',
-    package_a_desc: 'Full React + Three.js frontend, Laravel 12 API backend, MySQL database schema, 4 story worlds, 23-module admin suite, and technical documentation.',
-    package_b_name: 'Game + Customization',
+    package_a_desc: 'Complete React + Vite + Three.js frontend, Laravel 12 API backend, 68-table MySQL schema, 4 story worlds, admin suite, and documentation.',
+    package_b_name: 'Package B — Commercial License',
     package_b_price: 'CONTACT FOR PRICING',
-    package_b_desc: 'Complete game source plus bespoke engineering hours for branding reskin, theme customization, and custom gameplay integrations.',
-    package_c_name: 'White-Label Edition',
+    package_b_desc: 'Configurable B2B game/platform deployment license and scoped adaptation agreed per signed commercial contract.',
+    package_c_name: 'Package C — White-Label',
     package_c_price: 'CONTACT FOR PRICING',
-    package_c_desc: 'Turnkey white-label configuration, isolated buyer branding suite, deployment guidance, and dedicated onboarding support.',
+    package_c_desc: 'Brand customization engine, isolated buyer branding settings, deployment templates, and configuration walkthrough.',
+    package_d_name: 'Package D — Exclusive Custom Package',
+    package_d_price: 'CUSTOM AGREEMENT',
+    package_d_desc: 'Custom commercial exclusivity, negotiated IP/source provisions, tailored feature integration, and ongoing SLA defined by contract.',
     trailer_title: 'Cinematic In-Engine 3D Trailer',
     trailer_subtitle: 'Real-time WebGL flythrough rendered directly from the AERVYN 3D engine with procedural Web Audio.',
     trailer_default_cut: 'main',
@@ -110,11 +113,15 @@ export default function LandingPage() {
     email: '',
     phone: '',
     company: '',
+    buyer_type: 'game_studio',
     country: '',
     inquiry_type: 'game_purchase',
-    interested_package: 'Complete Game Source Code',
+    interested_package: 'Package A — Game Source',
     project_requirements: '',
     budget_range: '',
+    expected_timeline: '1-3 months',
+    decision_maker_status: 'decision_maker',
+    hosting_preference: 'vps',
     preferred_contact: 'email',
     message: '',
     _hp_trap: ''
@@ -149,11 +156,15 @@ export default function LandingPage() {
         email: '',
         phone: '',
         company: '',
+        buyer_type: 'game_studio',
         country: '',
         inquiry_type: 'game_purchase',
-        interested_package: 'Complete Game Source Code',
+        interested_package: 'Package A — Game Source',
         project_requirements: '',
         budget_range: '',
+        expected_timeline: '1-3 months',
+        decision_maker_status: 'decision_maker',
+        hosting_preference: 'vps',
         preferred_contact: 'email',
         message: '',
         _hp_trap: ''
@@ -350,39 +361,47 @@ export default function LandingPage() {
     return () => window.removeEventListener('keydown', handleKey);
   }, [lightboxIndex, visibleGalleryItems.length]);
 
-  // FAQ Items
+  // Buyer Objection Handling & FAQ Items (Factual answers grounded in architecture & contract terms)
   const faqList = [
     {
-      q: 'Can AERVYN be deployed on our existing private server infrastructure?',
-      a: 'Yes, absolutely. AERVYN requires standard Linux or Windows web hosting with PHP 8.2+, MySQL 8.0+, and Nginx or Apache. Automated deployment scripts and ready-to-use Nginx and Apache server configuration files are included in the handover package.'
+      q: 'Is this the full source code?',
+      a: 'Source delivery depends on the purchased tier and signed contract. Core Source packages include the complete Laravel 12 backend, React + Vite frontend, 3D Three.js/R3F scenes, migrations, tests, and documentation (excluding local environment files and vendor caches).'
     },
     {
-      q: 'Are there any recurring royalties, seat license fees, or revenue shares?',
-      a: 'None whatsoever. All commercial packages include 100% turnkey source code ownership. You keep 100% of any player monetization, subscriptions, or sponsorships with zero ongoing royalties or reporting obligations.'
+      q: 'Can I change the branding?',
+      a: 'Yes. The built-in White-Label Branding & Product CMS allows administrators to update the product title, logo, favicon, accent colors, and public landing copy. Security, authentication, server configuration, and protected infrastructure settings remain governed by the application architecture.'
     },
     {
-      q: 'Do players need to install any native apps, plugins, or browser extensions?',
-      a: 'No. AERVYN executes natively inside standard modern web browsers (Chrome, Firefox, Safari, Edge) via standard WebGL 2.0. Players simply click a link and are in the game in seconds.'
+      q: 'Can I deploy it on my own server?',
+      a: 'Yes. AERVYN is self-hosted on Linux or Windows servers supporting PHP 8.2+, Composer, MySQL 8.0+ / MariaDB 10.11+, Node.js for building frontend assets, Nginx or Apache, and HTTPS.'
     },
     {
-      q: 'How easily can the game be white-labeled with our own branding?',
-      a: 'Extremely easily. The built-in White-Label Branding Suite allows administrators to change the game title, logo, primary and secondary color palettes, font family, and marketing copy directly from the admin panel without modifying code.'
+      q: 'Can I modify the game?',
+      a: 'Code modification rights are governed by your selected package and signed commercial agreement. Source-licensed buyers can customize game scenes, UI, missions, and platform modules directly.'
     },
     {
-      q: 'Is the backend scalable to support thousands of concurrent players?',
-      a: 'Yes. The backend is built with Laravel 12 and indexed MySQL schemas with Sanctum token authentication, session pooling, and rate limiting. It can be easily load-balanced behind Redis and Cloudflare for high-concurrency environments.'
+      q: 'Can you add new worlds?',
+      a: 'Yes. AERVYN includes the v1.2 Content Expansion Framework (`admin/expansions`) for modular worlds, missions, NPCs, puzzles, and versioning. Adding bespoke new worlds beyond existing content is scoped separately as custom development.'
     },
     {
-      q: 'What level of technical documentation is provided with the commercial package?',
-      a: 'The project includes 25+ comprehensive documentation manuals covering system architecture, installation, database schemas, API routes, 3D engine internals, white-label configuration, deployment scripts, and B2B buyer checklists.'
+      q: 'Can this become a mobile app?',
+      a: 'Currently AERVYN runs natively inside mobile and desktop WebGL 2.0 browsers with a verified responsive virtual touch HUD (360px–844px Chrome/Edge tested). Native iOS/Android store wrappers or store packaging are not included by default and would require separate development.'
     },
     {
-      q: 'Does the game require third-party paid asset licenses or proprietary SDKs?',
-      a: 'No. All 3D geometry is procedurally generated at runtime, and all sound effects are synthesized dynamically using the browser-native Web Audio API. There are zero third-party licensing liabilities or external asset royalties.'
+      q: 'Can this be published commercially?',
+      a: 'Commercial publication rights are defined by the final signed commercial agreement. Original AERVYN code is seller-authored; third-party OSS libraries carry permissive licenses, while gsap (^3.15.1) uses the Webflow/GSAP Standard License requiring buyer legal verification for applicable commercial deployments.'
     },
     {
-      q: 'What is the turnaround time for inquiry responses and technical demos?',
-      a: 'Our commercial engineering team reviews and responds to all commercial inquiries within 24 business hours. Live technical walkthroughs can typically be scheduled within 2 to 3 business days.'
+      q: 'Can you provide support?',
+      a: 'Onboarding guidance and technical handover support are available according to the agreed package or a separately documented maintenance/support addendum; undefined SLAs are not implied outside written contract terms.'
+    },
+    {
+      q: 'Can I own the source code?',
+      a: 'Software licensing rights, source code delivery/ownership, and underlying intellectual property (IP) ownership are distinct legal concepts. Ownership transfers only where explicitly stated in the signed commercial contract.'
+    },
+    {
+      q: 'Is PlayStation certification included?',
+      a: 'No. AERVYN is a browser-based WebGL 2.0 and Laravel web software platform. There is no claim of PlayStation certification or console platform release.'
     }
   ];
 
@@ -429,7 +448,7 @@ export default function LandingPage() {
               COMMERCIAL 3D WEB ADVENTURE • B2B TURNKEY PACKAGE
             </Badge>
             <Badge variant="purple" size="md">
-              ZERO ROYALTIES • FULL SOURCE
+              B2B LICENSING &amp; SOURCE PACKAGES • LARAVEL + THREE.JS
             </Badge>
           </div>
 
@@ -471,41 +490,41 @@ export default function LandingPage() {
               marginBottom: '2rem'
             }}
           >
-            <a href="#trailer" onClick={() => { playPortal(); playClick(); }}>
-              <Button variant="cyan" size="lg" icon={Video} style={{ background: 'linear-gradient(135deg, #168CFF, var(--color-cyan))', fontWeight: 800 }}>
-                WATCH TRAILER
-              </Button>
-            </a>
-
-            <a href="#worlds" onClick={playClick}>
-              <Button variant="outline" size="lg" icon={Globe}>
-                EXPLORE WORLDS
-              </Button>
-            </a>
-
             <Link to="/demo" onClick={() => { playPortal(); playClick(); }}>
-              <Button variant="cyan" size="lg" icon={Sparkles} style={{ background: 'linear-gradient(135deg, var(--color-cyan), #7047ff)' }}>
-                ENTER DEMO
+              <Button variant="cyan" size="lg" icon={Sparkles} style={{ background: 'linear-gradient(135deg, var(--color-cyan), #7047ff)', fontWeight: 800 }}>
+                PLAY DEMO
               </Button>
             </Link>
 
-            <Link to="/launcher" onClick={() => { playPortal(); playClick(); }}>
+            <a href="#overview" onClick={playClick}>
+              <Button variant="outline" size="lg" icon={Globe}>
+                EXPLORE PRODUCT
+              </Button>
+            </a>
+
+            <a href="#inquiry" onClick={playClick}>
+              <Button variant="ghost" size="lg" icon={Send} style={{ border: '1px solid var(--border-gold)', color: 'var(--color-gold)' }}>
+                REQUEST BUYER PACKAGE
+              </Button>
+            </a>
+
+            <Link to="/buyer-demo" onClick={playClick}>
               <Button variant="outline" size="lg" icon={Play} className="border-cyan-400 text-cyan-300">
-                GAME LAUNCHER
+                BUYER DEMO ROOM
               </Button>
             </Link>
+
+            <a href="#trailer" onClick={() => { playPortal(); playClick(); }}>
+              <Button variant="ghost" size="lg" icon={Video} style={{ border: '1px solid var(--border-cyan)', color: '#bae6fd' }}>
+                IN-ENGINE TRAILER
+              </Button>
+            </a>
 
             <Link to="/presentation" onClick={playClick}>
               <Button variant="ghost" size="lg" icon={Monitor} style={{ border: '1px solid var(--border-purple)', color: '#d8b4fe' }}>
                 BUYER PRESENTATION
               </Button>
             </Link>
-
-            <a href="#inquiry" onClick={playClick}>
-              <Button variant="ghost" size="lg" icon={Send} style={{ border: '1px solid var(--border-gold)', color: 'var(--color-gold)' }}>
-                REQUEST A QUOTE
-              </Button>
-            </a>
           </div>
 
           {/* Secondary Quick Jump Navigation Links */}
@@ -600,7 +619,7 @@ export default function LandingPage() {
             </Badge>
             <h2 style={{ fontSize: '2.2rem', color: '#FFFFFF' }}>8 Production-Grade Gameplay Mechanics</h2>
             <p style={{ marginTop: '0.5rem', color: 'var(--color-text-muted)' }}>
-              Built specifically for fluid browser execution at 60 FPS without external plugin dependencies.
+              Built specifically for browser execution using WebGL 2.0 and Web Audio without external runtime plugins.
             </p>
           </div>
 
@@ -998,33 +1017,32 @@ export default function LandingPage() {
         <div className="app-container">
           <div style={{ textAlign: 'center', marginBottom: '3.5rem' }}>
             <Badge variant="cyan" size="sm" style={{ marginBottom: '1rem' }}>
-              COMMERCIAL TIERS
+              COMMERCIAL PACKAGES &amp; LICENSING
             </Badge>
-            <h2 style={{ fontSize: '2.2rem', color: '#FFFFFF' }}>Commercial Licensing Packages</h2>
+            <h2 style={{ fontSize: '2.2rem', color: '#FFFFFF' }}>Commercial Packages &amp; Handover Structure</h2>
             <p style={{ marginTop: '0.5rem', color: 'var(--color-text-muted)' }}>
-              Transparent turnkey offerings with zero recurring royalties and 100% full source ownership.
+              Final rights and licensing terms are defined by the signed commercial agreement.
             </p>
           </div>
 
-          {/* 3 Package Cards + Support Tier */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.75rem', marginBottom: '3rem' }}>
+          {/* 4 Configurable Commercial Packages (A-D) */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.5rem', marginBottom: '3rem' }}>
             {/* Package A */}
             <div className="p-6 rounded-xl bg-gray-900/70 border border-cyan-500/30 flex flex-col justify-between">
               <div>
-                <span className="text-xs font-mono uppercase text-cyan-400 font-bold">OPTION 01</span>
+                <span className="text-xs font-mono uppercase text-cyan-400 font-bold">PACKAGE A — GAME SOURCE</span>
                 <h3 className="text-xl font-bold text-white mt-1 mb-2">{content.package_a_name}</h3>
                 <p className="text-xs text-gray-400 mb-4 leading-relaxed">
                   {content.package_a_desc}
                 </p>
-                <div className="text-xl font-black text-cyan-300 font-mono mb-4">
+                <div className="text-lg font-black text-cyan-300 font-mono mb-4">
                   {content.package_a_price || 'CONTACT FOR PRICING'}
                 </div>
                 <ul className="space-y-2 text-xs text-gray-300 border-t border-gray-800 pt-4">
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-cyan-400" /> Full React + Vite Frontend Source</li>
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-cyan-400" /> Full Laravel 12 Backend & Migrations</li>
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-cyan-400" /> All 4 Worlds, Boss & Dual Endings</li>
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-cyan-400" /> Admin Panel, Player App & Documentation</li>
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-cyan-400" /> Zero Platform Seat Royalties</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-cyan-400" /> React + Vite Frontend Source</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-cyan-400" /> Laravel 12 Backend &amp; 27 Migrations</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-cyan-400" /> All 4 Worlds, Boss &amp; Dual Endings</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-cyan-400" /> Admin Suite &amp; 21 Buyer Handover Docs</li>
                 </ul>
               </div>
               <a
@@ -1033,40 +1051,36 @@ export default function LandingPage() {
                 className="mt-6"
               >
                 <Button variant="cyan" size="sm" className="w-full">
-                  Inquire for Source Code
+                  Inquire Package A
                 </Button>
               </a>
             </div>
 
             {/* Package B */}
             <div className="p-6 rounded-xl bg-gray-900/70 border border-purple-500/40 relative flex flex-col justify-between shadow-lg shadow-purple-500/10">
-              <span className="absolute -top-3 right-6 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-purple-600 text-white">
-                POPULAR CHOICE
-              </span>
               <div>
-                <span className="text-xs font-mono uppercase text-purple-400 font-bold">OPTION 02</span>
+                <span className="text-xs font-mono uppercase text-purple-400 font-bold">PACKAGE B — COMMERCIAL LICENSE</span>
                 <h3 className="text-xl font-bold text-white mt-1 mb-2">{content.package_b_name}</h3>
                 <p className="text-xs text-gray-400 mb-4 leading-relaxed">
                   {content.package_b_desc}
                 </p>
-                <div className="text-xl font-black text-purple-300 font-mono mb-4">
+                <div className="text-lg font-black text-purple-300 font-mono mb-4">
                   {content.package_b_price || 'CONTACT FOR PRICING'}
                 </div>
                 <ul className="space-y-2 text-xs text-gray-300 border-t border-gray-800 pt-4">
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-purple-400" /> Everything in Complete Game Source</li>
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-purple-400" /> Custom Branding & Logo Adaptation</li>
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-purple-400" /> Theme & Narrative Adjustments</li>
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-purple-400" /> Assisted Cloud Deployment Guidance</li>
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-purple-400" /> Direct Technical Handover Walkthrough</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-purple-400" /> Non-Exclusive Commercial Deployment</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-purple-400" /> Scoped Adaptation &amp; Branding Options</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-purple-400" /> Deployment Guide &amp; Verification Scripts</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-purple-400" /> Terms Agreed in Commercial Contract</li>
                 </ul>
               </div>
               <a
                 href="#inquiry"
-                onClick={() => setFormData((prev) => ({ ...prev, inquiry_type: 'customization', interested_package: content.package_b_name }))}
+                onClick={() => setFormData((prev) => ({ ...prev, inquiry_type: 'b2b_licensing', interested_package: content.package_b_name }))}
                 className="mt-6"
               >
                 <Button variant="outline" size="sm" className="w-full border-purple-500 text-purple-300">
-                  Inquire for Customization
+                  Inquire Package B
                 </Button>
               </a>
             </div>
@@ -1074,20 +1088,19 @@ export default function LandingPage() {
             {/* Package C */}
             <div className="p-6 rounded-xl bg-gray-900/70 border border-amber-500/30 flex flex-col justify-between">
               <div>
-                <span className="text-xs font-mono uppercase text-amber-400 font-bold">OPTION 03</span>
+                <span className="text-xs font-mono uppercase text-amber-400 font-bold">PACKAGE C — WHITE-LABEL</span>
                 <h3 className="text-xl font-bold text-white mt-1 mb-2">{content.package_c_name}</h3>
                 <p className="text-xs text-gray-400 mb-4 leading-relaxed">
                   {content.package_c_desc}
                 </p>
-                <div className="text-xl font-black text-amber-300 font-mono mb-4">
+                <div className="text-lg font-black text-amber-300 font-mono mb-4">
                   {content.package_c_price || 'CONTACT FOR PRICING'}
                 </div>
                 <ul className="space-y-2 text-xs text-gray-300 border-t border-gray-800 pt-4">
                   <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-amber-400" /> Dynamic White-Label Branding Engine</li>
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-amber-400" /> Feature Flags & Product CMS Controls</li>
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-amber-400" /> Installation & Deployment Automation</li>
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-amber-400" /> Buyer Demo Access Link System</li>
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-amber-400" /> Technical Setup & Deployment Support</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-amber-400" /> Feature Flags &amp; Product CMS Controls</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-amber-400" /> Buyer Demo Access Token System</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-amber-400" /> Deployment Configuration Support</li>
                 </ul>
               </div>
               <a
@@ -1096,29 +1109,65 @@ export default function LandingPage() {
                 className="mt-6"
               >
                 <Button variant="ghost" size="sm" className="w-full border border-amber-500/40 text-amber-300">
-                  Inquire for White-Label
+                  Inquire Package C
+                </Button>
+              </a>
+            </div>
+
+            {/* Package D */}
+            <div className="p-6 rounded-xl bg-gray-900/70 border border-emerald-500/30 flex flex-col justify-between">
+              <div>
+                <span className="text-xs font-mono uppercase text-emerald-400 font-bold">PACKAGE D — EXCLUSIVE CUSTOM</span>
+                <h3 className="text-xl font-bold text-white mt-1 mb-2">{content.package_d_name}</h3>
+                <p className="text-xs text-gray-400 mb-4 leading-relaxed">
+                  {content.package_d_desc}
+                </p>
+                <div className="text-lg font-black text-emerald-300 font-mono mb-4">
+                  {content.package_d_price || 'CUSTOM AGREEMENT'}
+                </div>
+                <ul className="space-y-2 text-xs text-gray-300 border-t border-gray-800 pt-4">
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-emerald-400" /> Negotiated Exclusive Territory/IP</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-emerald-400" /> Bespoke Worlds or Expansion Modules</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-emerald-400" /> Dedicated Installation Verification</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-emerald-400" /> Optional Ongoing Maintenance SLA</li>
+                </ul>
+              </div>
+              <a
+                href="#inquiry"
+                onClick={() => setFormData((prev) => ({ ...prev, inquiry_type: 'partnership', interested_package: content.package_d_name }))}
+                className="mt-6"
+              >
+                <Button variant="ghost" size="sm" className="w-full border border-emerald-500/40 text-emerald-300">
+                  Inquire Package D
                 </Button>
               </a>
             </div>
           </div>
 
-          {/* Transparent Handover Deliverables & Third-Party License Notice */}
+          {/* Licensing Explorer & 10-Stage Handover Process */}
           <div className="p-6 rounded-xl bg-[#090e1c] border border-cyan-500/20 mb-10">
             <h3 className="text-base font-bold text-white uppercase tracking-wider mb-3">
-              What Every Commercial Handover Includes
+              Licensing Explorer &amp; Buyer Handover Stages
             </h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', fontSize: '0.82rem', color: 'var(--color-text-secondary)', marginBottom: '1rem' }}>
-              <div>✓ Frontend Source (React 19 + Vite + R3F)</div>
-              <div>✓ Backend Source (Laravel 12 + Sanctum)</div>
-              <div>✓ MySQL Database Schema & Seeders</div>
-              <div>✓ Enterprise Admin Panel & Lead CRM</div>
-              <div>✓ Player Portal, Launcher & Multi-Slot Saves</div>
-              <div>✓ Complete Game Engine, Side Quests & NG+</div>
-              <div>✓ Technical & Installation Documentation</div>
-              <div>✓ Technical Setup & Deployment Support Option</div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', fontSize: '0.8rem', color: 'var(--color-text-secondary)', marginBottom: '1rem' }}>
+              <div className="p-3 rounded bg-gray-900/60 border border-gray-800">
+                <strong className="text-cyan-300 block mb-1">Software License</strong>
+                Grants defined usage/deployment rights (non-exclusive, exclusive, or white-label) without necessarily transferring underlying IP title.
+              </div>
+              <div className="p-3 rounded bg-gray-900/60 border border-gray-800">
+                <strong className="text-purple-300 block mb-1">Source Code Ownership / Delivery</strong>
+                Covers editable backend/frontend source access, migrations, and self-hosting customization permissions per signed contract.
+              </div>
+              <div className="p-3 rounded bg-gray-900/60 border border-gray-800">
+                <strong className="text-amber-300 block mb-1">IP Ownership</strong>
+                Applies only when full title, brand marks, and story IP assignment are explicitly executed in the signed commercial agreement.
+              </div>
             </div>
+            <p className="text-xs text-gray-400 leading-relaxed mb-4">
+              <strong>10-Stage Commercial Handover Workflow:</strong> (1) Commercial agreement &rarr; (2) Contracted settlement &rarr; (3) Buyer environment checklist &rarr; (4) Clean source/checksum preparation &rarr; (5) Installation &rarr; (6) Environment &amp; branding setup &rarr; (7) Buyer smoke verification &rarr; (8) Acceptance checklist sign-off &rarr; (9) Final repository/archive handover &rarr; (10) Optional maintenance/support.
+            </p>
             <p className="text-xs text-gray-400 leading-relaxed m-0 border-t border-gray-800 pt-3">
-              <strong>Licensing Transparency:</strong> Buyers receive commercial source rights to original AERVYN application code and game logic. Open-source frameworks and third-party libraries (including React, Three.js, React Three Fiber, Drei, GSAP, Lucide, and Laravel) remain licensed under their respective MIT / open-source licenses; no proprietary ownership is claimed over external libraries.
+              <strong>Legal &amp; Third-Party Transparency:</strong> Final terms must be agreed in the commercial contract. Open-source dependencies retain their respective licenses; <code>gsap</code> (^3.15.1) uses the Webflow/GSAP Standard License and requires buyer legal verification before commercialization.
             </p>
           </div>
 
@@ -1137,18 +1186,21 @@ export default function LandingPage() {
                     <th className="p-3.5 font-bold text-center text-cyan-400">Package A</th>
                     <th className="p-3.5 font-bold text-center text-purple-400">Package B</th>
                     <th className="p-3.5 font-bold text-center text-amber-400">Package C</th>
+                    <th className="p-3.5 font-bold text-center text-emerald-400">Package D</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-800/60 text-gray-300">
                   <tr>
                     <td className="p-3.5">Complete React 19 + Three.js Source Code</td>
                     <td className="p-3.5 text-center text-emerald-400">✓ Included</td>
-                    <td className="p-3.5 text-center text-emerald-400">✓ Included</td>
+                    <td className="p-3.5 text-center text-gray-400">Per Contract</td>
+                    <td className="p-3.5 text-center text-emerald-400">Per Contract</td>
                     <td className="p-3.5 text-center text-emerald-400">✓ Included</td>
                   </tr>
                   <tr>
-                    <td className="p-3.5">Complete Laravel 12 Backend API & Sanctum</td>
+                    <td className="p-3.5">Complete Laravel 12 Backend API &amp; Sanctum</td>
                     <td className="p-3.5 text-center text-emerald-400">✓ Included</td>
+                    <td className="p-3.5 text-center text-emerald-400">Deployment</td>
                     <td className="p-3.5 text-center text-emerald-400">✓ Included</td>
                     <td className="p-3.5 text-center text-emerald-400">✓ Included</td>
                   </tr>
@@ -1157,36 +1209,32 @@ export default function LandingPage() {
                     <td className="p-3.5 text-center text-emerald-400">✓ Included</td>
                     <td className="p-3.5 text-center text-emerald-400">✓ Included</td>
                     <td className="p-3.5 text-center text-emerald-400">✓ Included</td>
+                    <td className="p-3.5 text-center text-emerald-400">✓ Included</td>
                   </tr>
                   <tr>
-                    <td className="p-3.5">23 Admin Modules & CRM Lead Management</td>
+                    <td className="p-3.5">Admin Modules, Lead CRM &amp; Licensing Governance</td>
+                    <td className="p-3.5 text-center text-emerald-400">✓ Included</td>
                     <td className="p-3.5 text-center text-emerald-400">✓ Included</td>
                     <td className="p-3.5 text-center text-emerald-400">✓ Included</td>
                     <td className="p-3.5 text-center text-emerald-400">✓ Included</td>
                   </tr>
                   <tr>
                     <td className="p-3.5">White-Label Dynamic Theming Suite</td>
-                    <td className="p-3.5 text-center text-gray-500">—</td>
-                    <td className="p-3.5 text-center text-purple-400">Assisted Setup</td>
-                    <td className="p-3.5 text-center text-emerald-400">Full & Unrestricted</td>
+                    <td className="p-3.5 text-center text-gray-500">Configurable</td>
+                    <td className="p-3.5 text-center text-purple-400">Per Contract</td>
+                    <td className="p-3.5 text-center text-emerald-400">Enabled</td>
+                    <td className="p-3.5 text-center text-emerald-400">Custom Scoped</td>
                   </tr>
                   <tr>
-                    <td className="p-3.5">Production Deployment Scripts (Linux/Windows)</td>
+                    <td className="p-3.5">Deployment Scripts &amp; 21-Doc Buyer Library</td>
                     <td className="p-3.5 text-center text-emerald-400">✓ Included</td>
-                    <td className="p-3.5 text-center text-emerald-400">✓ Included</td>
-                    <td className="p-3.5 text-center text-emerald-400">✓ Included</td>
-                  </tr>
-                  <tr>
-                    <td className="p-3.5">25 Architectural & Operational Manuals</td>
                     <td className="p-3.5 text-center text-emerald-400">✓ Included</td>
                     <td className="p-3.5 text-center text-emerald-400">✓ Included</td>
                     <td className="p-3.5 text-center text-emerald-400">✓ Included</td>
                   </tr>
                   <tr>
-                    <td className="p-3.5">Recurring Royalties / Platform Revenue Share</td>
-                    <td className="p-3.5 text-center font-bold text-emerald-400">$0 (100% Free)</td>
-                    <td className="p-3.5 text-center font-bold text-emerald-400">$0 (100% Free)</td>
-                    <td className="p-3.5 text-center font-bold text-emerald-400">$0 (100% Free)</td>
+                    <td className="p-3.5">Exclusivity, Resale &amp; IP Ownership Terms</td>
+                    <td className="p-3.5 text-center text-gray-300" colSpan={4}>Defined strictly by the signed commercial agreement.</td>
                   </tr>
                 </tbody>
               </table>
@@ -1244,9 +1292,32 @@ export default function LandingPage() {
               COMMERCIAL INQUIRIES & ACQUISITION
             </Badge>
             <h2 style={{ fontSize: '2.2rem', color: '#FFFFFF' }}>Acquire or License AERVYN</h2>
-            <p style={{ marginTop: '0.5rem', color: 'var(--color-text-muted)' }}>
-              Directly submit an inquiry to our commercial engineering team. All submissions are automatically prioritized and triaged within our administrative CRM.
+            <p style={{ marginTop: '0.5rem', color: 'var(--color-text-muted)', marginBottom: '1.25rem' }}>
+              Select an evaluation path below or submit structured commercial requirements directly to our B2B team.
             </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '0.5rem' }}>
+              {[
+                { label: 'REQUEST A DEMO', type: 'technical_inquiry', pkg: 'Package B — Commercial License' },
+                { label: 'REQUEST SOURCE PACKAGE', type: 'game_purchase', pkg: content.package_a_name },
+                { label: 'REQUEST WHITE-LABEL', type: 'white_label', pkg: content.package_c_name },
+                { label: 'DISCUSS CUSTOMIZATION', type: 'customization', pkg: content.package_b_name },
+                { label: 'REQUEST COMMERCIAL PROPOSAL', type: 'b2b_licensing', pkg: content.package_b_name }
+              ].map((cta) => (
+                <Button
+                  key={cta.label}
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setFormData((prev) => ({
+                    ...prev,
+                    inquiry_type: cta.type,
+                    interested_package: cta.pkg,
+                    message: prev.message || `Inquiry regarding ${cta.label.toLowerCase()}.`
+                  }))}
+                >
+                  {cta.label}
+                </Button>
+              ))}
+            </div>
           </div>
 
           <div
@@ -1529,10 +1600,11 @@ export default function LandingPage() {
                         fontSize: '0.92rem'
                       }}
                     >
-                      <option value="Complete Game Source Code">{content.package_a_name}</option>
-                      <option value="Game + Customization">{content.package_b_name}</option>
-                      <option value="White-Label Edition">{content.package_c_name}</option>
-                      <option value="Technical Setup & Deployment Support">Technical Setup & Deployment Support</option>
+                      <option value="Package A — Game Source">{content.package_a_name}</option>
+                      <option value="Package B — Commercial License">{content.package_b_name}</option>
+                      <option value="Package C — White-Label">{content.package_c_name}</option>
+                      <option value="Package D — Exclusive Custom Package">{content.package_d_name}</option>
+                      <option value="Technical Setup & Deployment Support">Technical Setup &amp; Deployment Support</option>
                     </select>
                   </div>
                 </div>
@@ -1558,6 +1630,77 @@ export default function LandingPage() {
                       fontSize: '0.92rem'
                     }}
                   />
+                </div>
+
+                {/* B2B Qualification Fields */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '1rem' }}>
+                  <div>
+                    <label htmlFor="inq-buyer-type" style={{ display: 'block', fontSize: '0.82rem', color: 'var(--color-text-secondary)', marginBottom: '0.35rem' }}>
+                      Buyer Organization Type
+                    </label>
+                    <select
+                      id="inq-buyer-type"
+                      value={formData.buyer_type}
+                      onChange={(e) => setFormData({ ...formData, buyer_type: e.target.value })}
+                      style={{ width: '100%', padding: '0.7rem 0.85rem', backgroundColor: 'rgba(8, 11, 24, 0.8)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', color: '#FFFFFF', fontSize: '0.88rem' }}
+                    >
+                      <option value="game_studio">Game Studio</option>
+                      <option value="publisher">Publisher</option>
+                      <option value="white_label_buyer">White-Label Buyer</option>
+                      <option value="licensing_buyer">Licensing Buyer</option>
+                      <option value="dev_company">Development Company</option>
+                      <option value="investor_partner">Investor / Partner</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="inq-timeline" style={{ display: 'block', fontSize: '0.82rem', color: 'var(--color-text-secondary)', marginBottom: '0.35rem' }}>
+                      Expected Timeline
+                    </label>
+                    <select
+                      id="inq-timeline"
+                      value={formData.expected_timeline}
+                      onChange={(e) => setFormData({ ...formData, expected_timeline: e.target.value })}
+                      style={{ width: '100%', padding: '0.7rem 0.85rem', backgroundColor: 'rgba(8, 11, 24, 0.8)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', color: '#FFFFFF', fontSize: '0.88rem' }}
+                    >
+                      <option value="immediate">Immediate (&lt; 1 Month)</option>
+                      <option value="1-3 months">1–3 Months</option>
+                      <option value="3-6 months">3–6 Months</option>
+                      <option value="exploratory">Exploratory</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="inq-dm" style={{ display: 'block', fontSize: '0.82rem', color: 'var(--color-text-secondary)', marginBottom: '0.35rem' }}>
+                      Decision Role
+                    </label>
+                    <select
+                      id="inq-dm"
+                      value={formData.decision_maker_status}
+                      onChange={(e) => setFormData({ ...formData, decision_maker_status: e.target.value })}
+                      style={{ width: '100%', padding: '0.7rem 0.85rem', backgroundColor: 'rgba(8, 11, 24, 0.8)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', color: '#FFFFFF', fontSize: '0.88rem' }}
+                    >
+                      <option value="decision_maker">Decision Maker</option>
+                      <option value="evaluator">Technical Evaluator</option>
+                      <option value="influencer">Team Lead / Advisor</option>
+                      <option value="unknown">Prefer Not to Specify</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="inq-hosting" style={{ display: 'block', fontSize: '0.82rem', color: 'var(--color-text-secondary)', marginBottom: '0.35rem' }}>
+                      Deployment Target
+                    </label>
+                    <select
+                      id="inq-hosting"
+                      value={formData.hosting_preference}
+                      onChange={(e) => setFormData({ ...formData, hosting_preference: e.target.value })}
+                      style={{ width: '100%', padding: '0.7rem 0.85rem', backgroundColor: 'rgba(8, 11, 24, 0.8)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', color: '#FFFFFF', fontSize: '0.88rem' }}
+                    >
+                      <option value="vps">Self-Hosted VPS</option>
+                      <option value="managed_hosting">Managed Cloud</option>
+                      <option value="private_infra">Private Infrastructure</option>
+                      <option value="undecided">Undecided</option>
+                    </select>
+                  </div>
                 </div>
 
                 {/* Message */}
@@ -1683,7 +1826,7 @@ export default function LandingPage() {
             </div>
             <div style={{ display: 'flex', gap: '1.5rem' }}>
               <span className="text-gray-500">React 19 + Three.js + Laravel 12</span>
-              <span className="text-gray-500">100% Royalty Free</span>
+              <span className="text-gray-500">Contract-Defined Licensing</span>
             </div>
           </div>
         </div>
