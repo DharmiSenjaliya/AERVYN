@@ -1,11 +1,14 @@
 param(
     [string]$Version = "1.1.2",
-    [string]$OutputRoot = "E:\AERVYN\handover-package"
+    [string]$RepoRoot = (Split-Path -Parent $PSScriptRoot),
+    [string]$OutputRoot = ""
 )
 
 $ErrorActionPreference = "Stop"
-$RepoRoot = "E:\AERVYN"
-$StageDir = Join-Path $OutputRoot "aervyn-commercial-v$Version"
+if ([string]::IsNullOrWhiteSpace($OutputRoot)) {
+    $OutputRoot = Join-Path $RepoRoot "handover-package"
+}
+$StageDir = Join-Path $OutputRoot "AERVYN-ECHOES-OF-TIME-v$Version"
 $ZipPath = Join-Path $OutputRoot "AERVYN-Echoes-of-Time-v$Version-Commercial.zip"
 
 Write-Host "[AERVYN] Building clean commercial buyer source package v$Version..."
@@ -15,7 +18,7 @@ if (Test-Path $ZipPath) { Remove-Item -Force $ZipPath }
 New-Item -ItemType Directory -Force -Path $StageDir | Out-Null
 
 # 1. Copy root metadata files
-foreach ($rootFile in @(".gitignore", "LICENSE-INFO.md", "README.md", "AERVYN_RELEASE_MANIFEST.json")) {
+foreach ($rootFile in @(".gitignore", "LICENSE-INFO.md", "README.md", "CHANGELOG.md", "RELEASE_MANIFEST.md", "AERVYN_RELEASE_MANIFEST.json")) {
     $src = Join-Path $RepoRoot $rootFile
     if (Test-Path $src) { Copy-Item $src (Join-Path $StageDir $rootFile) }
 }
@@ -100,7 +103,7 @@ $Manifest | ConvertTo-Json -Depth 4 | Set-Content -Path (Join-Path $StageDir "RE
 # 6. Build ZIP Archive via built-in tar.exe (-a -c -f)
 Push-Location $OutputRoot
 try {
-    & tar.exe -a -c -f $ZipPath "aervyn-commercial-v$Version"
+    & tar.exe -a -c -f $ZipPath "AERVYN-ECHOES-OF-TIME-v$Version"
     if ($LASTEXITCODE -ne 0) { throw "Archive creation failed." }
 } finally {
     Pop-Location

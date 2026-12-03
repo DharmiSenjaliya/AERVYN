@@ -304,3 +304,11 @@ Welcome to the official technical, commercial, and operational documentation rep
      - [AERVYN_FINAL_PRODUCT_AUDIT.pdf](buyer-handover-pdfs/AERVYN_FINAL_PRODUCT_AUDIT.pdf), [AERVYN_BUYER_QUICK_START.pdf](buyer-handover-pdfs/AERVYN_BUYER_QUICK_START.pdf), and [AERVYN_DEVELOPER_HANDOVER.pdf](buyer-handover-pdfs/AERVYN_DEVELOPER_HANDOVER.pdf).
 108. **Final Fix Matrix & Blocker Decision (`../docs/`)**
      - [FINAL_FIX_MATRIX.md](../docs/FINAL_FIX_MATRIX.md) (`2` P1, `5` P2, `1` P3 resolved & verified) and [FINAL_RELEASE_BLOCKER_REPORT.md](../docs/FINAL_RELEASE_BLOCKER_REPORT.md) (`READY WITH DOCUMENTED LIMITATIONS`).
+
+---
+
+### 19. Final Buyer Delivery Package, Clean Installation Verification & Deployment Readiness (`Prompt 37`)
+109. [FINAL DELIVERY READINESS REPORT](../docs/FINAL_DELIVERY_READINESS.md)
+     - Master delivery classification (`READY WITH DOCUMENTED LIMITATIONS`), clean-ZIP isolated installation verification, live smoke matrix, verified security/performance/licensing posture, and explicit `NOT TESTED` production environment boundaries.
+110. **Structured Buyer Handover Library (`../docs/buyer/` — 21 Documents)**
+     - Complete standalone buyer-facing suite covering `PRODUCT_OVERVIEW.md`, `SYSTEM_REQUIREMENTS.md`, `INSTALLATION_GUIDE.md`, `DEPLOYMENT_GUIDE.md`, `DATABASE_SETUP.md`, `ENVIRONMENT_CONFIGURATION.md`, `ADMIN_GUIDE.md`, `PLAYER_GUIDE.md`, `GAMEPLAY_GUIDE.md`, `API_DOCUMENTATION.md`, `SECURITY_GUIDE.md`, `BACKUP_RESTORE.md`, `MAINTENANCE_GUIDE.md`, `WHITE_LABEL_GUIDE.md`, `LICENSING_GUIDE.md`, `TROUBLESHOOTING.md`, `RELEASE_NOTES.md`, `CHANGELOG.md`, `THIRD_PARTY_ASSET_LICENSES.md`, `BUYER_ACCEPTANCE_CHECKLIST.md`, and `INCIDENT_RESPONSE.md`.
