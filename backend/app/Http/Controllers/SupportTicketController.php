@@ -89,13 +89,14 @@ class SupportTicketController extends Controller
     {
         $ticket = SupportTicket::findOrFail($id);
         $user = $request->user();
-        if ($user->role !== 'admin' && (int) $ticket->buyer_user_id !== (int) $user->id) {
+        $isStaff = $user->hasRole('support_manager');
+        if (!$isStaff && (int) $ticket->buyer_user_id !== (int) $user->id) {
             return response()->json(['success' => false, 'message' => 'Forbidden.'], 403);
         }
 
         return response()->json([
             'success' => true,
-            'ticket' => $user->role === 'admin' ? $ticket : $ticket->toBuyerSafeArray(),
+            'ticket' => $isStaff ? $ticket : $ticket->toBuyerSafeArray(),
         ]);
     }
 
@@ -106,7 +107,8 @@ class SupportTicketController extends Controller
     {
         $ticket = SupportTicket::findOrFail($id);
         $user = $request->user();
-        if ($user->role !== 'admin' && (int) $ticket->buyer_user_id !== (int) $user->id) {
+        $isStaff = $user->hasRole('support_manager');
+        if (!$isStaff && (int) $ticket->buyer_user_id !== (int) $user->id) {
             return response()->json(['success' => false, 'message' => 'Forbidden.'], 403);
         }
 
@@ -117,7 +119,7 @@ class SupportTicketController extends Controller
 
         $replies = is_array($ticket->replies) ? $ticket->replies : [];
         $replies[] = [
-            'author_role' => $user->role === 'admin' ? 'admin' : 'buyer',
+            'author_role' => $isStaff ? 'admin' : 'buyer',
             'author_name' => $user->display_name ?: $user->name,
             'message' => strip_tags($validated['message']),
             'created_at' => now()->toIso8601String(),
@@ -130,7 +132,7 @@ class SupportTicketController extends Controller
         } elseif ($action === 'reopen') {
             $ticket->status = 'OPEN';
             $ticket->resolved_at = null;
-        } elseif ($user->role !== 'admin' && $ticket->status === 'WAITING FOR BUYER') {
+        } elseif (!$isStaff && $ticket->status === 'WAITING FOR BUYER') {
             $ticket->status = 'IN PROGRESS';
         }
 
@@ -139,7 +141,7 @@ class SupportTicketController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Support thread updated.',
-            'ticket' => $user->role === 'admin' ? $ticket : $ticket->toBuyerSafeArray(),
+            'ticket' => $isStaff ? $ticket : $ticket->toBuyerSafeArray(),
         ]);
     }
 
@@ -150,7 +152,7 @@ class SupportTicketController extends Controller
     {
         $ticket = SupportTicket::findOrFail($id);
         $user = $request->user();
-        if ($user->role !== 'admin' && (int) $ticket->buyer_user_id !== (int) $user->id) {
+        if (!$user->hasRole('support_manager') && (int) $ticket->buyer_user_id !== (int) $user->id) {
             return response()->json(['success' => false, 'message' => 'Forbidden.'], 403);
         }
 

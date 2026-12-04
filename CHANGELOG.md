@@ -5,6 +5,18 @@ All notable changes to the *AERVYN: ECHOES OF TIME* codebase are documented here
 
 ---
 
+## [Privacy, Data Governance & User Rights] — 2026-12-04 (Prompt 42: Consents, Export, Deletion, Retention & RBAC)
+**Baseline:** `1.1.2` Commercial Core + `1.2.0-framework` Expansion Architecture
+
+### Implemented
+- **Incremental Governance Schema (`2026_12_04_200001_create_privacy_data_governance_tables.php`):** Added `privacy_consents`, `data_requests`, `data_export_jobs`, `deletion_requests`, `retention_policies`, and `privacy_audit_logs`, plus extended `users` (`deletion_status`, `deletion_scheduled_for`, `anonymized_at`) and `player_privacy_settings` (`show_activity_feed`, `allow_social_notifications`, `allow_optional_analytics`, `allow_marketing_emails`) (`82` InnoDB tables, `31/31` migrations).
+- **Personal Data Export, Account Deletion & Retention (`PersonalDataExportService`, `AccountDeletionService`, `DataRetentionService`, `RunDataRetentionCleanup`):** Added owner-only JSON export generation in `storage/app/private/privacy_exports/` (`72h` expiry, SHA-256 checksum, IDOR `403`, token check), password-verified deletion requests (`14`-day grace period, cancellation, irreversible game-save purge + user/telemetry anonymization), and configurable `php artisan privacy:cleanup {--dry-run} {--process-deletions}` scheduled daily.
+- **Log Redaction, Social Privacy Fixes & Least-Privilege RBAC (`PrivacyRedactionService`, `RedactSensitiveDataTap`, `routes/api.php`):** Wired automated secret redaction across Monolog (`single`, `daily`, `security`) and `AdminActivityLog::log()`; fixed `PlayerLeaderboardController`, `PlayerSearchController`, `SocialActivityService`, and `SocialNotificationService` to enforce privacy flags; enforced `role:...` least privilege across `support_manager`, `game_manager`, `analyst`, `commercial_manager`, and `super_admin`/`admin` routes; respected withdrawn `optional_analytics` consent in `TelemetryService`.
+- **Frontend Privacy Center & Admin Governance (`LegalPoliciesPage.jsx`, `SocialPrivacyPage.jsx`, `AdminPrivacyPage.jsx`, `RegisterPage.jsx`):** Added public policy drafts (`/privacy`, `/terms`, `/cookies`), unbundled optional registration consent checkboxes, player Privacy & Data Governance Center (`/player/privacy`), and Admin Privacy panel (`/admin/privacy`).
+- **Privacy Documentation & Testing (`docs/privacy/` — 9 Manuals + `docs/FINAL_PRIVACY_GOVERNANCE_STATUS.md`):** Added `DATA_INVENTORY.md`, `PRIVACY_POLICY.md` (Draft), `TERMS_OF_SERVICE.md` (Draft), `COOKIE_POLICY.md` (Draft), `DATA_RETENTION_POLICY.md`, `ACCOUNT_DELETION_POLICY.md`, `DATA_EXPORT_GUIDE.md`, `DATA_BREACH_RESPONSE.md`, `PRIVACY_OPERATIONS_RUNBOOK.md`, and verified **`157/157`** PHPUnit tests (`2,270` assertions).
+
+---
+
 ## [Disaster Recovery & Save Protection] — 2026-12-04 (Prompt 41: DR, Business Continuity & Production Resilience)
 **Baseline:** `1.1.2` Commercial Core + `1.2.0-framework` Expansion Architecture
 

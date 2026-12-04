@@ -329,3 +329,11 @@ Welcome to the official technical, commercial, and operational documentation rep
 114. **Operational, Support & Disaster Recovery Manuals (`../docs/operations/` — 20 Documents)**
      - *Operations & Support:* `OPERATIONS_GUIDE.md`, `SUPPORT_POLICY.md`, `INCIDENT_RESPONSE.md`, `CHANGE_MANAGEMENT.md`, `HOTFIX_PROCESS.md`, `BACKUP_RESTORE.md`, `RELEASE_MANAGEMENT.md`, `MAINTENANCE_ROADMAP.md`, `POST_RELEASE_REVIEW.md`, `BUYER_SUPPORT_GUIDE.md`, and `SECURITY_PATCH_PROCESS.md`.
      - *Disaster Recovery, Continuity & Compatibility:* `DISASTER_RECOVERY.md`, `BUSINESS_CONTINUITY.md`, `RPO_RTO.md`, `BACKUP_POLICY.md`, `BACKUP_RESTORE_RUNBOOK.md`, `RELEASE_ROLLBACK.md`, `PLAYER_SAVE_RECOVERY.md`, `PRODUCTION_RECOVERY.md`, and `COMPATIBILITY_MATRIX.md`.
+
+---
+
+### 22. Privacy, Data Governance, User Rights & Lifecycle Management (`Prompt 42`)
+115. [FINAL PRIVACY & GOVERNANCE STATUS](../docs/FINAL_PRIVACY_GOVERNANCE_STATUS.md)
+     - Privacy readiness assessment (`READY WITH LIMITATIONS`), complete Privacy Gap Matrix, least-privilege RBAC alignment, Monolog log redaction, social/leaderboard privacy fixes, and explicit legal-review boundaries.
+116. **Privacy, Legal Drafts & Data Governance Suite (`../docs/privacy/` — 9 Documents)**
+     - `DATA_INVENTORY.md`, `PRIVACY_POLICY.md` (Draft), `TERMS_OF_SERVICE.md` (Draft), `COOKIE_POLICY.md` (Draft), `DATA_RETENTION_POLICY.md`, `ACCOUNT_DELETION_POLICY.md`, `DATA_EXPORT_GUIDE.md`, `DATA_BREACH_RESPONSE.md`, and `PRIVACY_OPERATIONS_RUNBOOK.md`.

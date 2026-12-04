@@ -8,6 +8,7 @@ use App\Http\Controllers\GameController;
 use App\Http\Controllers\LiveOpsController;
 use App\Http\Controllers\Admin\AdminLiveOpsController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\PrivacyController;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminPlayerController;
 use App\Http\Controllers\Admin\AdminWorldController;
@@ -42,6 +43,7 @@ use App\Http\Controllers\Admin\AdminBrandingController;
 use App\Http\Controllers\Admin\AdminLicenseController;
 use App\Http\Controllers\Admin\AdminProposalController;
 use App\Http\Controllers\Admin\AdminOperationsController;
+use App\Http\Controllers\Admin\AdminPrivacyController;
 use App\Http\Controllers\SupportTicketController;
 use App\Http\Controllers\Admin\AdminProductContentController;
 use App\Http\Controllers\BuyerDemoController;
@@ -65,6 +67,9 @@ use App\Http\Controllers\Admin\AdminNGPlusController;
 // Public Health & Liveness / Readiness Checks
 Route::get('/health', [HealthController::class, 'check']);
 Route::get('/health/live', [HealthController::class, 'live']);
+
+// Public Legal & Privacy Policy Draft Summaries
+Route::get('/privacy/policies', [PrivacyController::class, 'policies']);
 
 // Public Authentication, Feedback & Branding Endpoints
 Route::prefix('auth')->middleware('throttle:auth')->group(function () {
@@ -108,6 +113,17 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/tickets/{id}', [SupportTicketController::class, 'show']);
         Route::post('/tickets/{id}/reply', [SupportTicketController::class, 'reply'])->middleware('throttle:auth');
         Route::get('/tickets/{id}/attachment', [SupportTicketController::class, 'downloadAttachment']);
+    });
+
+    // Player Privacy Center, Consents, Data Exports & Deletion Requests (Owner-Scoped, Always Available)
+    Route::prefix('privacy')->group(function () {
+        Route::get('/overview', [PrivacyController::class, 'overview']);
+        Route::put('/settings', [PrivacyController::class, 'updateSettings']);
+        Route::post('/consents', [PrivacyController::class, 'recordConsent'])->middleware('throttle:auth');
+        Route::post('/data-requests', [PrivacyController::class, 'requestDataExport'])->middleware('throttle:auth');
+        Route::get('/exports/{id}/download', [PrivacyController::class, 'downloadExport'])->middleware('throttle:api');
+        Route::post('/deletion-requests', [PrivacyController::class, 'requestDeletion'])->middleware('throttle:auth');
+        Route::post('/deletion-requests/{id}/cancel', [PrivacyController::class, 'cancelDeletion'])->middleware('throttle:auth');
     });
 
     // Game Engine State & Progress Persistence (blocked safely during maintenance)
@@ -280,217 +296,213 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/flags/grant', [ExpansionContentController::class, 'grantStoryFlag'])->middleware('throttle:auth');
     });
 
-    // Professional Admin Panel Endpoints (Admin Guard)
+    // Professional Admin Panel Endpoints (Least-Privilege RBAC via AdminMiddleware + RoleMiddleware)
     Route::middleware('admin')->prefix('admin')->group(function () {
-        // 1. Dashboard & Operations Monitor
+        // 1. Dashboard & Operations Monitor (All Admin Roles)
         Route::get('/dashboard-stats', [AdminDashboardController::class, 'stats']);
         Route::get('/operations-monitor', [AdminDashboardController::class, 'operationsMonitor']);
 
-        // 2. Players
-        Route::get('/players', [AdminPlayerController::class, 'index']);
-        Route::get('/players/{id}', [AdminPlayerController::class, 'show']);
-        Route::post('/players/{id}/status', [AdminPlayerController::class, 'updateStatus']);
+        // Support Staff & Moderation Scope (support_manager, admin, super_admin)
+        Route::middleware('role:support_manager')->group(function () {
+            Route::get('/players', [AdminPlayerController::class, 'index']);
+            Route::get('/players/{id}', [AdminPlayerController::class, 'show']);
+            Route::post('/players/{id}/status', [AdminPlayerController::class, 'updateStatus']);
 
-        // 3. Worlds
-        Route::get('/worlds', [AdminWorldController::class, 'index']);
-        Route::get('/worlds/{id}', [AdminWorldController::class, 'show']);
-        Route::put('/worlds/{id}', [AdminWorldController::class, 'update']);
-        Route::post('/worlds/{id}/thumbnail', [AdminWorldController::class, 'uploadThumbnail']);
+            Route::get('/feedback', [AdminFeedbackController::class, 'index']);
+            Route::put('/feedback/{id}', [AdminFeedbackController::class, 'update']);
 
-        // 4. Missions
-        Route::get('/missions', [AdminMissionController::class, 'index']);
-        Route::get('/missions/{id}', [AdminMissionController::class, 'show']);
-        Route::put('/missions/{id}', [AdminMissionController::class, 'update']);
+            Route::get('/support/tickets', [SupportTicketController::class, 'adminIndex']);
+            Route::put('/support/tickets/{id}', [SupportTicketController::class, 'adminUpdate']);
 
-        // 5. Collectibles & Story Content
-        Route::get('/collectibles', [AdminCollectibleController::class, 'index']);
-        Route::get('/collectibles/{id}', [AdminCollectibleController::class, 'show']);
-        Route::put('/collectibles/{id}', [AdminCollectibleController::class, 'update']);
+            Route::get('/social/overview', [AdminSocialController::class, 'index']);
+            Route::get('/social/reports', [AdminSocialController::class, 'reports']);
+            Route::put('/social/reports/{id}', [AdminSocialController::class, 'updateReport']);
+            Route::get('/social/challenges', [AdminSocialController::class, 'challenges']);
+            Route::post('/social/users/{userId}/suspend', [AdminSocialController::class, 'toggleSuspension']);
 
-        // 6. Analytics & Product Intelligence
-        Route::get('/analytics', [AdminAnalyticsController::class, 'index']);
-        Route::get('/analytics/section/{section}', [AdminAnalyticsController::class, 'section']);
-        Route::get('/analytics/export', [AdminAnalyticsController::class, 'export'])->middleware('throttle:auth');
-        Route::post('/analytics/errors/{id}/resolve', [AdminAnalyticsController::class, 'resolveError']);
-        Route::post('/analytics/alerts/{id}/acknowledge', [AdminAnalyticsController::class, 'acknowledgeAlert']);
-
-        // 7. Game Sessions
-        Route::get('/sessions', [AdminSessionController::class, 'index']);
-
-        // 8. Feedback & Support
-        Route::get('/feedback', [AdminFeedbackController::class, 'index']);
-        Route::put('/feedback/{id}', [AdminFeedbackController::class, 'update']);
-
-        // 9. Admin Users
-        Route::get('/users', [AdminUserController::class, 'index']);
-        Route::post('/users', [AdminUserController::class, 'store']);
-        Route::put('/users/{id}', [AdminUserController::class, 'update']);
-        Route::post('/users/{id}/toggle-status', [AdminUserController::class, 'toggleStatus']);
-
-        // 10. Activity & Security Monitoring Logs
-        Route::get('/activity-logs', [AdminActivityLogController::class, 'index']);
-        Route::get('/security/overview', [\App\Http\Controllers\Admin\AdminSecurityController::class, 'overview']);
-
-        // 10B. Production Operations, Support Tickets, Incidents, Maintenance, Releases & Backups
-        Route::get('/operations/overview', [AdminOperationsController::class, 'overview']);
-        Route::put('/operations/errors/{id}', [AdminOperationsController::class, 'updateErrorState']);
-        Route::post('/operations/incidents', [AdminOperationsController::class, 'storeIncident']);
-        Route::put('/operations/incidents/{id}', [AdminOperationsController::class, 'updateIncident']);
-        Route::post('/operations/maintenances', [AdminOperationsController::class, 'storeMaintenance']);
-        Route::put('/operations/maintenances/{id}', [AdminOperationsController::class, 'updateMaintenance']);
-        Route::post('/operations/releases', [AdminOperationsController::class, 'storeRelease']);
-        Route::post('/operations/releases/{id}/status', [AdminOperationsController::class, 'updateReleaseStatus']);
-        Route::post('/operations/backups', [AdminOperationsController::class, 'storeBackupLog']);
-        Route::post('/operations/backups/{id}/verify', [AdminOperationsController::class, 'verifyBackup']);
-        Route::get('/operations/integrity-audit', [AdminOperationsController::class, 'integrityAudit']);
-        Route::post('/operations/integrity-audit', [AdminOperationsController::class, 'integrityAudit']);
-        Route::post('/operations/environments', [AdminOperationsController::class, 'storeEnvironment']);
-        Route::put('/operations/environments/{id}', [AdminOperationsController::class, 'updateEnvironment']);
-
-        Route::get('/support/tickets', [SupportTicketController::class, 'adminIndex']);
-        Route::put('/support/tickets/{id}', [SupportTicketController::class, 'adminUpdate']);
-
-        // 11. Settings & Password
-        Route::get('/settings', [AdminSettingController::class, 'index']);
-        Route::put('/settings', [AdminSettingController::class, 'update']);
-        Route::post('/settings/maintenance', [AdminSettingController::class, 'toggleMaintenance']);
-        Route::post('/change-password', [AdminSettingController::class, 'changePassword']);
-
-        // 12. Media & Asset Management
-        Route::get('/media', [AdminMediaController::class, 'index']);
-        Route::post('/media/upload', [AdminMediaController::class, 'upload']);
-        Route::delete('/media/{filename}', [AdminMediaController::class, 'destroy']);
-
-        // 13. Social Moderation & Challenge Management
-        Route::get('/social/overview', [AdminSocialController::class, 'index']);
-        Route::get('/social/reports', [AdminSocialController::class, 'reports']);
-        Route::put('/social/reports/{id}', [AdminSocialController::class, 'updateReport']);
-        Route::get('/social/challenges', [AdminSocialController::class, 'challenges']);
-        Route::post('/social/users/{userId}/suspend', [AdminSocialController::class, 'toggleSuspension']);
-
-        // 14. Buyer Inquiries & Commercial Licensing
-        Route::get('/inquiries', [AdminInquiryController::class, 'index']);
-        Route::get('/inquiries/export', [AdminInquiryController::class, 'exportCsv']);
-        Route::get('/inquiries/analytics', [AdminInquiryController::class, 'analytics']);
-        Route::get('/inquiries/{id}', [AdminInquiryController::class, 'show']);
-        Route::put('/inquiries/{id}', [AdminInquiryController::class, 'update']);
-
-        // 14B. Commercial License Records & Handover Governance (Admin-Only)
-        Route::get('/licenses', [AdminLicenseController::class, 'index']);
-        Route::post('/licenses', [AdminLicenseController::class, 'store']);
-        Route::get('/licenses/export', [AdminLicenseController::class, 'export'])->middleware('throttle:auth');
-        Route::put('/licenses/{id}', [AdminLicenseController::class, 'update']);
-        Route::post('/licenses/{id}/status', [AdminLicenseController::class, 'updateStatus']);
-        Route::get('/licenses/{id}/history', [AdminLicenseController::class, 'history']);
-
-        // 14C. B2B Sales Proposals & Configurable Commercial Estimates (Admin-Only)
-        Route::get('/proposals', [AdminProposalController::class, 'index']);
-        Route::post('/proposals', [AdminProposalController::class, 'store']);
-        Route::put('/proposals/{id}', [AdminProposalController::class, 'update']);
-        Route::post('/proposals/{id}/status', [AdminProposalController::class, 'updateStatus']);
-
-        // 15. Product Settings, White-Label & Feature Flags
-        Route::get('/branding', [AdminBrandingController::class, 'index']);
-        Route::put('/branding', [AdminBrandingController::class, 'update']);
-        Route::post('/branding/logo', [AdminBrandingController::class, 'uploadLogo']);
-        Route::post('/branding/favicon', [AdminBrandingController::class, 'uploadFavicon']);
-        Route::post('/branding/reset', [AdminBrandingController::class, 'resetToDefault']);
-        Route::get('/features', [AdminBrandingController::class, 'getFeatures']);
-        Route::put('/features', [AdminBrandingController::class, 'updateFeatures']);
-
-        // 16. Commercial Product Content CMS
-        Route::get('/product-content', [AdminProductContentController::class, 'index']);
-        Route::put('/product-content', [AdminProductContentController::class, 'update']);
-        Route::post('/product-content/reset', [AdminProductContentController::class, 'reset']);
-
-        // 17. Buyer Demo Access & Link Management
-        Route::get('/buyer-demo/links', [AdminBuyerDemoController::class, 'index']);
-        Route::post('/buyer-demo/links', [AdminBuyerDemoController::class, 'store']);
-        Route::post('/buyer-demo/links/{id}/revoke', [AdminBuyerDemoController::class, 'revoke']);
-        Route::get('/buyer-demo/analytics', [AdminBuyerDemoController::class, 'analytics']);
-
-        // 18. Story, Dialogue Trees & Cinematic Management
-        Route::get('/story/overview', [AdminStoryController::class, 'overview']);
-        Route::post('/story/validate-content', [AdminStoryController::class, 'validateContent']);
-
-        // 19. Side Missions Management
-        Route::get('/side-missions', [AdminSideMissionController::class, 'index']);
-        Route::get('/side-missions/{id}', [AdminSideMissionController::class, 'show']);
-        Route::post('/side-missions', [AdminSideMissionController::class, 'store']);
-        Route::put('/side-missions/{id}', [AdminSideMissionController::class, 'update']);
-        Route::delete('/side-missions/{id}', [AdminSideMissionController::class, 'destroy']);
-
-        // 20. Secrets Management
-        Route::get('/secrets', [AdminSecretController::class, 'index']);
-        Route::get('/secrets/{id}', [AdminSecretController::class, 'show']);
-        Route::post('/secrets', [AdminSecretController::class, 'store']);
-        Route::put('/secrets/{id}', [AdminSecretController::class, 'update']);
-        Route::delete('/secrets/{id}', [AdminSecretController::class, 'destroy']);
-
-        // 21. Challenges Management
-        Route::get('/challenges', [AdminChallengeController::class, 'index']);
-        Route::get('/challenges/{id}', [AdminChallengeController::class, 'show']);
-        Route::post('/challenges', [AdminChallengeController::class, 'store']);
-        Route::put('/challenges/{id}', [AdminChallengeController::class, 'update']);
-        Route::delete('/challenges/{id}', [AdminChallengeController::class, 'destroy']);
-
-        // 22. New Game+ Profiles
-        Route::get('/ng-plus', [AdminNGPlusController::class, 'index']);
-
-        // 23. Live Operations & Seasonal Events Management
-        Route::prefix('live-ops')->group(function () {
-            Route::get('/overview', [AdminLiveOpsController::class, 'index']);
-            Route::post('/events', [AdminLiveOpsController::class, 'storeEvent']);
-            Route::put('/events/{id}', [AdminLiveOpsController::class, 'updateEvent']);
-            Route::post('/events/{id}/duplicate', [AdminLiveOpsController::class, 'duplicateEvent']);
-            Route::post('/events/{id}/status', [AdminLiveOpsController::class, 'transitionEventStatus']);
-            Route::post('/challenges', [AdminLiveOpsController::class, 'storeChallenge']);
-            Route::put('/challenges/{id}', [AdminLiveOpsController::class, 'updateChallenge']);
-            Route::post('/challenges/{id}/duplicate', [AdminLiveOpsController::class, 'duplicateChallenge']);
-            Route::get('/templates', [AdminLiveOpsController::class, 'templates']);
-            Route::post('/templates', [AdminLiveOpsController::class, 'storeTemplate']);
-            Route::post('/templates/{id}/toggle', [AdminLiveOpsController::class, 'toggleTemplate']);
-            Route::get('/seasons', [AdminLiveOpsController::class, 'seasons']);
-            Route::post('/seasons', [AdminLiveOpsController::class, 'storeSeason']);
-            Route::post('/seasons/{id}/levels', [AdminLiveOpsController::class, 'storeSeasonLevel']);
-            Route::get('/shop-items', [AdminLiveOpsController::class, 'shopItems']);
-            Route::post('/shop-items', [AdminLiveOpsController::class, 'storeShopItem']);
-            Route::put('/shop-items/{id}', [AdminLiveOpsController::class, 'updateShopItem']);
-            Route::post('/rewards', [AdminLiveOpsController::class, 'storeReward']);
-            Route::post('/notifications', [AdminLiveOpsController::class, 'dispatchNotification']);
-            Route::get('/audit-logs', [AdminLiveOpsController::class, 'auditLogs']);
-            Route::get('/analytics', [AdminLiveOpsController::class, 'analyticsDetail']);
-            Route::post('/scheduler/tick', [AdminLiveOpsController::class, 'runScheduler']);
-            Route::get('/events/{slug}/leaderboard', [AdminLiveOpsController::class, 'leaderboard']);
+            Route::get('/privacy/overview', [AdminPrivacyController::class, 'overview']);
+            Route::put('/privacy/data-requests/{id}', [AdminPrivacyController::class, 'updateDataRequest']);
         });
 
-        // 24. v1.2 Content Expansion Architecture, Worlds, Missions, Entities & Entitlements
-        Route::prefix('expansions')->group(function () {
-            Route::get('/overview', [AdminExpansionController::class, 'overview']);
-            Route::post('/modules', [AdminExpansionController::class, 'storeModule']);
-            Route::put('/modules/{id}', [AdminExpansionController::class, 'updateModule']);
-            Route::post('/modules/{id}/status', [AdminExpansionController::class, 'transitionModuleStatus']);
-            Route::get('/modules/{id}/versions', [AdminExpansionController::class, 'versions']);
-            Route::post('/modules/{id}/versions', [AdminExpansionController::class, 'createVersion']);
-            Route::post('/modules/{id}/rollback/{versionId}', [AdminExpansionController::class, 'rollbackVersion']);
-            Route::get('/modules/{id}/preview', [AdminExpansionController::class, 'previewModule']);
-            Route::post('/modules/{id}/preview-simulate', [AdminExpansionController::class, 'simulatePreviewAction']);
+        // Content & Gameplay Management Scope (game_manager, admin, super_admin)
+        Route::middleware('role:game_manager')->group(function () {
+            Route::get('/worlds', [AdminWorldController::class, 'index']);
+            Route::get('/worlds/{id}', [AdminWorldController::class, 'show']);
+            Route::put('/worlds/{id}', [AdminWorldController::class, 'update']);
+            Route::post('/worlds/{id}/thumbnail', [AdminWorldController::class, 'uploadThumbnail']);
 
-            Route::post('/worlds', [AdminExpansionController::class, 'storeWorld']);
-            Route::put('/worlds/{id}', [AdminExpansionController::class, 'updateWorld']);
-            Route::post('/chapters', [AdminExpansionController::class, 'storeChapter']);
-            Route::post('/missions', [AdminExpansionController::class, 'storeMission']);
-            Route::put('/missions/{id}', [AdminExpansionController::class, 'updateMission']);
+            Route::get('/missions', [AdminMissionController::class, 'index']);
+            Route::get('/missions/{id}', [AdminMissionController::class, 'show']);
+            Route::put('/missions/{id}', [AdminMissionController::class, 'update']);
 
-            Route::post('/entities', [AdminExpansionController::class, 'storeEntity']);
-            Route::put('/entities/{id}', [AdminExpansionController::class, 'updateEntity']);
-            Route::delete('/entities/{id}', [AdminExpansionController::class, 'deleteEntity']);
+            Route::get('/collectibles', [AdminCollectibleController::class, 'index']);
+            Route::get('/collectibles/{id}', [AdminCollectibleController::class, 'show']);
+            Route::put('/collectibles/{id}', [AdminCollectibleController::class, 'update']);
 
-            Route::get('/entitlements', [AdminExpansionController::class, 'entitlements']);
-            Route::post('/entitlements', [AdminExpansionController::class, 'grantEntitlement']);
-            Route::post('/entitlements/{id}/revoke', [AdminExpansionController::class, 'revokeEntitlement']);
+            Route::get('/sessions', [AdminSessionController::class, 'index']);
 
-            Route::get('/analytics', [AdminExpansionController::class, 'analytics']);
+            Route::get('/media', [AdminMediaController::class, 'index']);
+            Route::post('/media/upload', [AdminMediaController::class, 'upload']);
+            Route::delete('/media/{filename}', [AdminMediaController::class, 'destroy']);
+
+            Route::get('/story/overview', [AdminStoryController::class, 'overview']);
+            Route::post('/story/validate-content', [AdminStoryController::class, 'validateContent']);
+
+            Route::get('/side-missions', [AdminSideMissionController::class, 'index']);
+            Route::get('/side-missions/{id}', [AdminSideMissionController::class, 'show']);
+            Route::post('/side-missions', [AdminSideMissionController::class, 'store']);
+            Route::put('/side-missions/{id}', [AdminSideMissionController::class, 'update']);
+            Route::delete('/side-missions/{id}', [AdminSideMissionController::class, 'destroy']);
+
+            Route::get('/secrets', [AdminSecretController::class, 'index']);
+            Route::get('/secrets/{id}', [AdminSecretController::class, 'show']);
+            Route::post('/secrets', [AdminSecretController::class, 'store']);
+            Route::put('/secrets/{id}', [AdminSecretController::class, 'update']);
+            Route::delete('/secrets/{id}', [AdminSecretController::class, 'destroy']);
+
+            Route::get('/challenges', [AdminChallengeController::class, 'index']);
+            Route::get('/challenges/{id}', [AdminChallengeController::class, 'show']);
+            Route::post('/challenges', [AdminChallengeController::class, 'store']);
+            Route::put('/challenges/{id}', [AdminChallengeController::class, 'update']);
+            Route::delete('/challenges/{id}', [AdminChallengeController::class, 'destroy']);
+
+            Route::get('/ng-plus', [AdminNGPlusController::class, 'index']);
+
+            Route::prefix('live-ops')->group(function () {
+                Route::get('/overview', [AdminLiveOpsController::class, 'index']);
+                Route::post('/events', [AdminLiveOpsController::class, 'storeEvent']);
+                Route::put('/events/{id}', [AdminLiveOpsController::class, 'updateEvent']);
+                Route::post('/events/{id}/duplicate', [AdminLiveOpsController::class, 'duplicateEvent']);
+                Route::post('/events/{id}/status', [AdminLiveOpsController::class, 'transitionEventStatus']);
+                Route::post('/challenges', [AdminLiveOpsController::class, 'storeChallenge']);
+                Route::put('/challenges/{id}', [AdminLiveOpsController::class, 'updateChallenge']);
+                Route::post('/challenges/{id}/duplicate', [AdminLiveOpsController::class, 'duplicateChallenge']);
+                Route::get('/templates', [AdminLiveOpsController::class, 'templates']);
+                Route::post('/templates', [AdminLiveOpsController::class, 'storeTemplate']);
+                Route::post('/templates/{id}/toggle', [AdminLiveOpsController::class, 'toggleTemplate']);
+                Route::get('/seasons', [AdminLiveOpsController::class, 'seasons']);
+                Route::post('/seasons', [AdminLiveOpsController::class, 'storeSeason']);
+                Route::post('/seasons/{id}/levels', [AdminLiveOpsController::class, 'storeSeasonLevel']);
+                Route::get('/shop-items', [AdminLiveOpsController::class, 'shopItems']);
+                Route::post('/shop-items', [AdminLiveOpsController::class, 'storeShopItem']);
+                Route::put('/shop-items/{id}', [AdminLiveOpsController::class, 'updateShopItem']);
+                Route::post('/rewards', [AdminLiveOpsController::class, 'storeReward']);
+                Route::post('/notifications', [AdminLiveOpsController::class, 'dispatchNotification']);
+                Route::get('/audit-logs', [AdminLiveOpsController::class, 'auditLogs']);
+                Route::get('/analytics', [AdminLiveOpsController::class, 'analyticsDetail']);
+                Route::post('/scheduler/tick', [AdminLiveOpsController::class, 'runScheduler']);
+                Route::get('/events/{slug}/leaderboard', [AdminLiveOpsController::class, 'leaderboard']);
+            });
+
+            Route::prefix('expansions')->group(function () {
+                Route::get('/overview', [AdminExpansionController::class, 'overview']);
+                Route::post('/modules', [AdminExpansionController::class, 'storeModule']);
+                Route::put('/modules/{id}', [AdminExpansionController::class, 'updateModule']);
+                Route::post('/modules/{id}/status', [AdminExpansionController::class, 'transitionModuleStatus']);
+                Route::get('/modules/{id}/versions', [AdminExpansionController::class, 'versions']);
+                Route::post('/modules/{id}/versions', [AdminExpansionController::class, 'createVersion']);
+                Route::post('/modules/{id}/rollback/{versionId}', [AdminExpansionController::class, 'rollbackVersion']);
+                Route::get('/modules/{id}/preview', [AdminExpansionController::class, 'previewModule']);
+                Route::post('/modules/{id}/preview-simulate', [AdminExpansionController::class, 'simulatePreviewAction']);
+
+                Route::post('/worlds', [AdminExpansionController::class, 'storeWorld']);
+                Route::put('/worlds/{id}', [AdminExpansionController::class, 'updateWorld']);
+                Route::post('/chapters', [AdminExpansionController::class, 'storeChapter']);
+                Route::post('/missions', [AdminExpansionController::class, 'storeMission']);
+                Route::put('/missions/{id}', [AdminExpansionController::class, 'updateMission']);
+
+                Route::post('/entities', [AdminExpansionController::class, 'storeEntity']);
+                Route::put('/entities/{id}', [AdminExpansionController::class, 'updateEntity']);
+                Route::delete('/entities/{id}', [AdminExpansionController::class, 'deleteEntity']);
+
+                Route::get('/entitlements', [AdminExpansionController::class, 'entitlements']);
+                Route::post('/entitlements', [AdminExpansionController::class, 'grantEntitlement']);
+                Route::post('/entitlements/{id}/revoke', [AdminExpansionController::class, 'revokeEntitlement']);
+
+                Route::get('/analytics', [AdminExpansionController::class, 'analytics']);
+            });
+        });
+
+        // Analytics Scope (analyst, game_manager, admin, super_admin)
+        Route::middleware('role:analyst,game_manager')->group(function () {
+            Route::get('/analytics', [AdminAnalyticsController::class, 'index']);
+            Route::get('/analytics/section/{section}', [AdminAnalyticsController::class, 'section']);
+            Route::get('/analytics/export', [AdminAnalyticsController::class, 'export'])->middleware('throttle:auth');
+            Route::post('/analytics/errors/{id}/resolve', [AdminAnalyticsController::class, 'resolveError']);
+            Route::post('/analytics/alerts/{id}/acknowledge', [AdminAnalyticsController::class, 'acknowledgeAlert']);
+        });
+
+        // Commercial, Buyer Leads, Licensing & Demo Scope (commercial_manager, admin, super_admin)
+        Route::middleware('role:commercial_manager')->group(function () {
+            Route::get('/inquiries', [AdminInquiryController::class, 'index']);
+            Route::get('/inquiries/export', [AdminInquiryController::class, 'exportCsv']);
+            Route::get('/inquiries/analytics', [AdminInquiryController::class, 'analytics']);
+            Route::get('/inquiries/{id}', [AdminInquiryController::class, 'show']);
+            Route::put('/inquiries/{id}', [AdminInquiryController::class, 'update']);
+
+            Route::get('/licenses', [AdminLicenseController::class, 'index']);
+            Route::post('/licenses', [AdminLicenseController::class, 'store']);
+            Route::get('/licenses/export', [AdminLicenseController::class, 'export'])->middleware('throttle:auth');
+            Route::put('/licenses/{id}', [AdminLicenseController::class, 'update']);
+            Route::post('/licenses/{id}/status', [AdminLicenseController::class, 'updateStatus']);
+            Route::get('/licenses/{id}/history', [AdminLicenseController::class, 'history']);
+
+            Route::get('/proposals', [AdminProposalController::class, 'index']);
+            Route::post('/proposals', [AdminProposalController::class, 'store']);
+            Route::put('/proposals/{id}', [AdminProposalController::class, 'update']);
+            Route::post('/proposals/{id}/status', [AdminProposalController::class, 'updateStatus']);
+
+            Route::get('/product-content', [AdminProductContentController::class, 'index']);
+            Route::put('/product-content', [AdminProductContentController::class, 'update']);
+            Route::post('/product-content/reset', [AdminProductContentController::class, 'reset']);
+
+            Route::get('/buyer-demo/links', [AdminBuyerDemoController::class, 'index']);
+            Route::post('/buyer-demo/links', [AdminBuyerDemoController::class, 'store']);
+            Route::post('/buyer-demo/links/{id}/revoke', [AdminBuyerDemoController::class, 'revoke']);
+            Route::get('/buyer-demo/analytics', [AdminBuyerDemoController::class, 'analytics']);
+        });
+
+        // Super Admin / Full System Governance Scope (super_admin, admin)
+        Route::middleware('role:super_admin,admin')->group(function () {
+            Route::get('/users', [AdminUserController::class, 'index']);
+            Route::post('/users', [AdminUserController::class, 'store']);
+            Route::put('/users/{id}', [AdminUserController::class, 'update']);
+            Route::post('/users/{id}/toggle-status', [AdminUserController::class, 'toggleStatus']);
+
+            Route::get('/activity-logs', [AdminActivityLogController::class, 'index']);
+            Route::get('/security/overview', [\App\Http\Controllers\Admin\AdminSecurityController::class, 'overview']);
+
+            Route::get('/operations/overview', [AdminOperationsController::class, 'overview']);
+            Route::put('/operations/errors/{id}', [AdminOperationsController::class, 'updateErrorState']);
+            Route::post('/operations/incidents', [AdminOperationsController::class, 'storeIncident']);
+            Route::put('/operations/incidents/{id}', [AdminOperationsController::class, 'updateIncident']);
+            Route::post('/operations/maintenances', [AdminOperationsController::class, 'storeMaintenance']);
+            Route::put('/operations/maintenances/{id}', [AdminOperationsController::class, 'updateMaintenance']);
+            Route::post('/operations/releases', [AdminOperationsController::class, 'storeRelease']);
+            Route::post('/operations/releases/{id}/status', [AdminOperationsController::class, 'updateReleaseStatus']);
+            Route::post('/operations/backups', [AdminOperationsController::class, 'storeBackupLog']);
+            Route::post('/operations/backups/{id}/verify', [AdminOperationsController::class, 'verifyBackup']);
+            Route::get('/operations/integrity-audit', [AdminOperationsController::class, 'integrityAudit']);
+            Route::post('/operations/integrity-audit', [AdminOperationsController::class, 'integrityAudit']);
+            Route::post('/operations/environments', [AdminOperationsController::class, 'storeEnvironment']);
+            Route::put('/operations/environments/{id}', [AdminOperationsController::class, 'updateEnvironment']);
+
+            Route::get('/settings', [AdminSettingController::class, 'index']);
+            Route::put('/settings', [AdminSettingController::class, 'update']);
+            Route::post('/settings/maintenance', [AdminSettingController::class, 'toggleMaintenance']);
+            Route::post('/change-password', [AdminSettingController::class, 'changePassword']);
+
+            Route::get('/branding', [AdminBrandingController::class, 'index']);
+            Route::put('/branding', [AdminBrandingController::class, 'update']);
+            Route::post('/branding/logo', [AdminBrandingController::class, 'uploadLogo']);
+            Route::post('/branding/favicon', [AdminBrandingController::class, 'uploadFavicon']);
+            Route::post('/branding/reset', [AdminBrandingController::class, 'resetToDefault']);
+            Route::get('/features', [AdminBrandingController::class, 'getFeatures']);
+            Route::put('/features', [AdminBrandingController::class, 'updateFeatures']);
+
+            Route::post('/privacy/deletion-requests/{id}/process', [AdminPrivacyController::class, 'processDeletionRequest']);
+            Route::put('/privacy/retention-policies/{id}', [AdminPrivacyController::class, 'updateRetentionPolicy']);
+            Route::post('/privacy/retention/run', [AdminPrivacyController::class, 'runRetention']);
         });
     });
 });

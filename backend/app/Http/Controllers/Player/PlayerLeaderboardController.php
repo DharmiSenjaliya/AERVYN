@@ -22,21 +22,32 @@ class PlayerLeaderboardController extends Controller
             $filter = 'xp';
         }
 
-        $rankedArray = Cache::remember("aervyn_public_leaderboard_{$filter}", 60, function () use ($filter) {
+        $rankedArray = Cache::remember("aervyn_public_leaderboard_v2_{$filter}", 60, function () use ($filter) {
             $players = User::where('role', 'player')
                 ->where('is_active', true)
-                ->with(['achievements:id', 'allProgress:id,user_id,is_completed,campaign_completed,ending_selected,playtime_seconds'])
+                ->where('is_banned', false)
+                ->where(fn ($q) => $q->whereNull('deletion_status')->orWhere('deletion_status', '!=', 'COMPLETED'))
+                ->with(['achievements:id', 'allProgress:id,user_id,is_completed,campaign_completed,ending_selected,playtime_seconds', 'privacySettings'])
                 ->select(['id', 'name', 'display_name', 'avatar', 'xp', 'created_at'])
                 ->orderByDesc('xp')
                 ->limit(150)
                 ->get();
 
             $rankedList = $players->map(function ($p) {
+                $privacy = $p->privacySettings;
+                if ($privacy && (!$privacy->show_public_profile || !$privacy->show_leaderboard_profile)) {
+                    return null;
+                }
+
                 $progression = PlayerProgressionService::getLevelInfo($p->xp);
                 $completedWorlds = $p->allProgress->where('is_completed', true)->count();
                 $campaignCompleted = $p->allProgress->contains('campaign_completed', true);
-                $endingSelected = $p->allProgress->firstWhere('ending_selected', '!==', null)?->ending_selected;
-                $achievementsCount = $p->achievements->count();
+                $endingSelected = (!$privacy || $privacy->show_selected_ending)
+                    ? $p->allProgress->firstWhere('ending_selected', '!==', null)?->ending_selected
+                    : null;
+                $achievementsCount = (!$privacy || $privacy->show_achievements)
+                    ? $p->achievements->count()
+                    : 0;
                 $totalPlaytime = $p->allProgress->sum('playtime_seconds');
 
                 return [
@@ -54,7 +65,7 @@ class PlayerLeaderboardController extends Controller
                     'total_playtime_seconds' => $totalPlaytime,
                     'created_at' => $p->created_at?->toFormattedDateString() ?? 'Recorded',
                 ];
-            });
+            })->filter()->values();
 
             if ($filter === 'campaign') {
                 $sorted = $rankedList->sort(function ($a, $b) {

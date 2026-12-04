@@ -34,15 +34,19 @@ class AdminActivityLog extends Model
     public static function log(string $action, ?string $entityType = null, ?string $entityId = null, ?array $details = null): self
     {
         $admin = auth()->user();
+        $cleanDetails = is_array($details)
+            ? \App\Services\PrivacyRedactionService::redactArray($details)
+            : null;
+
         return self::create([
             'admin_id' => $admin?->id,
             'admin_name' => $admin?->name ?? 'System',
             'action' => $action,
             'entity_type' => $entityType,
             'entity_id' => $entityId,
-            'details' => $details,
-            'ip_address' => request()->ip(),
-            'user_agent' => request()->userAgent(),
+            'details' => $cleanDetails,
+            'ip_address' => request()?->ip(),
+            'user_agent' => request()?->userAgent() ? substr((string) request()->userAgent(), 0, 255) : null,
             'created_at' => now(),
         ]);
     }

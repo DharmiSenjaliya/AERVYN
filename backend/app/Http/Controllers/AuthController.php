@@ -18,6 +18,9 @@ class AuthController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
             'password' => ['required', 'string', 'min:8', 'regex:/^(?=.*[A-Za-z])(?=.*\d).{8,}$/', 'confirmed'],
+            'accepted_terms' => 'sometimes|boolean',
+            'optional_analytics_consent' => 'sometimes|boolean',
+            'marketing_consent' => 'sometimes|boolean',
         ]);
 
         $user = User::create([
@@ -28,7 +31,59 @@ class AuthController extends Controller
             'level' => 1,
             'xp' => 0,
             'is_active' => true,
+            'deletion_status' => 'NONE',
         ]);
+
+        // Record explicit consents ONLY if user submitted explicit consent choices (never fabricate consents)
+        $policyVersion = (string) config('privacy.policy_versions.privacy_policy', '1.0.0-draft');
+        $emailHash = hash('sha256', strtolower($user->email));
+        $ipHash = $request->ip() ? hash('sha256', (string) $request->ip()) : null;
+        $nowUtc = now('UTC');
+
+        if (!empty($validated['accepted_terms'])) {
+            \App\Models\PrivacyConsent::create([
+                'user_id' => $user->id,
+                'subject_email_hash' => $emailHash,
+                'category' => 'essential',
+                'granted' => true,
+                'policy_version' => (string) config('privacy.policy_versions.terms_of_service', '1.0.0-draft'),
+                'consent_source' => 'registration_form',
+                'ip_hash' => $ipHash,
+                'consented_at' => $nowUtc,
+            ]);
+        }
+
+        if (array_key_exists('optional_analytics_consent', $validated)) {
+            $grantedAnalytics = (bool) $validated['optional_analytics_consent'];
+            \App\Models\PrivacyConsent::create([
+                'user_id' => $user->id,
+                'subject_email_hash' => $emailHash,
+                'category' => 'optional_analytics',
+                'granted' => $grantedAnalytics,
+                'policy_version' => $policyVersion,
+                'consent_source' => 'registration_form',
+                'ip_hash' => $ipHash,
+                'consented_at' => $grantedAnalytics ? $nowUtc : null,
+                'withdrawn_at' => $grantedAnalytics ? null : $nowUtc,
+            ]);
+            $user->getPrivacy()->update(['allow_optional_analytics' => $grantedAnalytics]);
+        }
+
+        if (array_key_exists('marketing_consent', $validated)) {
+            $grantedMarketing = (bool) $validated['marketing_consent'];
+            \App\Models\PrivacyConsent::create([
+                'user_id' => $user->id,
+                'subject_email_hash' => $emailHash,
+                'category' => 'marketing_communications',
+                'granted' => $grantedMarketing,
+                'policy_version' => $policyVersion,
+                'consent_source' => 'registration_form',
+                'ip_hash' => $ipHash,
+                'consented_at' => $grantedMarketing ? $nowUtc : null,
+                'withdrawn_at' => $grantedMarketing ? null : $nowUtc,
+            ]);
+            $user->getPrivacy()->update(['allow_marketing_emails' => $grantedMarketing]);
+        }
 
         // Initialize default player progress for World 1
         PlayerProgress::create([
@@ -98,6 +153,13 @@ class AuthController extends Controller
             return response()->json([
                 'status' => 'error',
                 'message' => 'This account has been suspended from the timeline continuum.',
+            ], 403);
+        }
+
+        if (($user->deletion_status ?? 'NONE') === 'COMPLETED') {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'This account has been deleted and anonymized.',
             ], 403);
         }
 

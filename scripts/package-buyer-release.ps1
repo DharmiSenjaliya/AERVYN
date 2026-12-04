@@ -31,7 +31,7 @@ if (Test-Path $RootHandover) {
 $BackendDest = Join-Path $StageDir "backend"
 New-Item -ItemType Directory -Force -Path $BackendDest | Out-Null
 $null = robocopy (Join-Path $RepoRoot "backend") $BackendDest /E `
-    /XD "vendor" "node_modules" ".git" "storage\logs" "storage\framework\cache\data" "storage\framework\sessions" "storage\framework\views" "storage\app\private" "public\uploads" "bootstrap\cache" `
+    /XD "vendor" "node_modules" ".git" "privacy_exports" "support_attachments" (Join-Path $RepoRoot "backend\storage\logs") (Join-Path $RepoRoot "backend\storage\framework\cache\data") (Join-Path $RepoRoot "backend\storage\framework\sessions") (Join-Path $RepoRoot "backend\storage\framework\views") (Join-Path $RepoRoot "backend\storage\app\private") (Join-Path $RepoRoot "backend\public\uploads") (Join-Path $RepoRoot "backend\bootstrap\cache") `
     /XF ".env" ".env.*" "*.log" "*.key" "*.pem" "*.p12" "*.sqlite" ".phpunit.result.cache" "database.sqlite"
 if ($LASTEXITCODE -ge 8) { throw "Robocopy backend failed with exit code $LASTEXITCODE" }
 
@@ -131,8 +131,12 @@ $ChecksumTargets = @(
     "docs/FINAL_COMMERCIAL_STATUS.md",
     "docs/FINAL_DELIVERY_READINESS.md",
     "docs/FINAL_DISASTER_RECOVERY_STATUS.md",
+    "docs/FINAL_PRIVACY_GOVERNANCE_STATUS.md",
     "docs/operations/DISASTER_RECOVERY.md",
     "docs/operations/COMPATIBILITY_MATRIX.md",
+    "docs/privacy/DATA_INVENTORY.md",
+    "docs/privacy/PRIVACY_POLICY.md",
+    "docs/privacy/DATA_BREACH_RESPONSE.md",
     "docs/buyer/HANDOVER_MANIFEST.md",
     "docs/buyer/BUYER_ACCEPTANCE_CHECKLIST.md",
     "docs/buyer/THIRD_PARTY_ASSET_LICENSES.md",

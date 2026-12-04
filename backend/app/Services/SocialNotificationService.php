@@ -17,8 +17,17 @@ class SocialNotificationService
         string $message,
         ?string $actionUrl = null,
         ?array $data = null
-    ): SocialNotification {
+    ): ?SocialNotification {
         $userId = $user instanceof User ? $user->id : $user;
+        $userModel = $user instanceof User ? $user : User::find($userId);
+
+        $criticalTypes = ['privacy_export_ready', 'privacy_deletion_scheduled', 'privacy_request_rejected', 'system_security', 'support_response'];
+        if ($userModel && !in_array($type, $criticalTypes, true)) {
+            $privacy = $userModel->privacySettings;
+            if ($privacy && ($privacy->allow_social_notifications === false)) {
+                return null;
+            }
+        }
 
         // Prevent duplicate unread notifications of exact same type and message within a short window
         $existing = SocialNotification::where('user_id', $userId)

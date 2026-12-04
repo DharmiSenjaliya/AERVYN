@@ -16,6 +16,7 @@ const ProductInfoPage = lazy(() => import('../pages/public/ProductInfoPage'));
 const BuyerPresentationPage = lazy(() => import('../pages/public/BuyerPresentationPage'));
 const ProductBrochurePage = lazy(() => import('../pages/public/ProductBrochurePage'));
 const TrailerPage = lazy(() => import('../pages/public/TrailerPage'));
+const LegalPoliciesPage = lazy(() => import('../pages/public/LegalPoliciesPage'));
 const LoginPage = lazy(() => import('../pages/auth/LoginPage'));
 const RegisterPage = lazy(() => import('../pages/auth/RegisterPage'));
 const AdminLoginPage = lazy(() => import('../pages/auth/AdminLoginPage'));
@@ -68,6 +69,7 @@ const AdminSideContentPage = lazy(() => import('../pages/admin/AdminSideContentP
 const AdminLiveOpsPage = lazy(() => import('../pages/admin/AdminLiveOpsPage'));
 const AdminExpansionsPage = lazy(() => import('../pages/admin/AdminExpansionsPage'));
 const AdminOperationsPage = lazy(() => import('../pages/admin/AdminOperationsPage'));
+const AdminPrivacyPage = lazy(() => import('../pages/admin/AdminPrivacyPage'));
 
 // 3D Game Engine View & Launcher
 const GameView = lazy(() => import('../pages/game/GameView'));
@@ -108,6 +110,9 @@ export default function AppRoutes() {
           <Route path="/presentation" element={<BuyerPresentationPage />} />
           <Route path="/brochure" element={<ProductBrochurePage />} />
           <Route path="/trailer" element={<TrailerPage />} />
+          <Route path="/privacy" element={<LegalPoliciesPage />} />
+          <Route path="/terms" element={<LegalPoliciesPage />} />
+          <Route path="/cookies" element={<LegalPoliciesPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
         </Route>
@@ -143,6 +148,7 @@ export default function AppRoutes() {
           <Route path="leaderboard" element={<LeaderboardPage />} />
           <Route path="events" element={<LiveEventsPage />} />
           <Route path="expansions" element={<ExpansionsPage />} />
+          <Route path="privacy" element={<SocialPrivacyPage />} />
           <Route path="support" element={<SupportPortalPage />} />
           <Route path="settings" element={<ProfilePage />} />
           <Route path="missions" element={<StatisticsPage />} />
@@ -211,6 +217,7 @@ export default function AppRoutes() {
           <Route path="buyer-demo" element={<AdminBuyerDemoPage />} />
           <Route path="licensing" element={<AdminLicensingPage />} />
           <Route path="operations" element={<AdminOperationsPage />} />
+          <Route path="privacy" element={<AdminPrivacyPage />} />
           <Route path="branding" element={<AdminBrandingPage />} />
           <Route path="product-content" element={<AdminProductContentPage />} />
           <Route path="product-settings" element={<AdminBrandingPage />} />

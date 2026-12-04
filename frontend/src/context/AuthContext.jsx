@@ -47,12 +47,13 @@ export function AuthProvider({ children }) {
   };
 
   // Player Registration
-  const register = async (name, email, password, password_confirmation) => {
+  const register = async (name, email, password, password_confirmation, extraConsents = {}) => {
     const res = await api.post('/auth/register', {
       name,
       email,
       password,
-      password_confirmation
+      password_confirmation,
+      ...extraConsents
     });
     const { token: authToken, user: userData } = res.data;
     
@@ -79,8 +80,9 @@ export function AuthProvider({ children }) {
     }
   };
 
-  // Role Checks
-  const isAdmin = user?.role === 'admin' || user?.role_id === 1 || user?.is_admin === true;
+  // Role Checks (aligned with backend User::isAdmin RBAC roles)
+  const adminRoles = ['super_admin', 'admin', 'game_manager', 'support_manager', 'analyst', 'commercial_manager'];
+  const isAdmin = adminRoles.includes(user?.role) || user?.role_id === 1 || user?.is_admin === true;
   const isPlayer = !!user && !isAdmin;
 
   const value = {

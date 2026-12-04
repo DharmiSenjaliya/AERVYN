@@ -29,6 +29,9 @@ class User extends Authenticatable
         'is_banned',
         'is_social_suspended',
         'social_suspended_reason',
+        'deletion_status',
+        'deletion_scheduled_for',
+        'anonymized_at',
         'last_login_at',
     ];
 
@@ -42,6 +45,8 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
+            'deletion_scheduled_for' => 'datetime',
+            'anonymized_at' => 'datetime',
             'chrono_tokens' => 'integer',
             'password' => 'hashed',
             'is_active' => 'boolean',
@@ -181,13 +186,17 @@ class User extends Authenticatable
                 'show_leaderboard_profile' => true,
                 'show_selected_ending' => true,
                 'show_challenge_statistics' => true,
+                'show_activity_feed' => true,
+                'allow_social_notifications' => true,
+                'allow_optional_analytics' => false,
+                'allow_marketing_emails' => false,
             ]
         );
     }
 
     public function isAdmin(): bool
     {
-        return in_array($this->role, ['super_admin', 'admin', 'game_manager', 'support_manager', 'analyst']);
+        return in_array($this->role, ['super_admin', 'admin', 'game_manager', 'support_manager', 'analyst', 'commercial_manager'], true);
     }
 
     public function isSuperAdmin(): bool

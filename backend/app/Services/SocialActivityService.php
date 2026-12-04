@@ -14,7 +14,7 @@ class SocialActivityService
     public static function log(User $user, string $activityType, string $description, ?array $metadata = null): ?SocialActivity
     {
         $privacy = $user->getPrivacy();
-        if (!$privacy->show_public_profile) {
+        if (!$privacy->show_public_profile || !($privacy->show_activity_feed ?? true)) {
             return null;
         }
 
@@ -46,7 +46,10 @@ class SocialActivityService
             ->whereNotIn('user_id', $excludeIds)
             ->whereHas('user', function ($q) {
                 $q->where('is_active', true)
-                  ->where('is_social_suspended', false);
+                  ->where('is_banned', false)
+                  ->where('is_social_suspended', false)
+                  ->where(fn ($sub) => $sub->whereNull('deletion_status')->orWhere('deletion_status', '!=', 'COMPLETED'))
+                  ->whereDoesntHave('privacySettings', fn ($p) => $p->where('show_public_profile', false)->orWhere('show_activity_feed', false));
             })
             ->latest()
             ->take($limit)

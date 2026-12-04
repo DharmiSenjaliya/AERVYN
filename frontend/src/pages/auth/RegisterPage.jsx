@@ -17,6 +17,9 @@ export default function RegisterPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [optionalAnalytics, setOptionalAnalytics] = useState(false);
+  const [marketingConsent, setMarketingConsent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -38,11 +41,20 @@ export default function RegisterPage() {
       return;
     }
 
+    if (!acceptedTerms) {
+      setError('Please acknowledge the draft Privacy Policy & Terms of Service to create an account.');
+      return;
+    }
+
     setLoading(true);
     playClick();
 
     try {
-      await register(name, email, password, passwordConfirmation);
+      await register(name, email, password, passwordConfirmation, {
+        accepted_terms: acceptedTerms,
+        optional_analytics_consent: optionalAnalytics,
+        marketing_consent: marketingConsent
+      });
       navigate('/player/dashboard');
     } catch (err) {
       console.error(err);
@@ -146,6 +158,25 @@ export default function RegisterPage() {
               onChange={(e) => setPasswordConfirmation(e.target.value)}
               required
             />
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', marginTop: '0.75rem', marginBottom: '0.75rem', fontSize: '0.78rem', color: 'var(--color-text-muted)' }}>
+              <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', cursor: 'pointer' }}>
+                <input type="checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} style={{ marginTop: '3px' }} />
+                <span>
+                  I acknowledge the{' '}
+                  <Link to="/privacy" style={{ color: 'var(--color-cyan)' }}>Privacy Policy</Link> and{' '}
+                  <Link to="/terms" style={{ color: 'var(--color-cyan)' }}>Terms of Service</Link> (required for essential account & cloud save persistence).
+                </span>
+              </label>
+              <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', cursor: 'pointer' }}>
+                <input type="checkbox" checked={optionalAnalytics} onChange={(e) => setOptionalAnalytics(e.target.checked)} style={{ marginTop: '3px' }} />
+                <span>Optional: Allow pseudonymous gameplay pacing & UX analytics (can be withdrawn anytime).</span>
+              </label>
+              <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', cursor: 'pointer' }}>
+                <input type="checkbox" checked={marketingConsent} onChange={(e) => setMarketingConsent(e.target.checked)} style={{ marginTop: '3px' }} />
+                <span>Optional: Receive expansion & seasonal release updates.</span>
+              </label>
+            </div>
 
             <Button
               type="submit"

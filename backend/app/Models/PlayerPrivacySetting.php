@@ -18,6 +18,10 @@ class PlayerPrivacySetting extends Model
         'show_leaderboard_profile',
         'show_selected_ending',
         'show_challenge_statistics',
+        'show_activity_feed',
+        'allow_social_notifications',
+        'allow_optional_analytics',
+        'allow_marketing_emails',
     ];
 
     protected function casts(): array
@@ -29,6 +33,10 @@ class PlayerPrivacySetting extends Model
             'show_leaderboard_profile' => 'boolean',
             'show_selected_ending' => 'boolean',
             'show_challenge_statistics' => 'boolean',
+            'show_activity_feed' => 'boolean',
+            'allow_social_notifications' => 'boolean',
+            'allow_optional_analytics' => 'boolean',
+            'allow_marketing_emails' => 'boolean',
         ];
     }
 

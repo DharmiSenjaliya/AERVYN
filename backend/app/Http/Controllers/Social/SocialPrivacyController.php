@@ -25,6 +25,10 @@ class SocialPrivacyController extends Controller
                 'show_leaderboard_profile' => (bool) $privacy->show_leaderboard_profile,
                 'show_selected_ending' => (bool) $privacy->show_selected_ending,
                 'show_challenge_statistics' => (bool) $privacy->show_challenge_statistics,
+                'show_activity_feed' => (bool) ($privacy->show_activity_feed ?? true),
+                'allow_social_notifications' => (bool) ($privacy->allow_social_notifications ?? true),
+                'allow_optional_analytics' => (bool) ($privacy->allow_optional_analytics ?? false),
+                'allow_marketing_emails' => (bool) ($privacy->allow_marketing_emails ?? false),
             ]
         ]);
     }
@@ -43,10 +47,18 @@ class SocialPrivacyController extends Controller
             'show_leaderboard_profile' => 'required|boolean',
             'show_selected_ending' => 'required|boolean',
             'show_challenge_statistics' => 'required|boolean',
+            'show_activity_feed' => 'sometimes|boolean',
+            'allow_social_notifications' => 'sometimes|boolean',
+            'allow_optional_analytics' => 'sometimes|boolean',
+            'allow_marketing_emails' => 'sometimes|boolean',
         ]);
 
         $privacy = $user->getPrivacy();
         $privacy->update($validated);
+
+        foreach (['xp', 'campaign', 'achievements'] as $f) {
+            \Illuminate\Support\Facades\Cache::forget("aervyn_public_leaderboard_v2_{$f}");
+        }
 
         return response()->json([
             'status' => 'success',

@@ -294,6 +294,9 @@ export default function PublicLayout() {
                 <li><Link to="/play" style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>Launch 3D Game</Link></li>
                 <li><Link to="/login" style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>Player Sign In</Link></li>
                 <li><Link to="/register" style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>Register Account</Link></li>
+                <li><Link to="/privacy" style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>Privacy Policy</Link></li>
+                <li><Link to="/terms" style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>Terms of Service</Link></li>
+                <li><Link to="/cookies" style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>Cookie Policy</Link></li>
                 <li><Link to="/admin/login" style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>Admin Portal</Link></li>
               </ul>
             </div>

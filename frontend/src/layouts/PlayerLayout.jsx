@@ -63,6 +63,7 @@ export default function PlayerLayout() {
     { label: 'Statistics', path: '/player/statistics', icon: BarChart3 },
     { label: 'Leaderboard', path: '/player/leaderboard', icon: Trophy },
     { label: 'Social Hub', path: '/social', icon: Users },
+    { label: 'Privacy', path: '/player/privacy', icon: Shield },
     { label: 'Support', path: '/player/support', icon: LifeBuoy }
   ];
 

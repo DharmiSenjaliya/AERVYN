@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
 
 class AdminUserController extends Controller
 {
-    protected array $adminRoles = ['super_admin', 'admin', 'game_manager', 'support_manager', 'analyst'];
+    protected array $adminRoles = ['super_admin', 'admin', 'game_manager', 'support_manager', 'analyst', 'commercial_manager'];
 
     public function index(): JsonResponse
     {
@@ -26,8 +26,9 @@ class AdminUserController extends Controller
             'available_roles' => [
                 'super_admin' => 'Super Admin (Full Access)',
                 'game_manager' => 'Game Manager (Worlds, Missions & Content)',
-                'support_manager' => 'Support Manager (Feedback & Player Inquiries)',
+                'support_manager' => 'Support Manager (Support, Players & Privacy Queue)',
                 'analyst' => 'Analyst (Telemetry & Game Analytics)',
+                'commercial_manager' => 'Commercial Manager (Buyer Leads, Demos & Licenses)',
             ],
         ]);
     }

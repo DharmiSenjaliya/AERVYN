@@ -62,6 +62,7 @@ return [
             'driver' => 'single',
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
+            'tap' => [App\Logging\RedactSensitiveDataTap::class],
             'replace_placeholders' => true,
         ],
 
@@ -70,6 +71,7 @@ return [
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
             'days' => env('LOG_DAILY_DAYS', 14),
+            'tap' => [App\Logging\RedactSensitiveDataTap::class],
             'replace_placeholders' => true,
         ],
 
@@ -78,6 +80,7 @@ return [
             'path' => storage_path('logs/security.log'),
             'level' => 'info',
             'days' => env('LOG_SECURITY_DAYS', 30),
+            'tap' => [App\Logging\RedactSensitiveDataTap::class],
             'replace_placeholders' => true,
         ],
 

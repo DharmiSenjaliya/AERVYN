@@ -14,6 +14,16 @@ use Throwable;
  */
 class TelemetryService
 {
+    public const ESSENTIAL_EVENTS = [
+        'ACCOUNT_REGISTERED',
+        'LOGIN',
+        'SAVE_CREATED',
+        'SAVE_FAILED',
+        'SAVE_CONFLICT',
+        'SAVE_VALIDATION_REJECTED',
+        'CLIENT_ERROR',
+    ];
+
     public const ALLOWED_EVENTS = [
         // Legacy v1.1.0 event names (preserved for backward compatibility)
         'ACCOUNT_REGISTERED',
@@ -152,6 +162,16 @@ class TelemetryService
                 return false;
             }
 
+            if ($userId !== null && !in_array($eventName, self::ESSENTIAL_EVENTS, true)) {
+                $explicitConsent = \App\Models\PrivacyConsent::where('user_id', $userId)
+                    ->where('category', 'optional_analytics')
+                    ->latest('id')
+                    ->first();
+                if ($explicitConsent && !$explicitConsent->granted) {
+                    return false;
+                }
+            }
+
             $cleanMeta = [];
             foreach ($metadata as $key => $val) {
                 $k = (string) $key;
@@ -205,7 +225,7 @@ class TelemetryService
     ): void {
         try {
             $uaInfo = self::detectPlatformAndBrowser($userAgent ?? request()?->userAgent());
-            $safeSummary = preg_replace('/(password|token|secret|bearer)\s*[:=]\s*\S+/i', '[REDACTED]', $messageSummary) ?? $messageSummary;
+            $safeSummary = PrivacyRedactionService::redactString($messageSummary);
 
             ApplicationError::create([
                 'error_source' => mb_substr($errorSource, 0, 24),

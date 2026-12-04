@@ -42,15 +42,17 @@ class PlayerSearchController extends Controller
 
         $excludeIds = array_unique(array_merge([$currentUser->id], $blockedIds, $blockedByIds));
 
-        // Query active players
+        // Query active, non-deleted, non-banned players
         $players = User::where('role', 'player')
             ->where('is_active', true)
+            ->where('is_banned', false)
+            ->where(fn ($q) => $q->whereNull('deletion_status')->orWhere('deletion_status', '!=', 'COMPLETED'))
             ->whereNotIn('id', $excludeIds)
             ->where(function ($q) use ($query) {
                 $q->where('name', 'LIKE', "%{$query}%")
                   ->orWhere('display_name', 'LIKE', "%{$query}%");
             })
-            ->with(['achievements', 'allProgress'])
+            ->with(['achievements', 'allProgress', 'privacySettings'])
             ->paginate(15);
 
         // Fetch current user's relationships in bulk
@@ -83,16 +85,20 @@ class PlayerSearchController extends Controller
                 $relationship = 'request_received';
             }
 
+            $privacy = $p->privacySettings;
+            $isPublic = !$privacy || (bool) $privacy->show_public_profile;
+
             return [
                 'id' => $p->id,
                 'username' => $p->name,
                 'display_name' => $p->display_name ?: $p->name,
                 'avatar' => $p->avatar ?: 'avatar_chrono_walker',
-                'rank_title' => $progression['rank_title'],
-                'level' => $progression['level'],
-                'xp' => $p->xp,
-                'completed_worlds' => $completedWorlds,
-                'achievements_count' => $achievementsCount,
+                'is_private' => !$isPublic,
+                'rank_title' => $isPublic ? $progression['rank_title'] : 'Private Explorer',
+                'level' => $isPublic ? $progression['level'] : null,
+                'xp' => $isPublic ? $p->xp : null,
+                'completed_worlds' => $isPublic ? $completedWorlds : null,
+                'achievements_count' => ($isPublic && (!$privacy || $privacy->show_achievements)) ? $achievementsCount : null,
                 'relationship' => $relationship,
             ];
         });
