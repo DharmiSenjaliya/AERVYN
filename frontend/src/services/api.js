@@ -55,6 +55,11 @@ api.interceptors.response.use(
       } else if (status === 422) {
         errorKind = 'validation';
         friendlyMessage = error.response.data?.message || 'Submitted data failed validation.';
+      } else if (status === 503 && error.response.data?.maintenance_mode) {
+        errorKind = 'maintenance';
+        friendlyMessage =
+          error.response.data?.message ||
+          'AERVYN is undergoing scheduled maintenance. Your saved progress remains safe.';
       } else if (status >= 500) {
         errorKind = 'server';
         friendlyMessage = 'Server encountered a temporary issue. Your saved progress remains safe.';
@@ -66,12 +71,17 @@ api.interceptors.response.use(
     error.userFriendlyMessage = friendlyMessage;
 
     // Broadcast non-validation critical errors for optional UI recovery toast (never expose raw stack traces)
-    if (typeof window !== 'undefined' && ['network', 'timeout', 'server'].includes(errorKind)) {
+    if (typeof window !== 'undefined' && ['network', 'timeout', 'server', 'maintenance'].includes(errorKind)) {
       const isBackgroundPoll = error.config?.url?.includes('/config/') || error.config?.url?.includes('/demo/telemetry');
       if (!isBackgroundPoll) {
         window.dispatchEvent(
           new CustomEvent('aervyn:api-error', {
-            detail: { kind: errorKind, message: friendlyMessage }
+            detail: {
+              kind: errorKind,
+              message: friendlyMessage,
+              expectedAvailability: error.response?.data?.expected_availability || '',
+              supportContact: error.response?.data?.support_contact || ''
+            }
           })
         );
       }

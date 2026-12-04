@@ -10,8 +10,22 @@ use Throwable;
 class HealthController extends Controller
 {
     /**
+     * Fast Liveness Probe (/api/health/live): verifies PHP/Laravel HTTP worker can respond.
+     */
+    public function live(): JsonResponse
+    {
+        return response()->json([
+            'status' => 'LIVE',
+            'app' => config('app.name', 'AERVYN: ECHOES OF TIME'),
+            'version' => config('app.version', '1.1.2'),
+            'timestamp' => now()->toIso8601String(),
+        ], 200);
+    }
+
+    /**
      * Public safe readiness and health verification endpoint (/api/health).
-     * Never exposes credentials, secrets, hostnames, filesystem paths, or stack traces.
+     * Separates application, database, cache, storage, queue, and scheduler signals
+     * without exposing credentials, secrets, hostnames, filesystem paths, or stack traces.
      */
     public function check(): JsonResponse
     {
@@ -53,19 +67,33 @@ class HealthController extends Controller
             }
         }
 
+        $schedulerHeartbeat = null;
+        try {
+            $schedulerHeartbeat = Cache::get('aervyn_scheduler_heartbeat');
+        } catch (Throwable) {
+            $schedulerHeartbeat = null;
+        }
+
+        $readinessState = !$healthy
+            ? 'NOT_READY'
+            : ($maintenanceMode ? 'MAINTENANCE' : ($cacheStatus === 'ok' ? 'READY' : 'DEGRADED'));
+
         return response()->json([
             'status' => $healthy ? ($maintenanceMode ? 'maintenance' : 'ok') : 'degraded',
+            'readiness_state' => $readinessState,
             'app' => config('app.name', 'AERVYN: ECHOES OF TIME'),
             'version' => config('app.version', '1.1.2'),
             'environment' => config('app.env', 'production'),
             'maintenance_mode' => $maintenanceMode,
             'timestamp' => now()->toIso8601String(),
             'checks' => [
+                'application' => 'ok',
                 'database' => $dbStatus,
                 'database_latency_ms' => $dbLatencyMs,
                 'cache' => $cacheStatus,
                 'storage' => $storageStatus,
                 'queue_driver' => config('queue.default', 'database'),
+                'scheduler' => $schedulerHeartbeat ? 'ok' : 'not_detected',
             ],
         ], $healthy ? 200 : 503);
     }

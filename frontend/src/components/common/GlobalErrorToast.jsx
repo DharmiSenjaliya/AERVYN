@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, RefreshCw, Compass, X, Gamepad2 } from 'lucide-react';
 
@@ -11,10 +11,12 @@ export default function GlobalErrorToast() {
 
   useEffect(() => {
     const handleApiError = (e) => {
-      const { kind, message } = e.detail || {};
+      const { kind, message, expectedAvailability, supportContact } = e.detail || {};
       setErrorState({
         kind: kind || 'network',
-        message: message || 'Connection interrupted. Please retry.'
+        message: message || 'Connection interrupted. Please retry.',
+        expectedAvailability: expectedAvailability || '',
+        supportContact: supportContact || ''
       });
     };
 
@@ -46,7 +48,7 @@ export default function GlobalErrorToast() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#F5B942', fontWeight: 700, fontSize: '0.86rem' }}>
           <AlertTriangle size={17} />
-          <span>Connection & Service Notice</span>
+          <span>{errorState.kind === 'maintenance' ? 'Scheduled Maintenance Notice' : 'Connection & Service Notice'}</span>
         </div>
         <button
           type="button"
@@ -58,9 +60,17 @@ export default function GlobalErrorToast() {
         </button>
       </div>
 
-      <p style={{ fontSize: '0.82rem', color: '#E2E8F0', margin: '0.5rem 0 0.85rem 0', lineHeight: 1.5 }}>
+      <p style={{ fontSize: '0.82rem', color: '#E2E8F0', margin: '0.5rem 0 0.65rem 0', lineHeight: 1.5 }}>
         {errorState.message}
       </p>
+
+      {errorState.kind === 'maintenance' && (
+        <div style={{ fontSize: '0.75rem', color: '#94A3B8', marginBottom: '0.75rem', lineHeight: 1.5 }}>
+          <div>Your saved progress remains safe in database storage.</div>
+          {errorState.expectedAvailability && <div>Expected availability: {errorState.expectedAvailability}</div>}
+          {errorState.supportContact && <div>Support contact: {errorState.supportContact}</div>}
+        </div>
+      )}
 
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
         <button

@@ -7,6 +7,7 @@ use App\Models\LiveEvent;
 use App\Models\LiveSeason;
 use App\Services\LiveEventProgressionService;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 
 class ProcessLiveOpsLifecycle extends Command
 {
@@ -87,6 +88,12 @@ class ProcessLiveOpsLifecycle extends Command
             ->whereNotNull('ends_at')
             ->where('ends_at', '<', $nowUtc)
             ->update(['status' => 'completed', 'is_immutable' => true]);
+
+        try {
+            Cache::put('aervyn_scheduler_heartbeat', $nowUtc->toIso8601String(), 1800);
+        } catch (\Throwable) {
+            // Non-blocking heartbeat update
+        }
 
         $this->info("LiveOps tick complete: activated={$activated}, completed={$completed}, ending_notified={$endingNotified}");
         return Command::SUCCESS;

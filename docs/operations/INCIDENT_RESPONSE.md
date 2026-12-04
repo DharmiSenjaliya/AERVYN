@@ -1,30 +1,43 @@
-# AERVYN: ECHOES OF TIME — Incident Response Manual
+# AERVYN: ECHOES OF TIME — Incident & Security Recovery Manual
 
-> **System Module:** `/admin/operations` -> Incidents Tab (`OperationalIncident` model, `/api/admin/operations/incidents`)
-
----
-
-## 1. Incident Classification (`P0` – `P3`)
-
-- **P0 (Critical):** Complete service unavailability, authentication compromise, database corruption, or irreversible player save loss.
-- **P1 (High):** Major subsystem outage (3D WebGL launch blocked globally, Sanctum token issuance failure, admin panel unreachable).
-- **P2 (Medium):** Degraded feature (leaderboard timeout, email delivery failure, social challenge error) with workaround available.
-- **P3 (Low):** Minor operational anomaly or non-critical warning.
+> **System Module:** `/admin/operations` -> Incidents Tab (`OperationalIncident`, `/api/admin/operations/incidents`)
 
 ---
 
-## 2. Standard Incident Workflow (`OPEN` -> `INVESTIGATING` -> `MITIGATED` -> `RESOLVED` -> `CLOSED`)
+## 1. Severity Classification (`P0` – `P3`)
 
-1. **Detection & Declaration (`OPEN`):**
-   - Triggered from `/api/health`, `application_errors` spike, buyer `P0`/`P1` ticket, or server resource alert.
-   - Create an `OperationalIncident` entry in `/admin/operations` specifying `title`, `severity`, `affected_system`, and initial `description`.
-2. **Investigation (`INVESTIGATING`):**
-   - Check Laravel logs (`backend/storage/logs/laravel.log`), PHP/Nginx error logs, database connectivity (`SELECT 1`), and recent entries in `software_releases` / `activity_logs`.
-   - Never run destructive commands (`migrate:fresh`, truncating user tables) on live databases.
-3. **Containment & Mitigation (`MITIGATED`):**
-   - If active user corruption or heavy failure occurs, enable **Maintenance Mode** (`/admin/operations` -> Maintenance tab) with clear `reason`, `expected_availability`, and `support_contact`.
-   - Apply rollback procedure or rate-limit mitigation if caused by a recent release.
-4. **Resolution (`RESOLVED`):**
-   - Verify fix in isolated test suite (`php artisan test`), confirm `/api/health` shows `PASS`, deactivate Maintenance Mode if enabled, and update linked buyer support tickets.
-5. **Post-Incident Review (`CLOSED`):**
-   - Record permanent `root_cause` and `resolution_summary` directly on the incident record before closing, and document preventive actions in `POST_RELEASE_REVIEW.md`.
+- **P0 Critical:** Complete service outage, database corruption, active authentication/token compromise, or verified irreversible player data risk.
+- **P1 High:** Core subsystem outage (3D WebGL launch failure, cloud save outage, Sanctum login failure, broken admin portal).
+- **P2 Medium:** Partial subsystem degradation with safe workaround (leaderboard slowdown, mail fallback to log, UI glitch).
+- **P3 Low:** Minor non-blocking operational issue or documentation request.
+
+---
+
+## 2. Standard 8-Stage Incident Response Lifecycle
+
+```text
+Detect -> Classify -> Contain -> Investigate -> Recover -> Verify -> Communicate -> Post-Incident Review
+```
+
+1. **Detect:** Triggered via `/api/health` (`NOT_READY`/`DEGRADED`), `/admin/operations` alerts, `AdminSecurityController` anomalies, or buyer support `P0`/`P1` ticket.
+2. **Classify:** Assign `P0`–`P3` severity and create an `OperationalIncident` entry (`status = OPEN`).
+3. **Contain:** Enable Maintenance Mode (`expected_availability` + `support_contact` kept honest; `/admin/*` unlocked) or rate-limit/isolate impacted endpoints (`status = INVESTIGATING -> MITIGATED`).
+4. **Investigate:** Inspect `storage/logs/laravel*.log`, `application_errors`, `admin_activity_logs`, `failed_jobs`, and `software_releases`. **Never overwrite/truncate logs before investigation.**
+5. **Recover:** Execute controlled patch, rollback (`RELEASE_ROLLBACK.md`), or verified DB/save snapshot recovery (`BACKUP_RESTORE_RUNBOOK.md`).
+6. **Verify:** Run isolated tests / read-only `POST /api/admin/operations/integrity-audit` / `/api/health` (`READY`).
+7. **Communicate:** Update buyer support thread (`SupportTicket`) cleanly with verified status & resolution (no secret leakage).
+8. **Post-Incident Review:** Transition incident to `RESOLVED` -> `CLOSED` with `root_cause`, `resolution`, and action items in `POST_RELEASE_REVIEW.md`.
+
+---
+
+## 3. Security Incident Recovery Playbook (9 Mandatory Steps)
+
+1. **Preserve Evidence:** Archive `laravel.log`, web access logs, `admin_activity_logs`, and `live_event_audit_logs` read-only **before** clearing/rebuilding.
+2. **Identify Affected Systems:** Audit `personal_access_tokens`, `users` roles (`role = 'admin'`), `backup_verification_logs`, and file integrity across `backend/public/` & `storage/`.
+3. **Restrict Access:** Enable Maintenance Mode or temporarily block attacker IPs/accounts (`is_banned = true` / `is_active = false`).
+4. **Rotate Compromised Secrets:** Rotate `APP_KEY`, DB passwords, Mail/Storage credentials, and admin passwords (`PRODUCTION_RECOVERY.md`).
+5. **Invalidate Affected Sessions & Tokens:** Revoke impacted or all `personal_access_tokens` rows cleanly.
+6. **Restore Known-Good Application / Data:** Deploy clean verified build (`composer.lock` / `package-lock.json` verified) and clean backup prior to compromise if data tampered.
+7. **Verify Integrity:** Run `POST /api/admin/operations/integrity-audit`, verify `PlayerSaveSnapshot` SHA-256 checksums, verify `git status` clean.
+8. **Monitor:** Watch `/api/admin/security/overview` (`failed_logins_24h`, `rate_limit_hits_24h`, `anti_cheat_rejections_24h`).
+9. **Document Incident:** Record permanent security root cause & patch release in `software_releases` (`security_fixes`).

@@ -26,6 +26,8 @@ export default function AdminOperationsPage() {
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState(null);
+  const [integrityReport, setIntegrityReport] = useState(null);
+  const [integrityLoading, setIntegrityLoading] = useState(false);
 
   // Ticket triage modal
   const [ticketModal, setTicketModal] = useState(null);
@@ -214,6 +216,21 @@ export default function AdminOperationsPage() {
     }
   };
 
+  const handleRunIntegrityAudit = async () => {
+    setIntegrityLoading(true);
+    try {
+      const res = await api.post('/admin/operations/integrity-audit');
+      if (res.data?.success) {
+        setIntegrityReport(res.data);
+        notify(`Database integrity check completed: ${res.data.overall}`);
+      }
+    } catch {
+      notify('Failed to run read-only integrity check.');
+    } finally {
+      setIntegrityLoading(false);
+    }
+  };
+
   const handleCreateEnvironment = async () => {
     try {
       await api.post('/admin/operations/environments', envForm);
@@ -319,6 +336,55 @@ export default function AdminOperationsPage() {
                     Last Verified Restore: {data.backup_summary?.last_verified_restore_at ? new Date(data.backup_summary.last_verified_restore_at).toLocaleDateString() : 'None recorded'}
                   </div>
                 </Card>
+              </div>
+
+              <div className="glass-panel p-5 text-xs space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-bold text-white uppercase tracking-wider m-0">Disaster Recovery &amp; Business Continuity Posture</h3>
+                    <p className="text-gray-400 mt-1 mb-0">
+                      Readiness: <strong className="text-cyan-300">{data.readiness_state || 'READY'}</strong> • Save Schema v{data.dr_summary?.save_version || 1} ({data.dr_summary?.save_snapshots_total ?? 0} recovery snapshots) • Migrations: {data.dr_summary?.migration_count ?? 0} • Failed Jobs: {data.dr_summary?.failed_jobs_count ?? 0}
+                    </p>
+                  </div>
+                  <Button variant="outline" size="sm" onClick={handleRunIntegrityAudit} disabled={integrityLoading}>
+                    {integrityLoading ? 'Running Check...' : 'Run Read-Only DB Integrity Check'}
+                  </Button>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="p-3 rounded bg-gray-900/60 border border-gray-800">
+                    <div className="text-gray-400">Retention Policy</div>
+                    <div className="font-semibold text-white mt-1">
+                      {data.dr_summary?.retention_policy?.daily ?? 7}d / {data.dr_summary?.retention_policy?.weekly ?? 4}w / {data.dr_summary?.retention_policy?.monthly ?? 6}m
+                    </div>
+                  </div>
+                  <div className="p-3 rounded bg-gray-900/60 border border-gray-800">
+                    <div className="text-gray-400">RPO / RTO Targets</div>
+                    <div className="font-semibold text-white mt-1">
+                      RPO {Math.round((data.dr_summary?.targets?.rpo_minutes ?? 1440) / 60)}h • RTO {data.dr_summary?.targets?.rto_minutes ?? 120}m
+                    </div>
+                  </div>
+                  <div className="p-3 rounded bg-gray-900/60 border border-gray-800">
+                    <div className="text-gray-400">PITR Capability</div>
+                    <div className="font-semibold text-amber-300 mt-1">{data.dr_summary?.pitr_status || 'INFRASTRUCTURE_DEPENDENT'}</div>
+                  </div>
+                  <div className="p-3 rounded bg-gray-900/60 border border-gray-800">
+                    <div className="text-gray-400">Backup Encryption</div>
+                    <div className="font-semibold text-amber-300 mt-1">{data.dr_summary?.backup_encryption || 'INFRASTRUCTURE_DEPENDENT'}</div>
+                  </div>
+                </div>
+
+                {integrityReport && (
+                  <div className="p-3 rounded bg-[#080B18] border border-cyan-500/30 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <strong className="text-white">Integrity Audit ({integrityReport.mode})</strong>
+                      <Badge variant={integrityReport.overall === 'PASS' ? 'green' : integrityReport.overall === 'WARNING' ? 'gold' : 'danger'} size="sm">{integrityReport.overall}</Badge>
+                    </div>
+                    <div className="text-gray-300">
+                      Orphan Progress: {integrityReport.metrics?.orphan_progress_rows ?? 0} • Invalid Slots/Steps: {integrityReport.metrics?.invalid_slot_or_step_rows ?? 0} • Orphan Sessions: {integrityReport.metrics?.orphan_session_rows ?? 0} • Sampled Snapshot Checksum Errors: {integrityReport.metrics?.snapshot_checksum_mismatches ?? 0} • Failed Jobs: {integrityReport.metrics?.failed_jobs_count ?? 0}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="glass-panel p-5 text-xs">
@@ -543,12 +609,16 @@ export default function AdminOperationsPage() {
                     <div className="space-y-2">
                       {data.backups.map((b) => (
                         <div key={b.id} className="p-3 rounded bg-gray-900/60 border border-gray-800">
-                          <div className="flex justify-between items-center">
-                            <strong className="text-white uppercase">{b.backup_type} Backup</strong>
-                            <Badge variant={b.status === 'PASS' ? 'green' : b.status === 'WARNING' ? 'gold' : 'danger'} size="sm">{b.status}</Badge>
+                          <div className="flex justify-between items-center gap-2">
+                            <strong className="text-white uppercase">{b.backup_type} {b.backup_code ? `(${b.backup_code})` : 'Backup'}</strong>
+                            <div className="flex items-center gap-1.5">
+                              {b.lifecycle_state && <Badge variant="cyan" size="sm">{b.lifecycle_state}</Badge>}
+                              <Badge variant={b.status === 'PASS' ? 'green' : b.status === 'WARNING' ? 'gold' : 'danger'} size="sm">{b.status}</Badge>
+                            </div>
                           </div>
                           <div className="text-[11px] text-gray-400 mt-1">
                             Location: {b.storage_location} • Restore Verified: {b.restore_verified ? 'PASS' : 'Not Tested'} • {new Date(b.recorded_at).toLocaleString()}
+                            {b.size_bytes ? ` • ${(b.size_bytes / 1024).toFixed(1)} KB` : ''}
                           </div>
                         </div>
                       ))}

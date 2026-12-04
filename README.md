@@ -17,10 +17,10 @@
 
 ### Included Turnkey Systems
 - **4-World Story Campaign & Dual Endings (`/play`):** Playable traversal, melee/temporal abilities, enemy AI, 3-phase boss fight (**THE CHRONARCH**), Boss Trials, side missions, secrets, collectibles, New Game+ (Slot 4), procedural Web Audio synthesis, and Dual Endings (`ending_a`, `ending_b`).
-- **Cloud Saves & Recovery:** 4 save slots (`1–3` manual, `4` NG+) backed by optimistic `save_revision` conflict guards (`409`) and server-authoritative progression integrity (`ProgressionIntegrityService`).
+- **Cloud Saves & Recovery:** 4 save slots (`1–3` manual, `4` NG+) backed by optimistic `save_revision` conflict guards (`409`), transactional pre-mutation SHA-256 snapshots (`player_save_snapshots`), and server-authoritative progression integrity (`ProgressionIntegrityService`).
 - **Player Portal & Social Hub (`/player/*`, `/social/*`):** Dashboard, Launcher (`/launcher`), Profile, Statistics & Personal Timeline, Achievements, Leaderboards, Friends, 1v1 Challenges, Notifications, and granular privacy controls.
 - **Live Operations (`/player/events`, `/admin/live-ops`):** Daily/Weekly Challenges, Seasonal Progression Track, Chrono Token Vault & Event Shop (atomic balance ledger locks; zero paid loot boxes or randomized gambling), driven by `php artisan live-ops:tick`.
-- **24-Section Studio Admin Console & Operations Suite (`/admin/*`):** Player management, world/mission/side-content CMS, Real-Data Analytics (`/admin/analytics`), Buyer Inquiries CRM & Proposals, Private Buyer Demo Links (`/demo`, `/buyer-demo`), Commercial License Governance (`/admin/licensing`), White-Label Branding (`/admin/branding`), Production Operations Dashboard (`/admin/operations` — system health, incidents, error resolution, maintenance mode, releases/rollbacks, backup logs, buyer environments), Authenticated Support Portal (`/player/support`), and v1.2 Expansion Studio (`/admin/expansions`).
+- **24-Section Studio Admin Console & Operations Suite (`/admin/*`):** Player management, world/mission/side-content CMS, Real-Data Analytics (`/admin/analytics`), Buyer Inquiries CRM & Proposals, Private Buyer Demo Links (`/demo`, `/buyer-demo`), Commercial License Governance (`/admin/licensing`), White-Label Branding (`/admin/branding`), Production Operations & DR Console (`/admin/operations` — liveness/readiness health, read-only DB integrity audit, incidents, error resolution, maintenance mode, releases/rollbacks, SHA-256 backup verification logs, buyer environments), Authenticated Support Portal (`/player/support`), and v1.2 Expansion Studio (`/admin/expansions`).
 - **v1.2 Expansion Architecture (`v1.2.0-framework`):** Non-destructive modular schema (`content_modules`, `expansion_worlds`, `expansion_missions`, `expansion_entities`, `player_content_entitlements`, `player_expansion_states`), hidden safely behind disabled feature flags (`false`) until future DLC content is authored.
 
 ---
@@ -28,7 +28,7 @@
 ## 2. Technology Stack & Requirements
 
 - **Backend:** PHP `8.2+` (`8.3.36` verified), Laravel `12.x` (`12.74.0` verified), Composer `2.x`, Laravel Sanctum `^4.0`, extensions: `pdo_mysql`, `mbstring`, `openssl`, `xml`, `curl`, `opcache` (recommended in production PHP-FPM).
-- **Database:** MySQL `8.0+` or MariaDB `10.11+` (`10.11.16-MariaDB` verified locally, `75` InnoDB tables, `29` incremental migrations).
+- **Database:** MySQL `8.0+` or MariaDB `10.11+` (`10.11.16-MariaDB` verified locally, `76` InnoDB tables, `30` incremental migrations).
 - **Frontend:** Node.js `20+` LTS (`v26.13.0` verified), npm (`11.20.0` verified), React `^19.3.1`, Vite `^8.3.6` (`8.3.8` lock), Three.js `^0.187.0`, `@react-three/fiber` `^9.8.2`, `@react-three/drei` `^10.7.9`, `gsap` `^3.15.1`, `axios`, `lucide-react`.
 
 ---
@@ -78,9 +78,10 @@ cd frontend
 npm run build
 ```
 
-- **Latest Post-Fix Test Run (Clean Isolated Schema):** **`143 passed (1,765 assertions)`** in `12.25s`, `0` failures, `0` skipped; `27/27 [Ran]` migrations; `261` API routes.
-- **Frontend Build (`Vite v8.3.8`):** `2,975` modules transformed in `967ms`, `0` errors.
+- **Latest Automated Test Run (Clean Isolated Schema, 30/30 Migrations):** **`152 passed (2,168 assertions)`** in `20.70s`, `0` failures, `0` skipped.
+- **Frontend Build (`Vite v8.3.8`):** `2,977` modules transformed cleanly, `0` errors.
 - **Vulnerability Audits:** `composer audit` = `0` advisories; `npm audit --omit=dev` = `0` vulnerabilities.
+- **Disaster Recovery Status:** See [`docs/FINAL_DISASTER_RECOVERY_STATUS.md`](docs/FINAL_DISASTER_RECOVERY_STATUS.md) (`DISASTER RECOVERY READY WITH LIMITATIONS`).
 
 ---
 

@@ -62,8 +62,9 @@ use App\Http\Controllers\Admin\AdminNGPlusController;
 |--------------------------------------------------------------------------
 */
 
-// Public Health & Readiness Check
+// Public Health & Liveness / Readiness Checks
 Route::get('/health', [HealthController::class, 'check']);
+Route::get('/health/live', [HealthController::class, 'live']);
 
 // Public Authentication, Feedback & Branding Endpoints
 Route::prefix('auth')->middleware('throttle:auth')->group(function () {
@@ -115,6 +116,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/slots', [GameController::class, 'getSaveSlots']);
         Route::post('/slots/{slot}/copy', [GameController::class, 'copySaveSlot']);
         Route::delete('/slots/{slot}', [GameController::class, 'deleteSaveSlot']);
+        Route::get('/slots/{slot}/snapshots', [GameController::class, 'getSaveSnapshots']);
+        Route::post('/slots/{slot}/restore/{snapshotId}', [GameController::class, 'restoreSaveSnapshot']);
         Route::get('/campaign-summary', [GameController::class, 'getCampaignSummary']);
         Route::post('/save', [GameController::class, 'saveProgress']);
         Route::post('/checkpoint', [GameController::class, 'reachCheckpoint']);
@@ -338,6 +341,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/operations/releases', [AdminOperationsController::class, 'storeRelease']);
         Route::post('/operations/releases/{id}/status', [AdminOperationsController::class, 'updateReleaseStatus']);
         Route::post('/operations/backups', [AdminOperationsController::class, 'storeBackupLog']);
+        Route::post('/operations/backups/{id}/verify', [AdminOperationsController::class, 'verifyBackup']);
+        Route::get('/operations/integrity-audit', [AdminOperationsController::class, 'integrityAudit']);
+        Route::post('/operations/integrity-audit', [AdminOperationsController::class, 'integrityAudit']);
         Route::post('/operations/environments', [AdminOperationsController::class, 'storeEnvironment']);
         Route::put('/operations/environments/{id}', [AdminOperationsController::class, 'updateEnvironment']);
 

@@ -1,0 +1,5 @@
+*.sql
+*.sql.gz
+*.sha256
+!.htaccess
+!.gitignore

@@ -5,6 +5,18 @@ All notable changes to the *AERVYN: ECHOES OF TIME* codebase are documented here
 
 ---
 
+## [Disaster Recovery & Save Protection] — 2026-12-04 (Prompt 41: DR, Business Continuity & Production Resilience)
+**Baseline:** `1.1.2` Commercial Core + `1.2.0-framework` Expansion Architecture
+
+### Implemented
+- **Incremental Schema & Models (`2026_12_04_100001_add_disaster_recovery_and_save_protection_tables.php`):** Added `player_save_snapshots` (`sha256` checksum, `status` [`VALID|QUARANTINED|RESTORED`], `snapshot_reason`, `save_version`) and extended `player_progress` (`save_version`, `last_valid_checkpoint`) and `backup_verification_logs` (`backup_code`, `lifecycle_state`, `size_bytes`, `checksum_sha256`, `retention_tier`, `app_version`, `git_commit`, `migration_count`) (`76` InnoDB tables, `30/30` migrations).
+- **Save Validation & Recovery (`ProgressionIntegrityService`, `GameController`, `PlayerSaveSnapshot`):** Added finite coordinate checks, non-negative stat guards, deterministic save-version migration hook, atomic `DB::transaction(... lockForUpdate())` pre-mutation/pre-reset/pre-copy/pre-delete snapshot capture, bounded auto-snapshot pruning, IDOR-protected slot snapshot listing (`GET /api/game/slots/{slot}/snapshots`), and checksum-verified snapshot recovery (`POST /api/game/slots/{slot}/restore/{snapshotId}`).
+- **Health Separation, Scheduler Heartbeat & Read-Only DB Integrity Audit (`HealthController`, `ProcessLiveOpsLifecycle`, `AdminOperationsController`):** Separated `/api/health/live` (`200 LIVE`) from `/api/health` (`READY|MAINTENANCE|DEGRADED|NOT_READY`), stamped scheduler heartbeat on `live-ops:tick`, added backup checksum verification (`POST /api/admin/operations/backups/{id}/verify`), and implemented non-destructive read-only `POST /api/admin/operations/integrity-audit`.
+- **Backup Script Hardening & Honest Frontend Resilience (`scripts/backup-db.*`, `database/backups/.htaccess`, `api.js`, `GlobalErrorToast.jsx`, `AdminOperationsPage.jsx`):** Added non-empty dump verification and `.sha256` sidecars, web-access deny rules (`.htaccess` + `.gitignore`), graceful `503 maintenance_mode` save-safety notices, and the Admin DR & Integrity Check UI.
+- **DR Documentation & Verification (`docs/operations/` + `docs/FINAL_DISASTER_RECOVERY_STATUS.md`):** Added `DISASTER_RECOVERY.md`, `BUSINESS_CONTINUITY.md`, `RPO_RTO.md`, `BACKUP_POLICY.md`, `BACKUP_RESTORE_RUNBOOK.md`, `RELEASE_ROLLBACK.md`, `PLAYER_SAVE_RECOVERY.md`, `PRODUCTION_RECOVERY.md`, `COMPATIBILITY_MATRIX.md`, updated `INCIDENT_RESPONSE.md`, verified `152/152` PHPUnit tests (`2,168` assertions), and completed a real `mysqldump` SHA-256 + isolated restore drill.
+
+---
+
 ## [Production Operations & Post-Sale Support] — 2026-12-03 (Operations Console, Ticket Portal & Release Governance)
 **Baseline:** `1.1.2` Commercial Core + `1.2.0-framework` Expansion Architecture
 

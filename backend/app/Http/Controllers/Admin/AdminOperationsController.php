@@ -10,9 +10,12 @@ use App\Models\BuyerEnvironment;
 use App\Models\Feedback;
 use App\Models\GameSetting;
 use App\Models\OperationalIncident;
+use App\Models\PlayerProgress;
+use App\Models\PlayerSaveSnapshot;
 use App\Models\ScheduledMaintenance;
 use App\Models\SoftwareRelease;
 use App\Models\SupportTicket;
+use App\Models\GameSession;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -82,7 +85,21 @@ class AdminOperationsController extends Controller
                 'version' => config('app.version', '1.1.2'),
                 'environment' => config('app.env', 'production'),
             ],
+            'readiness_state' => ($health['database']['status'] === 'PASS' && $health['storage']['status'] === 'PASS')
+                ? (GameSetting::get('maintenance_mode', 'false') === 'true' ? 'MAINTENANCE' : ($health['cache']['status'] === 'PASS' ? 'READY' : 'DEGRADED'))
+                : 'NOT_READY',
             'health' => $health,
+            'dr_summary' => [
+                'retention_policy' => config('operations.retention'),
+                'pitr_status' => config('operations.pitr_status', 'INFRASTRUCTURE_DEPENDENT'),
+                'backup_encryption' => config('operations.backup_encryption', 'INFRASTRUCTURE_DEPENDENT'),
+                'targets' => config('operations.targets'),
+                'save_version' => (int) config('operations.save_snapshots.current_save_version', 1),
+                'save_snapshots_total' => PlayerSaveSnapshot::count(),
+                'quarantined_snapshots' => PlayerSaveSnapshot::where('status', 'QUARANTINED')->count(),
+                'failed_jobs_count' => $this->safeTableCount('failed_jobs'),
+                'migration_count' => $this->safeTableCount('migrations'),
+            ],
             'maintenance_state' => [
                 'enabled' => GameSetting::get('maintenance_mode', 'false') === 'true',
                 'reason' => GameSetting::get('maintenance_reason', ''),
@@ -98,6 +115,7 @@ class AdminOperationsController extends Controller
             'releases' => $releases,
             'backup_summary' => [
                 'latest_status' => $latestBackup?->status ?? 'NOT CONFIGURED',
+                'latest_lifecycle' => $latestBackup?->lifecycle_state ?? 'NOT CONFIGURED',
                 'latest_at' => $latestBackup?->recorded_at?->toIso8601String(),
                 'last_verified_restore_at' => $latestVerifiedRestore?->recorded_at?->toIso8601String(),
             ],
@@ -324,23 +342,46 @@ class AdminOperationsController extends Controller
     public function storeBackupLog(Request $request): JsonResponse
     {
         $validated = $request->validate([
+            'backup_code' => 'nullable|string|max:48',
             'backup_type' => 'required|in:database,files,full',
             'storage_location' => 'required|string|max:180',
             'retention_policy' => 'nullable|string|max:80',
+            'retention_tier' => 'nullable|in:daily,weekly,monthly,manual',
             'encrypted' => 'boolean',
             'status' => 'required|in:PASS,WARNING,FAIL',
+            'lifecycle_state' => 'nullable|in:CREATED,VERIFIED,FAILED,EXPIRED,RESTORE_TESTED',
+            'size_bytes' => 'nullable|integer|min:0',
+            'checksum_sha256' => 'nullable|string|max:64',
+            'app_version' => 'nullable|string|max:32',
+            'git_commit' => 'nullable|string|max:48',
+            'migration_count' => 'nullable|integer|min:0',
             'restore_verified' => 'boolean',
             'verified_steps' => 'nullable|array',
             'notes' => 'nullable|string|max:2000',
         ]);
 
+        $restoreVerified = (bool) ($validated['restore_verified'] ?? false);
+        $lifecycle = $validated['lifecycle_state'] ?? (
+            $validated['status'] === 'FAIL'
+                ? 'FAILED'
+                : ($restoreVerified ? 'RESTORE_TESTED' : 'CREATED')
+        );
+
         $log = BackupVerificationLog::create([
+            'backup_code' => !empty($validated['backup_code']) ? strip_tags($validated['backup_code']) : ('BAK-' . now()->format('Ymd-His')),
             'backup_type' => $validated['backup_type'],
             'storage_location' => strip_tags($validated['storage_location']),
             'retention_policy' => isset($validated['retention_policy']) ? strip_tags($validated['retention_policy']) : null,
+            'retention_tier' => $validated['retention_tier'] ?? 'manual',
             'encrypted' => (bool) ($validated['encrypted'] ?? false),
             'status' => $validated['status'],
-            'restore_verified' => (bool) ($validated['restore_verified'] ?? false),
+            'lifecycle_state' => $lifecycle,
+            'size_bytes' => $validated['size_bytes'] ?? null,
+            'checksum_sha256' => isset($validated['checksum_sha256']) ? preg_replace('/[^a-fA-F0-9]/', '', $validated['checksum_sha256']) : null,
+            'app_version' => strip_tags($validated['app_version'] ?? config('app.version', '1.1.2')),
+            'git_commit' => isset($validated['git_commit']) ? strip_tags($validated['git_commit']) : null,
+            'migration_count' => $validated['migration_count'] ?? $this->safeTableCount('migrations'),
+            'restore_verified' => $restoreVerified,
             'verified_steps' => $validated['verified_steps'] ?? [],
             'notes' => isset($validated['notes']) ? strip_tags($validated['notes']) : null,
             'recorded_by' => $request->user()?->id,
@@ -351,10 +392,140 @@ class AdminOperationsController extends Controller
             $log->restore_verified ? 'RESTORE_DRILL_LOGGED' : 'BACKUP_ACTION_LOGGED',
             'backup_verification_log',
             (string) $log->id,
-            ['backup_type' => $log->backup_type, 'status' => $log->status, 'restore_verified' => $log->restore_verified]
+            ['backup_type' => $log->backup_type, 'status' => $log->status, 'lifecycle_state' => $log->lifecycle_state, 'restore_verified' => $log->restore_verified]
         );
 
         return response()->json(['success' => true, 'backup' => $log], 201);
+    }
+
+    public function verifyBackup(Request $request, int $id): JsonResponse
+    {
+        $log = BackupVerificationLog::findOrFail($id);
+        $validated = $request->validate([
+            'lifecycle_state' => 'required|in:VERIFIED,FAILED,EXPIRED,RESTORE_TESTED',
+            'restore_verified' => 'sometimes|boolean',
+            'size_bytes' => 'nullable|integer|min:0',
+            'checksum_sha256' => 'nullable|string|max:64',
+            'notes' => 'nullable|string|max:2000',
+        ]);
+
+        $log->lifecycle_state = $validated['lifecycle_state'];
+        if (array_key_exists('restore_verified', $validated)) {
+            $log->restore_verified = (bool) $validated['restore_verified'];
+        } elseif ($validated['lifecycle_state'] === 'RESTORE_TESTED') {
+            $log->restore_verified = true;
+        }
+        if ($validated['lifecycle_state'] === 'FAILED') {
+            $log->status = 'FAIL';
+        } elseif (in_array($validated['lifecycle_state'], ['VERIFIED', 'RESTORE_TESTED'], true)) {
+            $log->status = 'PASS';
+        }
+        if (isset($validated['size_bytes'])) {
+            $log->size_bytes = $validated['size_bytes'];
+        }
+        if (isset($validated['checksum_sha256'])) {
+            $log->checksum_sha256 = preg_replace('/[^a-fA-F0-9]/', '', $validated['checksum_sha256']);
+        }
+        if (isset($validated['notes'])) {
+            $log->notes = strip_tags($validated['notes']);
+        }
+        $log->save();
+
+        AdminActivityLog::log('BACKUP_LIFECYCLE_UPDATED', 'backup_verification_log', (string) $log->id, [
+            'backup_code' => $log->backup_code,
+            'lifecycle_state' => $log->lifecycle_state,
+            'status' => $log->status,
+        ]);
+
+        return response()->json(['success' => true, 'backup' => $log]);
+    }
+
+    /**
+     * Read-only non-destructive database integrity check (Detected findings only; never auto-deletes records).
+     */
+    public function integrityAudit(): JsonResponse
+    {
+        $orphanProgress = PlayerProgress::whereNotExists(function ($q) {
+            $q->select(DB::raw(1))->from('users')->whereColumn('users.id', 'player_progress.user_id');
+        })->count();
+
+        $invalidSlotsOrSteps = PlayerProgress::where(function ($q) {
+            $q->where('save_slot', '<', 1)
+                ->orWhere('save_slot', '>', 4)
+                ->orWhere('current_step', '<', 1)
+                ->orWhere('current_step', '>', 10);
+        })->count();
+
+        $orphanSessions = GameSession::whereNotExists(function ($q) {
+            $q->select(DB::raw(1))->from('users')->whereColumn('users.id', 'game_sessions.user_id');
+        })->count();
+
+        $recentSnapshots = PlayerSaveSnapshot::orderByDesc('id')->limit(100)->get();
+        $checksumMismatches = 0;
+        foreach ($recentSnapshots as $snap) {
+            if (! $snap->hasValidChecksum()) {
+                $checksumMismatches++;
+            }
+        }
+
+        $failedJobs = $this->safeTableCount('failed_jobs');
+        $missingSettings = collect(['maintenance_mode', 'white_label_enabled'])
+            ->filter(fn (string $key) => DB::table('game_settings')->where('key', $key)->doesntExist())
+            ->values()
+            ->all();
+
+        $findings = [];
+        if ($orphanProgress > 0) {
+            $findings[] = ['severity' => 'WARNING', 'area' => 'player_progress', 'status' => 'Detected', 'count' => $orphanProgress, 'detail' => 'Progress rows without parent user account'];
+        }
+        if ($invalidSlotsOrSteps > 0) {
+            $findings[] = ['severity' => 'WARNING', 'area' => 'player_progress_bounds', 'status' => 'Detected', 'count' => $invalidSlotsOrSteps, 'detail' => 'Out-of-bounds save_slot or current_step values'];
+        }
+        if ($orphanSessions > 0) {
+            $findings[] = ['severity' => 'WARNING', 'area' => 'game_sessions', 'status' => 'Detected', 'count' => $orphanSessions, 'detail' => 'Session rows without parent user account'];
+        }
+        if ($checksumMismatches > 0) {
+            $findings[] = ['severity' => 'CRITICAL', 'area' => 'player_save_snapshots', 'status' => 'Detected', 'count' => $checksumMismatches, 'detail' => 'Save snapshot(s) failed SHA-256 verification'];
+        }
+        if ($failedJobs > 0) {
+            $findings[] = ['severity' => 'WARNING', 'area' => 'failed_jobs', 'status' => 'Detected', 'count' => $failedJobs, 'detail' => 'Queue jobs awaiting retry/inspection'];
+        }
+        if (!empty($missingSettings)) {
+            $findings[] = ['severity' => 'WARNING', 'area' => 'game_settings', 'status' => 'Detected', 'count' => count($missingSettings), 'detail' => 'Missing settings keys: ' . implode(', ', $missingSettings)];
+        }
+
+        $overall = $checksumMismatches > 0 ? 'FAIL' : (!empty($findings) ? 'WARNING' : 'PASS');
+
+        AdminActivityLog::log('DR_INTEGRITY_AUDIT_RUN', 'database', 'integrity', [
+            'overall' => $overall,
+            'findings_count' => count($findings),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'overall' => $overall,
+            'checked_at' => now()->toIso8601String(),
+            'mode' => 'READ_ONLY_DETECTION',
+            'metrics' => [
+                'orphan_progress_rows' => $orphanProgress,
+                'invalid_slot_or_step_rows' => $invalidSlotsOrSteps,
+                'orphan_session_rows' => $orphanSessions,
+                'sampled_snapshots_checked' => $recentSnapshots->count(),
+                'snapshot_checksum_mismatches' => $checksumMismatches,
+                'failed_jobs_count' => $failedJobs,
+                'missing_core_settings' => $missingSettings,
+            ],
+            'findings' => $findings,
+        ]);
+    }
+
+    private function safeTableCount(string $table): int
+    {
+        try {
+            return (int) DB::table($table)->count();
+        } catch (Throwable) {
+            return 0;
+        }
     }
 
     public function storeEnvironment(Request $request): JsonResponse

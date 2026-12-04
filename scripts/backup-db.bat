@@ -36,7 +36,14 @@ echo [AERVYN] Running mysqldump (you will be prompted for your password)...
 mysqldump -h %DB_HOST% -P %DB_PORT% -u %DB_USER% -p --single-transaction --quick %DB_NAME% > "%BACKUP_FILE%"
 
 if %ERRORLEVEL% EQU 0 (
-    echo [SUCCESS] Backup completed successfully: %BACKUP_FILE%
+    for %%F in ("%BACKUP_FILE%") do set BACKUP_SIZE=%%~zF
+    if !BACKUP_SIZE! LEQ 0 (
+        echo [ERROR] Backup file is empty!
+        pause
+        exit /b 1
+    )
+    certutil -hashfile "%BACKUP_FILE%" SHA256 > "%BACKUP_FILE%.sha256" 2>nul
+    echo [SUCCESS] Backup completed (!BACKUP_SIZE! bytes^): %BACKUP_FILE%
 ) else (
     echo [ERROR] Backup failed. Please verify your credentials.
 )

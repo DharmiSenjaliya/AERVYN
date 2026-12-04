@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\PlayerProgress;
+use App\Models\PlayerSaveSnapshot;
 use App\Models\GameSession;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class GameController extends Controller
@@ -114,6 +116,8 @@ class GameController extends Controller
             ]
         );
 
+        \App\Services\ProgressionIntegrityService::upgradeSaveVersionIfNeeded($progress);
+
         $session->update(['last_active_at' => now()]);
         if ($session->wasRecentlyCreated) {
             \App\Services\TelemetryService::record('GAME_SESSION_STARTED', $user->id, $worldId, $slot);
@@ -124,6 +128,7 @@ class GameController extends Controller
             'progress' => $progress,
             'save_slot' => $slot,
             'save_revision' => (int) ($progress->save_revision ?? 1),
+            'save_version' => (int) ($progress->save_version ?? 1),
             'session_id' => $session->id,
             'session_token' => $session->session_token,
             'user' => [
@@ -172,20 +177,170 @@ class GameController extends Controller
             $slot = 1;
         }
 
-        $progress = PlayerProgress::where('user_id', $user->id)
-            ->where('world_id', $worldId)
-            ->where('save_slot', $slot)
-            ->first();
+        $txResult = DB::transaction(function () use ($request, $user, $worldId, $slot, $validated) {
+            $progress = PlayerProgress::where('user_id', $user->id)
+                ->where('world_id', $worldId)
+                ->where('save_slot', $slot)
+                ->lockForUpdate()
+                ->first();
 
-        \App\Services\ProgressionIntegrityService::validateSavePayloadIntegrity($request, $user, $worldId, $slot, $validated, $progress);
+            \App\Services\ProgressionIntegrityService::validateSavePayloadIntegrity($request, $user, $worldId, $slot, $validated, $progress);
 
-        // Optimistic Concurrency Check (v1.1.0 Save Conflict Detection)
-        if (
-            $progress &&
-            isset($validated['expected_revision']) &&
-            empty($validated['force_overwrite']) &&
-            (int) $validated['expected_revision'] < (int) ($progress->save_revision ?? 1)
-        ) {
+            // Optimistic Concurrency Check (v1.1.0 Save Conflict Detection)
+            if (
+                $progress &&
+                isset($validated['expected_revision']) &&
+                empty($validated['force_overwrite']) &&
+                (int) $validated['expected_revision'] < (int) ($progress->save_revision ?? 1)
+            ) {
+                return ['conflict' => true, 'progress' => $progress];
+            }
+
+            if (! $progress) {
+                $meta = $this->getWorldMetadata($worldId);
+                $progress = new PlayerProgress([
+                    'user_id' => $user->id,
+                    'world_id' => $worldId,
+                    'save_slot' => $slot,
+                    'save_version' => \App\Services\ProgressionIntegrityService::CURRENT_SAVE_VERSION,
+                    'current_mission' => $meta['default_mission'],
+                    'current_step' => 1,
+                    'checkpoint_id' => $meta['default_checkpoint'],
+                    'last_valid_checkpoint' => $meta['default_checkpoint'],
+                    'checkpoint_position' => $meta['default_pos'],
+                    'playtime_seconds' => 0,
+                ]);
+            } elseif (
+                (int) ($progress->current_step ?? 1) > 1 ||
+                (int) ($progress->playtime_seconds ?? 0) > 0 ||
+                !empty($progress->completed_objectives)
+            ) {
+                \App\Services\ProgressionIntegrityService::captureSnapshot($progress, 'auto_pre_save', 'VALID');
+            }
+
+            $progress->save_version = max(
+                (int) ($progress->save_version ?? 0),
+                \App\Services\ProgressionIntegrityService::CURRENT_SAVE_VERSION
+            );
+
+            if (isset($validated['current_step'])) {
+                $progress->current_step = max($progress->current_step, $validated['current_step']);
+            }
+
+            if (isset($validated['completed_objectives'])) {
+                $existing = $progress->completed_objectives ?? [];
+                $progress->completed_objectives = array_values(array_unique(array_merge($existing, $validated['completed_objectives'])));
+            }
+
+            if (isset($validated['inventory'])) {
+                $progress->inventory = \App\Services\ProgressionIntegrityService::sanitizeInventory($validated['inventory']);
+            }
+
+            if (isset($validated['story_journal'])) {
+                $existingJournal = $progress->story_journal ?? [];
+                $progress->story_journal = array_values(array_unique(array_merge($existingJournal, $validated['story_journal'])));
+            }
+
+            if (isset($validated['ending_selected'])) {
+                $progress->ending_selected = $validated['ending_selected'];
+                $flags = is_array($progress->story_flags) ? $progress->story_flags : [];
+                $achievedFlag = $validated['ending_selected'] === 'ending_b' ? 'ending_b_achieved' : 'ending_a_achieved';
+                if (!in_array($achievedFlag, $flags, true)) {
+                    $flags[] = $achievedFlag;
+                    $progress->story_flags = array_values(array_unique($flags));
+                }
+            }
+
+            if (isset($validated['campaign_completed'])) {
+                $progress->campaign_completed = $validated['campaign_completed'];
+            }
+
+            if (isset($validated['checkpoint_id'])) {
+                $progress->checkpoint_id = $validated['checkpoint_id'];
+                $progress->last_valid_checkpoint = $validated['checkpoint_id'];
+            }
+
+            if (isset($validated['checkpoint_position'])) {
+                $progress->checkpoint_position = $validated['checkpoint_position'];
+            }
+
+            if (isset($validated['unlocked_abilities'])) {
+                $existingAbilities = $progress->unlocked_abilities ?? ['time_pulse'];
+                $progress->unlocked_abilities = array_values(array_unique(array_merge($existingAbilities, $validated['unlocked_abilities'])));
+            }
+
+            if (isset($validated['combat_stats'])) {
+                $progress->combat_stats = array_merge($progress->combat_stats ?? [], $validated['combat_stats']);
+            }
+
+            if (isset($validated['puzzle_states'])) {
+                $oldPuzzles = $progress->puzzle_states ?? [];
+                $mergedPuzzles = array_merge($oldPuzzles, $validated['puzzle_states']);
+                $progress->puzzle_states = $mergedPuzzles;
+                $newlySolved = count(array_filter($mergedPuzzles)) - count(array_filter($oldPuzzles));
+                if ($newlySolved > 0) {
+                    \App\Services\LiveOpsService::recordVerifiedAction($user, 'COMPLETE_PUZZLE', min(3, $newlySolved), $worldId);
+                }
+            }
+
+            if (isset($validated['defeated_encounters'])) {
+                $existingEncounters = $progress->defeated_encounters ?? [];
+                $progress->defeated_encounters = array_values(array_unique(array_merge($existingEncounters, $validated['defeated_encounters'])));
+            }
+
+            if (isset($validated['active_chapter'])) {
+                $progress->active_chapter = $validated['active_chapter'];
+            }
+
+            if (isset($validated['story_flags'])) {
+                $existingFlags = $progress->story_flags ?? [];
+                $progress->story_flags = array_values(array_unique(array_merge($existingFlags, $validated['story_flags'])));
+            }
+
+            if (isset($validated['unlocked_lore'])) {
+                $existingLore = $progress->unlocked_lore ?? [];
+                $progress->unlocked_lore = array_values(array_unique(array_merge($existingLore, $validated['unlocked_lore'])));
+            }
+
+            if (isset($validated['character_relationships'])) {
+                $progress->character_relationships = array_merge($progress->character_relationships ?? [], $validated['character_relationships']);
+            }
+
+            if (isset($validated['dialogue_state'])) {
+                $progress->dialogue_state = array_merge($progress->dialogue_state ?? [], $validated['dialogue_state']);
+            }
+
+            if (!empty($validated['playtime_increment'])) {
+                $progress->playtime_seconds += $validated['playtime_increment'];
+
+                // Also update active session duration and heartbeat
+                GameSession::where('user_id', $user->id)
+                    ->where('world_id', $worldId)
+                    ->where('save_slot', $slot)
+                    ->where('completed', false)
+                    ->increment('duration_seconds', $validated['playtime_increment'], [
+                        'last_active_at' => now(),
+                        'current_checkpoint' => $progress->checkpoint_id,
+                    ]);
+            } else {
+                GameSession::where('user_id', $user->id)
+                    ->where('world_id', $worldId)
+                    ->where('save_slot', $slot)
+                    ->where('completed', false)
+                    ->update([
+                        'last_active_at' => now(),
+                        'current_checkpoint' => $progress->checkpoint_id,
+                    ]);
+            }
+
+            $progress->save_revision = (int) ($progress->save_revision ?? 0) + 1;
+            $progress->save();
+
+            return ['conflict' => false, 'progress' => $progress];
+        });
+
+        $progress = $txResult['progress'];
+        if (!empty($txResult['conflict'])) {
             \App\Services\TelemetryService::record('SAVE_CONFLICT', $user->id, $worldId, $slot, [
                 'revision' => (int) $validated['expected_revision'],
                 'server_revision' => (int) ($progress->save_revision ?? 1),
@@ -202,131 +357,6 @@ class GameController extends Controller
             ], 409);
         }
 
-        if (! $progress) {
-            $meta = $this->getWorldMetadata($worldId);
-            $progress = new PlayerProgress([
-                'user_id' => $user->id,
-                'world_id' => $worldId,
-                'save_slot' => $slot,
-                'current_mission' => $meta['default_mission'],
-                'current_step' => 1,
-                'checkpoint_id' => $meta['default_checkpoint'],
-                'checkpoint_position' => $meta['default_pos'],
-                'playtime_seconds' => 0,
-            ]);
-        }
-
-        if (isset($validated['current_step'])) {
-            $progress->current_step = max($progress->current_step, $validated['current_step']);
-        }
-
-        if (isset($validated['completed_objectives'])) {
-            $existing = $progress->completed_objectives ?? [];
-            $progress->completed_objectives = array_values(array_unique(array_merge($existing, $validated['completed_objectives'])));
-        }
-
-        if (isset($validated['inventory'])) {
-            $progress->inventory = \App\Services\ProgressionIntegrityService::sanitizeInventory($validated['inventory']);
-        }
-
-        if (isset($validated['story_journal'])) {
-            $existingJournal = $progress->story_journal ?? [];
-            $progress->story_journal = array_values(array_unique(array_merge($existingJournal, $validated['story_journal'])));
-        }
-
-        if (isset($validated['ending_selected'])) {
-            $progress->ending_selected = $validated['ending_selected'];
-            $flags = is_array($progress->story_flags) ? $progress->story_flags : [];
-            $achievedFlag = $validated['ending_selected'] === 'ending_b' ? 'ending_b_achieved' : 'ending_a_achieved';
-            if (!in_array($achievedFlag, $flags, true)) {
-                $flags[] = $achievedFlag;
-                $progress->story_flags = array_values(array_unique($flags));
-            }
-        }
-
-        if (isset($validated['campaign_completed'])) {
-            $progress->campaign_completed = $validated['campaign_completed'];
-        }
-
-        if (isset($validated['checkpoint_id'])) {
-            $progress->checkpoint_id = $validated['checkpoint_id'];
-        }
-
-        if (isset($validated['checkpoint_position'])) {
-            $progress->checkpoint_position = $validated['checkpoint_position'];
-        }
-
-        if (isset($validated['unlocked_abilities'])) {
-            $existingAbilities = $progress->unlocked_abilities ?? ['time_pulse'];
-            $progress->unlocked_abilities = array_values(array_unique(array_merge($existingAbilities, $validated['unlocked_abilities'])));
-        }
-
-        if (isset($validated['combat_stats'])) {
-            $progress->combat_stats = array_merge($progress->combat_stats ?? [], $validated['combat_stats']);
-        }
-
-        if (isset($validated['puzzle_states'])) {
-            $oldPuzzles = $progress->puzzle_states ?? [];
-            $mergedPuzzles = array_merge($oldPuzzles, $validated['puzzle_states']);
-            $progress->puzzle_states = $mergedPuzzles;
-            $newlySolved = count(array_filter($mergedPuzzles)) - count(array_filter($oldPuzzles));
-            if ($newlySolved > 0) {
-                \App\Services\LiveOpsService::recordVerifiedAction($user, 'COMPLETE_PUZZLE', min(3, $newlySolved), $worldId);
-            }
-        }
-
-        if (isset($validated['defeated_encounters'])) {
-            $existingEncounters = $progress->defeated_encounters ?? [];
-            $progress->defeated_encounters = array_values(array_unique(array_merge($existingEncounters, $validated['defeated_encounters'])));
-        }
-
-        if (isset($validated['active_chapter'])) {
-            $progress->active_chapter = $validated['active_chapter'];
-        }
-
-        if (isset($validated['story_flags'])) {
-            $existingFlags = $progress->story_flags ?? [];
-            $progress->story_flags = array_values(array_unique(array_merge($existingFlags, $validated['story_flags'])));
-        }
-
-        if (isset($validated['unlocked_lore'])) {
-            $existingLore = $progress->unlocked_lore ?? [];
-            $progress->unlocked_lore = array_values(array_unique(array_merge($existingLore, $validated['unlocked_lore'])));
-        }
-
-        if (isset($validated['character_relationships'])) {
-            $progress->character_relationships = array_merge($progress->character_relationships ?? [], $validated['character_relationships']);
-        }
-
-        if (isset($validated['dialogue_state'])) {
-            $progress->dialogue_state = array_merge($progress->dialogue_state ?? [], $validated['dialogue_state']);
-        }
-
-        if (!empty($validated['playtime_increment'])) {
-            $progress->playtime_seconds += $validated['playtime_increment'];
-
-            // Also update active session duration and heartbeat
-            GameSession::where('user_id', $user->id)
-                ->where('world_id', $worldId)
-                ->where('save_slot', $slot)
-                ->where('completed', false)
-                ->increment('duration_seconds', $validated['playtime_increment'], [
-                    'last_active_at' => now(),
-                    'current_checkpoint' => $progress->checkpoint_id,
-                ]);
-        } else {
-            GameSession::where('user_id', $user->id)
-                ->where('world_id', $worldId)
-                ->where('save_slot', $slot)
-                ->where('completed', false)
-                ->update([
-                    'last_active_at' => now(),
-                    'current_checkpoint' => $progress->checkpoint_id,
-                ]);
-        }
-
-        $progress->save_revision = (int) ($progress->save_revision ?? 0) + 1;
-        $progress->save();
         \App\Services\TelemetryService::record('SAVE_CREATED', $user->id, $worldId, $slot, [
             'step' => (int) $progress->current_step,
             'revision' => (int) $progress->save_revision,
@@ -339,6 +369,7 @@ class GameController extends Controller
             'message' => 'Temporal progress saved to cloud.',
             'save_slot' => $slot,
             'save_revision' => (int) $progress->save_revision,
+            'save_version' => (int) ($progress->save_version ?? 1),
             'progress' => $progress,
             'new_achievements' => $newAchievements,
             'saved_at' => now()->toIso8601String(),
@@ -512,22 +543,30 @@ class GameController extends Controller
             $slot = 1;
         }
 
-        $progress = PlayerProgress::where('user_id', $user->id)
-            ->where('world_id', $worldId)
-            ->where('save_slot', $slot)
-            ->first();
+        $progress = DB::transaction(function () use ($user, $worldId, $slot) {
+            $rec = PlayerProgress::where('user_id', $user->id)
+                ->where('world_id', $worldId)
+                ->where('save_slot', $slot)
+                ->lockForUpdate()
+                ->first();
 
-        $meta = $this->getWorldMetadata($worldId);
+            $meta = $this->getWorldMetadata($worldId);
 
-        if ($progress) {
-            $progress->current_step = 1;
-            $progress->completed_objectives = [];
-            $progress->inventory = [];
-            $progress->checkpoint_id = $meta['default_checkpoint'];
-            $progress->checkpoint_position = $meta['default_pos'];
-            $progress->is_completed = false;
-            $progress->save();
-        }
+            if ($rec) {
+                \App\Services\ProgressionIntegrityService::captureSnapshot($rec, 'pre_reset', 'VALID');
+                $rec->current_step = 1;
+                $rec->completed_objectives = [];
+                $rec->inventory = [];
+                $rec->checkpoint_id = $meta['default_checkpoint'];
+                $rec->last_valid_checkpoint = $meta['default_checkpoint'];
+                $rec->checkpoint_position = $meta['default_pos'];
+                $rec->is_completed = false;
+                $rec->save_revision = (int) ($rec->save_revision ?? 0) + 1;
+                $rec->save();
+            }
+
+            return $rec;
+        });
 
         return response()->json([
             'status' => 'success',
@@ -718,17 +757,29 @@ class GameController extends Controller
             ], 404);
         }
 
-        // Delete existing destination slot records
-        PlayerProgress::where('user_id', $user->id)
-            ->where('save_slot', $targetSlot)
-            ->delete();
+        DB::transaction(function () use ($user, $targetSlot, $sourceRecords) {
+            $existingTargets = PlayerProgress::where('user_id', $user->id)
+                ->where('save_slot', $targetSlot)
+                ->lockForUpdate()
+                ->get();
 
-        // Duplicate each record
-        foreach ($sourceRecords as $src) {
-            $clone = $src->replicate();
-            $clone->save_slot = $targetSlot;
-            $clone->save();
-        }
+            foreach ($existingTargets as $targetRec) {
+                \App\Services\ProgressionIntegrityService::captureSnapshot($targetRec, 'pre_copy', 'VALID');
+            }
+
+            // Delete existing destination slot records after capturing recovery snapshots
+            PlayerProgress::where('user_id', $user->id)
+                ->where('save_slot', $targetSlot)
+                ->delete();
+
+            // Duplicate each record cleanly
+            foreach ($sourceRecords as $src) {
+                $clone = $src->replicate();
+                $clone->save_slot = $targetSlot;
+                $clone->save_revision = 1;
+                $clone->save();
+            }
+        });
 
         return response()->json([
             'status' => 'success',
@@ -738,7 +789,7 @@ class GameController extends Controller
     }
 
     /**
-     * Reset / Delete a save slot
+     * Reset / Delete a save slot (automatically preserves recovery snapshot before clearing)
      */
     public function deleteSaveSlot(Request $request, int $slot)
     {
@@ -751,18 +802,159 @@ class GameController extends Controller
             ], 422);
         }
 
-        PlayerProgress::where('user_id', $user->id)
-            ->where('save_slot', $slot)
-            ->delete();
+        DB::transaction(function () use ($user, $slot) {
+            $existing = PlayerProgress::where('user_id', $user->id)
+                ->where('save_slot', $slot)
+                ->lockForUpdate()
+                ->get();
 
-        GameSession::where('user_id', $user->id)
-            ->where('save_slot', $slot)
-            ->update(['completed' => true, 'ended_at' => now()]);
+            foreach ($existing as $rec) {
+                \App\Services\ProgressionIntegrityService::captureSnapshot($rec, 'pre_delete', 'VALID');
+            }
+
+            PlayerProgress::where('user_id', $user->id)
+                ->where('save_slot', $slot)
+                ->delete();
+
+            GameSession::where('user_id', $user->id)
+                ->where('save_slot', $slot)
+                ->update(['completed' => true, 'ended_at' => now()]);
+        });
 
         return response()->json([
             'status' => 'success',
-            'message' => "Save slot {$slot} has been safely initialized.",
+            'message' => "Save slot {$slot} has been safely initialized (recovery snapshot preserved).",
             'slot_number' => $slot,
+        ]);
+    }
+
+    /**
+     * List verifiable recovery snapshots for a player save slot (1..4)
+     */
+    public function getSaveSnapshots(Request $request, int $slot)
+    {
+        if ($slot < 1 || $slot > 4) {
+            return response()->json(['status' => 'error', 'message' => 'Invalid save slot.'], 422);
+        }
+
+        $user = $request->user();
+        $snapshots = PlayerSaveSnapshot::where('user_id', $user->id)
+            ->where('save_slot', $slot)
+            ->orderByDesc('id')
+            ->limit(15)
+            ->get()
+            ->map(function (PlayerSaveSnapshot $snap) {
+                $payload = $snap->state_payload ?? [];
+                return [
+                    'id' => $snap->id,
+                    'world_id' => $snap->world_id,
+                    'save_slot' => $snap->save_slot,
+                    'save_version' => $snap->save_version,
+                    'save_revision' => $snap->save_revision,
+                    'snapshot_reason' => $snap->snapshot_reason,
+                    'status' => $snap->status,
+                    'checksum_valid' => $snap->hasValidChecksum(),
+                    'current_step' => $payload['current_step'] ?? 1,
+                    'checkpoint_id' => $payload['checkpoint_id'] ?? null,
+                    'playtime_seconds' => $payload['playtime_seconds'] ?? 0,
+                    'created_at' => $snap->created_at?->toIso8601String(),
+                ];
+            });
+
+        return response()->json([
+            'status' => 'success',
+            'save_slot' => $slot,
+            'snapshots' => $snapshots,
+        ]);
+    }
+
+    /**
+     * Recover a save slot from a verifiable recovery snapshot (IDOR & checksum protected)
+     */
+    public function restoreSaveSnapshot(Request $request, int $slot, int $snapshotId)
+    {
+        if ($slot < 1 || $slot > 4) {
+            return response()->json(['status' => 'error', 'message' => 'Invalid save slot.'], 422);
+        }
+
+        $user = $request->user();
+        $snapshot = PlayerSaveSnapshot::find($snapshotId);
+        if (! $snapshot) {
+            return response()->json(['status' => 'error', 'message' => 'Recovery snapshot not found.'], 404);
+        }
+
+        if ((int) $snapshot->user_id !== (int) $user->id || (int) $snapshot->save_slot !== $slot) {
+            return response()->json(['status' => 'error', 'message' => 'Access restricted. Snapshot belongs to another slot or player.'], 403);
+        }
+
+        if (! $snapshot->hasValidChecksum() || ! is_array($snapshot->state_payload)) {
+            $snapshot->status = 'QUARANTINED';
+            $snapshot->save();
+            return response()->json(['status' => 'error', 'message' => 'Recovery snapshot failed SHA-256 integrity verification and has been quarantined.'], 422);
+        }
+
+        $restoredProgress = DB::transaction(function () use ($user, $slot, $snapshot) {
+            $current = PlayerProgress::where('user_id', $user->id)
+                ->where('world_id', $snapshot->world_id)
+                ->where('save_slot', $slot)
+                ->lockForUpdate()
+                ->first();
+
+            if ($current) {
+                \App\Services\ProgressionIntegrityService::captureSnapshot($current, 'pre_restore', 'VALID');
+            } else {
+                $current = new PlayerProgress([
+                    'user_id' => $user->id,
+                    'world_id' => $snapshot->world_id,
+                    'save_slot' => $slot,
+                ]);
+            }
+
+            $p = $snapshot->state_payload;
+            $current->fill([
+                'current_mission' => $p['current_mission'] ?? $current->current_mission ?? 'Awakening the Keystone',
+                'current_step' => (int) ($p['current_step'] ?? 1),
+                'completed_objectives' => is_array($p['completed_objectives'] ?? null) ? $p['completed_objectives'] : [],
+                'inventory' => is_array($p['inventory'] ?? null) ? $p['inventory'] : [],
+                'checkpoint_id' => $p['checkpoint_id'] ?? $current->checkpoint_id,
+                'last_valid_checkpoint' => $p['last_valid_checkpoint'] ?? ($p['checkpoint_id'] ?? $current->last_valid_checkpoint),
+                'checkpoint_position' => $p['checkpoint_position'] ?? $current->checkpoint_position,
+                'is_completed' => (bool) ($p['is_completed'] ?? false),
+                'ending_selected' => $p['ending_selected'] ?? null,
+                'campaign_completed' => (bool) ($p['campaign_completed'] ?? false),
+                'story_journal' => is_array($p['story_journal'] ?? null) ? $p['story_journal'] : [],
+                'unlocked_abilities' => is_array($p['unlocked_abilities'] ?? null) ? $p['unlocked_abilities'] : ['time_pulse'],
+                'combat_stats' => is_array($p['combat_stats'] ?? null) ? $p['combat_stats'] : [],
+                'puzzle_states' => is_array($p['puzzle_states'] ?? null) ? $p['puzzle_states'] : [],
+                'defeated_encounters' => is_array($p['defeated_encounters'] ?? null) ? $p['defeated_encounters'] : [],
+                'active_chapter' => $p['active_chapter'] ?? $current->active_chapter,
+                'story_flags' => is_array($p['story_flags'] ?? null) ? $p['story_flags'] : [],
+                'unlocked_lore' => is_array($p['unlocked_lore'] ?? null) ? $p['unlocked_lore'] : [],
+                'dialogue_state' => is_array($p['dialogue_state'] ?? null) ? $p['dialogue_state'] : [],
+                'character_relationships' => is_array($p['character_relationships'] ?? null) ? $p['character_relationships'] : [],
+                'playtime_seconds' => max(0, (int) ($p['playtime_seconds'] ?? 0)),
+                'save_version' => (int) ($p['save_version'] ?? \App\Services\ProgressionIntegrityService::CURRENT_SAVE_VERSION),
+                'save_revision' => (int) ($current->save_revision ?? 0) + 1,
+            ]);
+            $current->save();
+
+            $snapshot->status = 'RESTORED';
+            $snapshot->save();
+
+            return $current;
+        });
+
+        \App\Services\TelemetryService::record('SAVE_RECOVERED', $user->id, $snapshot->world_id, $slot, [
+            'snapshot_id' => $snapshot->id,
+            'restored_step' => (int) $restoredProgress->current_step,
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "Recovered {$snapshot->world_id} slot {$slot} from verified snapshot #{$snapshot->id}.",
+            'save_slot' => $slot,
+            'save_revision' => (int) $restoredProgress->save_revision,
+            'progress' => $restoredProgress,
         ]);
     }
 
