@@ -24,8 +24,10 @@ import {
 import Logo from '../components/common/Logo';
 import Button from '../components/common/Button';
 import Badge from '../components/common/Badge';
+import LanguageSwitcher from '../components/common/LanguageSwitcher';
 import { useAuth } from '../context/AuthContext';
 import { useAudio } from '../context/AudioContext';
+import { useI18n } from '../context/I18nContext';
 
 /**
  * Player Application Layout
@@ -35,6 +37,7 @@ import { useAudio } from '../context/AudioContext';
 export default function PlayerLayout() {
   const { user, logout } = useAuth();
   const { playClick } = useAudio();
+  const { t } = useI18n();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -186,9 +189,10 @@ export default function PlayerLayout() {
 
           {/* Quick Play CTA & User Menu */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+            <LanguageSwitcher compact />
             <Link to="/launcher" onClick={playClick}>
               <Button variant="cyan" size="sm" icon={Play}>
-                Launch Game
+                {t('nav.playNow', 'Launch Game')}
               </Button>
             </Link>
 

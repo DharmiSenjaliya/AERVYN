@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { FastForward } from 'lucide-react';
 import CutsceneManager from '../story/CutsceneManager';
 import GameState from '../engine/GameState';
+import { useI18n } from '../../context/I18nContext';
 
 /**
  * AERVYN: Echoes of Time - Cinematic Cutscene Overlay
@@ -9,15 +10,20 @@ import GameState from '../engine/GameState';
  * and intuitive skip navigation across desktop & mobile.
  */
 export default function CutsceneOverlay() {
+  const { t, tSubtitle } = useI18n();
   const [cutsceneState, setCutsceneState] = useState({
     isPlaying: false,
     cutscene: null,
     subtitles: ''
   });
+  const [settings, setSettings] = useState(() => GameState.getState().settings || {});
 
   useEffect(() => {
     const unsub = CutsceneManager.subscribe((state) => {
       setCutsceneState(state);
+    });
+    const unsubSettings = GameState.subscribe((state) => {
+      if (state.settings) setSettings(state.settings);
     });
 
     const handleKeyDown = (e) => {
@@ -31,6 +37,7 @@ export default function CutsceneOverlay() {
 
     return () => {
       unsub();
+      unsubSettings();
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
@@ -39,7 +46,25 @@ export default function CutsceneOverlay() {
     return null;
   }
 
-  const { title, subtitle } = cutsceneState.cutscene;
+  const { id, title, subtitle } = cutsceneState.cutscene;
+  const shotIndex = (cutsceneState.shotIndex || 0) + 1;
+  const shortCutId = id ? id.replace('cutscene_', '') : '';
+  const localizedTitle = tSubtitle(`subtitles.${shortCutId}_title`, title);
+  const localizedSub = tSubtitle(`subtitles.${shortCutId}_sub`, subtitle);
+  const localizedCaption = tSubtitle(`subtitles.${shortCutId}_${shotIndex}`, cutsceneState.subtitles);
+
+  const showSubtitles = settings.subtitles !== false;
+  const subSize = settings.subtitleSize || 'medium';
+  const subBg = settings.subtitleBackground || 'subtle';
+  const isHighContrast = Boolean(settings.highContrast);
+  const isReducedMotion = Boolean(settings.reducedMotion);
+
+  const subFontMap = { small: '0.92rem', medium: '1.08rem', large: '1.28rem' };
+  const subBgMap = {
+    none: 'transparent',
+    subtle: 'rgba(8, 11, 24, 0.72)',
+    solid: '#000000'
+  };
 
   return (
     <div
@@ -77,11 +102,11 @@ export default function CutsceneOverlay() {
               fontSize: '0.72rem',
               letterSpacing: '0.25em',
               textTransform: 'uppercase',
-              color: 'var(--color-cyan)',
+              color: isHighContrast ? '#5CE8FF' : 'var(--color-cyan)',
               fontWeight: 800
             }}
           >
-            {subtitle}
+            {localizedSub}
           </span>
           <h2
             style={{
@@ -92,7 +117,7 @@ export default function CutsceneOverlay() {
               fontWeight: 800
             }}
           >
-            {title}
+            {localizedTitle}
           </h2>
         </div>
 
@@ -101,7 +126,7 @@ export default function CutsceneOverlay() {
           onClick={() => CutsceneManager.skipCutscene()}
           style={{
             background: 'rgba(255, 255, 255, 0.08)',
-            border: '1px solid rgba(255, 255, 255, 0.25)',
+            border: isHighContrast ? '2px solid #FFFFFF' : '1px solid rgba(255, 255, 255, 0.25)',
             borderRadius: 'var(--radius-sm)',
             color: '#FFFFFF',
             padding: '0.45rem 1rem',
@@ -111,13 +136,13 @@ export default function CutsceneOverlay() {
             fontSize: '0.75rem',
             fontWeight: 700,
             cursor: 'pointer',
-            transition: 'all 0.2s ease'
+            transition: isReducedMotion ? 'none' : 'all 0.2s ease'
           }}
-          title="Skip cutscene [ESC]"
+          title={t('story.skipCutscene', 'Skip cutscene [ESC]')}
+          aria-label={t('story.skipCutscene', 'Skip cutscene [ESC]')}
         >
           <FastForward size={14} />
-          <span>Skip</span>
-          <span style={{ fontSize: '0.65rem', color: 'var(--color-cyan)' }}>[ESC]</span>
+          <span>{t('story.skipCutscene', 'Skip [ESC]')}</span>
         </button>
       </div>
 
@@ -136,22 +161,30 @@ export default function CutsceneOverlay() {
           boxSizing: 'border-box'
         }}
       >
-        {/* Subtitles text */}
-        <p
-          style={{
-            fontSize: 'clamp(0.95rem, 2vw, 1.2rem)',
-            color: '#F8FAFC',
-            textAlign: 'center',
-            lineHeight: 1.6,
-            maxWidth: '850px',
-            margin: 0,
-            fontWeight: 500,
-            textShadow: '0 0 12px rgba(0, 0, 0, 0.9), 0 0 20px rgba(0, 217, 255, 0.3)',
-            animation: 'fadeIn 0.4s ease-in'
-          }}
-        >
-          {cutsceneState.subtitles}
-        </p>
+        {/* Subtitles text (respects accessibility subtitle preference, size & backdrop contrast) */}
+        {showSubtitles && localizedCaption && (
+          <p
+            role="region"
+            aria-live="polite"
+            style={{
+              fontSize: subFontMap[subSize] || '1.08rem',
+              color: '#FFFFFF',
+              textAlign: 'center',
+              lineHeight: 1.6,
+              maxWidth: '850px',
+              margin: 0,
+              padding: subBg === 'none' ? 0 : '0.4rem 1rem',
+              borderRadius: '6px',
+              background: isHighContrast ? '#000000' : (subBgMap[subBg] || 'rgba(8, 11, 24, 0.72)'),
+              border: isHighContrast ? '1px solid rgba(255, 255, 255, 0.65)' : 'none',
+              fontWeight: 600,
+              textShadow: '0 0 12px rgba(0, 0, 0, 0.95)',
+              animation: isReducedMotion ? 'none' : 'fadeIn 0.4s ease-in'
+            }}
+          >
+            {localizedCaption}
+          </p>
+        )}
       </div>
     </div>
   );

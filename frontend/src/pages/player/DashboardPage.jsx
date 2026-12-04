@@ -28,10 +28,12 @@ import Card from '../../components/common/Card';
 import Badge from '../../components/common/Badge';
 import { useAuth } from '../../context/AuthContext';
 import { useAudio } from '../../context/AudioContext';
+import { useI18n } from '../../context/I18nContext';
 
 export default function DashboardPage() {
   const { user } = useAuth();
   const { playClick, playPortal } = useAudio();
+  const { t } = useI18n();
   const navigate = useNavigate();
 
   const [loading, setLoading] = useState(true);
@@ -67,8 +69,8 @@ export default function DashboardPage() {
     return (
       <div style={{ textAlign: 'center', padding: '5rem 2rem', color: 'var(--color-text-dim)' }}>
         <RefreshCw size={40} className="animate-spin" style={{ margin: '0 auto 1.25rem', color: '#00f0ff' }} />
-        <h2 style={{ fontSize: '1.25rem', color: 'white', marginBottom: '0.5rem' }}>Synchronizing Chrono Telemetry...</h2>
-        <p style={{ fontSize: '0.85rem' }}>Fetching live timeline progress from AERVYN temporal core.</p>
+        <h2 style={{ fontSize: '1.25rem', color: 'white', marginBottom: '0.5rem' }}>{t('dashboard.syncing', 'Synchronizing Chrono Telemetry...')}</h2>
+        <p style={{ fontSize: '0.85rem' }}>AERVYN</p>
       </div>
     );
   }
@@ -76,10 +78,10 @@ export default function DashboardPage() {
   if (error || !data) {
     return (
       <Card style={{ textAlign: 'center', padding: '3rem' }}>
-        <h3 style={{ color: '#ff4444', marginBottom: '1rem' }}>Connection Failed</h3>
+        <h3 style={{ color: '#ff4444', marginBottom: '1rem' }}>{t('dashboard.connectionFailed', 'Connection Failed')}</h3>
         <p style={{ color: 'var(--color-text-dim)', marginBottom: '1.5rem' }}>{error || 'Could not load player data.'}</p>
         <Button variant="primary" onClick={fetchDashboardData}>
-          Retry Connection
+          {t('dashboard.retry', 'Retry Connection')}
         </Button>
       </Card>
     );
@@ -117,7 +119,7 @@ export default function DashboardPage() {
         <div style={{ maxWidth: '600px', zIndex: 2 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.75rem' }}>
             <Badge variant="cyan" size="sm" pulse={true}>
-              Active Timeline
+              {t('dashboard.activeTimeline', 'Active Timeline')}
             </Badge>
             <span style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>
               {campaign.current_world_title}
@@ -125,12 +127,11 @@ export default function DashboardPage() {
           </div>
 
           <h1 style={{ fontSize: '2rem', fontWeight: 800, color: '#FFFFFF', marginBottom: '0.5rem' }}>
-            Welcome back, <span style={{ color: 'var(--color-cyan)' }}>{player.display_name}</span>
+            {t('dashboard.welcomeBack', 'Welcome back,')} <span style={{ color: 'var(--color-cyan)' }}>{player.display_name}</span>
           </h1>
 
           <p style={{ color: 'var(--color-text-dim)', fontSize: '0.95rem', lineHeight: 1.6, marginBottom: '1.25rem' }}>
-            You are currently on mission <strong style={{ color: '#FFFFFF' }}>{campaign.current_mission_title}</strong> (Step {campaign.current_step}).
-            The temporal fabric is waiting for your next calibration.
+            You are currently on mission <strong style={{ color: '#FFFFFF' }}>{campaign.current_mission_title}</strong> ({t('gameHud.stepProgress', 'Step {current} of {total}', { current: campaign.current_step, total: 10 })}).
           </p>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
@@ -141,7 +142,7 @@ export default function DashboardPage() {
               style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', boxShadow: '0 0 25px rgba(0, 240, 255, 0.35)' }}
             >
               <Play size={20} fill="currentColor" />
-              Game Launcher
+              {t('dashboard.gameLauncher', 'Game Launcher')}
             </Button>
 
             <Button

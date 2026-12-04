@@ -70,6 +70,7 @@ const AdminLiveOpsPage = lazy(() => import('../pages/admin/AdminLiveOpsPage'));
 const AdminExpansionsPage = lazy(() => import('../pages/admin/AdminExpansionsPage'));
 const AdminOperationsPage = lazy(() => import('../pages/admin/AdminOperationsPage'));
 const AdminPrivacyPage = lazy(() => import('../pages/admin/AdminPrivacyPage'));
+const AdminLocalizationPage = lazy(() => import('../pages/admin/AdminLocalizationPage'));
 
 // 3D Game Engine View & Launcher
 const GameView = lazy(() => import('../pages/game/GameView'));
@@ -218,6 +219,7 @@ export default function AppRoutes() {
           <Route path="licensing" element={<AdminLicensingPage />} />
           <Route path="operations" element={<AdminOperationsPage />} />
           <Route path="privacy" element={<AdminPrivacyPage />} />
+          <Route path="localization" element={<AdminLocalizationPage />} />
           <Route path="branding" element={<AdminBrandingPage />} />
           <Route path="product-content" element={<AdminProductContentPage />} />
           <Route path="product-settings" element={<AdminBrandingPage />} />

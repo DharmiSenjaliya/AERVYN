@@ -1,12 +1,13 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, LogIn, ArrowRight, AlertCircle } from 'lucide-react';
+import { Mail, Lock, LogIn, AlertCircle } from 'lucide-react';
 import Logo from '../../components/common/Logo';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import Card from '../../components/common/Card';
 import { useAuth } from '../../context/AuthContext';
 import { useAudio } from '../../context/AudioContext';
+import { useI18n } from '../../context/I18nContext';
 
 /**
  * Player Login Page
@@ -21,6 +22,7 @@ export default function LoginPage() {
 
   const { login } = useAuth();
   const { playClick } = useAudio();
+  const { t } = useI18n();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -67,10 +69,10 @@ export default function LoginPage() {
           </div>
 
           <h2 style={{ fontSize: '1.4rem', color: '#FFFFFF', marginBottom: '0.5rem', letterSpacing: '0.04em' }}>
-            Player Sign In
+            {t('auth.loginTitle', 'Player Sign In')}
           </h2>
           <p style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', marginBottom: '1.75rem' }}>
-            Synchronize your temporal credentials to resume the adventure.
+            {t('auth.loginSubtitle', 'Synchronize your temporal credentials to resume the adventure.')}
           </p>
 
           {error && (
@@ -96,7 +98,7 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit} style={{ textAlign: 'left' }}>
             <Input
-              label="Email Address"
+              label={t('auth.emailLabel', 'Email Address')}
               type="email"
               placeholder="player@aervyn.com"
               icon={Mail}
@@ -106,7 +108,7 @@ export default function LoginPage() {
             />
 
             <Input
-              label="Password"
+              label={t('auth.passwordLabel', 'Password')}
               type="password"
               placeholder="••••••••••••"
               icon={Lock}
@@ -124,7 +126,7 @@ export default function LoginPage() {
               icon={LogIn}
               style={{ marginTop: '0.75rem' }}
             >
-              Enter Timeline
+              {t('auth.enterTimeline', 'Enter Timeline')}
             </Button>
           </form>
 
@@ -141,9 +143,9 @@ export default function LoginPage() {
             }}
           >
             <div>
-              New explorer?{' '}
+              {t('auth.newExplorer', 'New explorer?')}{' '}
               <Link to="/register" onClick={playClick} style={{ color: 'var(--color-cyan)', fontWeight: 600 }}>
-                Create Account
+                {t('auth.createAccount', 'Create Account')}
               </Link>
             </div>
             <div>

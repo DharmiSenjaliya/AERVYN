@@ -1,0 +1,69 @@
+{
+  "common": {
+    "save": "Salvar",
+    "cancel": "Cancelar",
+    "close": "Fechar",
+    "loading": "Carregando...",
+    "reset": "Redefinir",
+    "restoreDefault": "Restaurar padrão",
+    "yes": "Sim",
+    "no": "Não",
+    "enabled": "Ativado",
+    "disabled": "Desativado"
+  },
+  "nav": {
+    "home": "Início",
+    "trailer": "Trailer",
+    "worlds": "Mundos",
+    "gallery": "Galeria",
+    "presentation": "Apresentação",
+    "demo": "Demo",
+    "inquiries": "Consultas",
+    "playNow": "Jogar agora",
+    "login": "Entrar",
+    "dashboard": "Painel",
+    "language": "Idioma"
+  },
+  "menu": {
+    "continuumPaused": "CONTINUUM PAUSADO",
+    "resumeGame": "RETOMAR JOGO",
+    "cloudSave": "SALVAR NA NUVEM",
+    "restartCheckpoint": "Reiniciar ponto de controle",
+    "controls": "Controles",
+    "settings": "Configurações",
+    "storyJournal": "Diário de história",
+    "inventory": "Inventário",
+    "quitToHub": "Sair para o hub"
+  },
+  "gameHud": {
+    "vitals": "VITAIS",
+    "chronoPower": "ENERGIA CRONO",
+    "pressInteract": "Pressione [{key}] para interagir",
+    "stepProgress": "Etapa {current} de {total}",
+    "sprintActive": "CORRIDA ATIVA"
+  },
+  "settings": {
+    "title": "CONFIGURAÇÃO DO SISTEMA",
+    "tabs": {
+      "gameplay": "Jogabilidade",
+      "graphics": "Gráficos",
+      "audio": "Áudio",
+      "controls": "Controles",
+      "accessibility": "Acessibilidade",
+      "account": "Conta",
+      "data": "Dados"
+    },
+    "languageSection": "Idioma e localização",
+    "uiLanguage": "Idioma da interface",
+    "subtitleLanguage": "Idioma das legendas",
+    "restoreDefaultLanguage": "Restaurar padrão (English)",
+    "saveAndClose": "Salvar e aplicar"
+  },
+  "accessibility": {
+    "textScale": "Escala de texto",
+    "highContrast": "Modo alto contraste",
+    "reducedMotion": "Reduzir movimento e efeitos",
+    "screenEffectsIntensity": "Intensidade dos efeitos temporais",
+    "subtitlesEnabled": "Exibir legendas"
+  }
+}

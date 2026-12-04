@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import GameState from '../engine/GameState';
 
 /**
@@ -11,10 +11,13 @@ export default function TemporalScreenEffects() {
   const [rewindActive, setRewindActive] = useState(false);
   const [freezeActive, setFreezeActive] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [effectsIntensity, setEffectsIntensity] = useState('full');
 
   useEffect(() => {
     const unsub = GameState.subscribe((state) => {
-      setReducedMotion(Boolean(state.settings?.reducedMotion));
+      const rm = Boolean(state.settings?.reducedMotion);
+      setReducedMotion(rm);
+      setEffectsIntensity(state.settings?.screenEffectsIntensity || (rm ? 'reduced' : 'full'));
     });
 
     const handleEchoStart = () => setEchoActive(true);
@@ -44,7 +47,9 @@ export default function TemporalScreenEffects() {
     };
   }, []);
 
+  if (effectsIntensity === 'off') return null;
   if (!echoActive && !rewindActive && !freezeActive) return null;
+  const softEffects = reducedMotion || effectsIntensity === 'reduced';
 
   return (
     <div
@@ -65,11 +70,11 @@ export default function TemporalScreenEffects() {
           style={{
             position: 'absolute',
             inset: 0,
-            boxShadow: reducedMotion
+            boxShadow: softEffects
               ? 'inset 0 0 35px rgba(56, 189, 248, 0.3)'
               : 'inset 0 0 80px rgba(56, 189, 248, 0.55)',
             border: '2px solid rgba(56, 189, 248, 0.4)',
-            backdropFilter: reducedMotion ? 'none' : 'contrast(1.1) saturate(1.2)'
+            backdropFilter: softEffects ? 'none' : 'contrast(1.1) saturate(1.2)'
           }}
         >
           <div
@@ -101,11 +106,11 @@ export default function TemporalScreenEffects() {
           style={{
             position: 'absolute',
             inset: 0,
-            boxShadow: reducedMotion
+            boxShadow: softEffects
               ? 'inset 0 0 40px rgba(168, 85, 247, 0.35)'
               : 'inset 0 0 95px rgba(168, 85, 247, 0.65)',
             border: '2px solid rgba(168, 85, 247, 0.5)',
-            backgroundImage: reducedMotion
+            backgroundImage: softEffects
               ? 'none'
               : 'radial-gradient(circle at center, transparent 65%, rgba(168, 85, 247, 0.2) 100%)'
           }}

@@ -42,8 +42,9 @@ export default function ThirdPersonCamera({ targetRef }) {
     const handleTouchCamera = (e) => {
       if (GameState.getState().currentScene === 'playing' && !CinematicCamera.isActive()) {
         const { dx, dy } = e.detail;
+        const invertSign = GameState.getState().settings?.invertY ? -1 : 1;
         angles.current.yaw -= dx;
-        angles.current.pitch = Math.max(-0.2, Math.min(1.15, angles.current.pitch + dy));
+        angles.current.pitch = Math.max(-0.2, Math.min(1.15, angles.current.pitch + dy * invertSign));
       }
     };
 

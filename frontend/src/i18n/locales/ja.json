@@ -1,0 +1,69 @@
+{
+  "common": {
+    "save": "保存",
+    "cancel": "キャンセル",
+    "close": "閉じる",
+    "loading": "読み込み中...",
+    "reset": "リセット",
+    "restoreDefault": "デフォルトに戻す",
+    "yes": "はい",
+    "no": "いいえ",
+    "enabled": "有効",
+    "disabled": "無効"
+  },
+  "nav": {
+    "home": "ホーム",
+    "trailer": "トレーラー",
+    "worlds": "ワールド",
+    "gallery": "ギャラリー",
+    "presentation": "プレゼン",
+    "demo": "デモ",
+    "inquiries": "お問い合わせ",
+    "playNow": "今すぐプレイ",
+    "login": "ログイン",
+    "dashboard": "ダッシュボード",
+    "language": "言語"
+  },
+  "menu": {
+    "continuumPaused": "タイムライン一時停止",
+    "resumeGame": "ゲームを再開",
+    "cloudSave": "クラウド保存",
+    "restartCheckpoint": "チェックポイントから再開",
+    "controls": "操作設定",
+    "settings": "設定",
+    "storyJournal": "ストーリー記録",
+    "inventory": "インベントリ",
+    "quitToHub": "ハブへ戻る"
+  },
+  "gameHud": {
+    "vitals": "バイタル",
+    "chronoPower": "クロノパワー",
+    "pressInteract": "[{key}] で調べる",
+    "stepProgress": "ステップ {current} / {total}",
+    "sprintActive": "ダッシュ中"
+  },
+  "settings": {
+    "title": "システム設定",
+    "tabs": {
+      "gameplay": "ゲームプレイ",
+      "graphics": "グラフィック",
+      "audio": "オーディオ",
+      "controls": "操作",
+      "accessibility": "アクセシビリティ",
+      "account": "アカウント",
+      "data": "データ"
+    },
+    "languageSection": "言語とローカライズ",
+    "uiLanguage": "表示言語",
+    "subtitleLanguage": "字幕言語",
+    "restoreDefaultLanguage": "既定に戻す (English)",
+    "saveAndClose": "保存して適用"
+  },
+  "accessibility": {
+    "textScale": "テキストサイズ拡大",
+    "highContrast": "ハイコントラスト表示",
+    "reducedMotion": "モーション軽減",
+    "screenEffectsIntensity": "時間エフェクト強度",
+    "subtitlesEnabled": "字幕を表示"
+  }
+}

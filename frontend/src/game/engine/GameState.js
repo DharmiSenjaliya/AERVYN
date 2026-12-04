@@ -218,13 +218,37 @@ class GameStateManager {
           voiceVolume: 0.85,
           uiVolume: 0.75,
           mouseSensitivity: 1.0,
+          mobileSensitivity: 1.0,
+          invertY: false,
+          toggleSprint: false,
+          toggleBlock: false,
+          cameraShake: true,
+          screenEffectsIntensity: 'full',
           graphicsQuality: 'high',
           cameraDistance: 7.0,
           subtitles: true,
           subtitleSize: 'medium',
           subtitleBackground: 'subtle',
+          subtitleDurationMin: 2.5,
+          subtitleShowSpeaker: true,
           highContrast: false,
-          reducedMotion: false
+          reducedMotion: false,
+          textScale: 1.0,
+          uiLanguage: 'gu',
+          subtitleLanguage: 'gu',
+          keybindings: {
+            forward: 'w',
+            backward: 's',
+            left: 'a',
+            right: 'd',
+            jump: ' ',
+            sprint: 'Shift',
+            interact: 'e',
+            attack: 'f',
+            dodge: 'q',
+            inventory: 'i',
+            journal: 'j'
+          }
         };
         try {
           const raw = localStorage.getItem('aervyn_game_settings_v2');

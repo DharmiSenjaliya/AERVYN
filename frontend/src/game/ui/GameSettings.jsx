@@ -1,9 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import {
   Gamepad2,
   Tv,
   Volume2,
-  VolumeX,
   Sliders,
   Eye,
   User,
@@ -12,7 +11,7 @@ import {
   Check,
   Keyboard,
   Trash2,
-  Sparkles
+  Globe
 } from 'lucide-react';
 import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
@@ -22,15 +21,28 @@ import AudioSystem from '../systems/AudioSystem';
 import SaveSystem from '../systems/SaveSystem';
 import GraphicsQualityManager from '../engine/GraphicsQualityManager';
 import { APP_VERSION, APP_ENV } from '../../config/appConfig';
+import { useI18n } from '../../context/I18nContext';
+import { DEFAULT_KEYBINDINGS } from '../../i18n/accessibilitySync';
 
 /**
  * AERVYN: Echoes of Time - Comprehensive 7-Category Game Settings
- * Categories: Gameplay, Graphics, Audio, Controls, Accessibility, Account, Data & Privacy
+ * Categories: Gameplay, Graphics, Audio, Controls, Accessibility & Language, Account, Data & Privacy
  */
 export default function GameSettings({ onClose = () => {} }) {
+  const {
+    t,
+    language,
+    subtitleLanguage,
+    languages,
+    setLanguage,
+    setSubtitleLanguage,
+    restoreDefaultLanguage,
+    updateAccessibility
+  } = useI18n();
   const [activeCategory, setActiveCategory] = useState('gameplay');
   const [controlsModalOpen, setControlsModalOpen] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState(false);
+  const [capturingAction, setCapturingAction] = useState(null);
 
   // Load existing persistent settings
   const [settings, setSettings] = useState(() => {
@@ -59,16 +71,24 @@ export default function GameSettings({ onClose = () => {} }) {
 
       // 4. Controls
       mouseSensitivity: 1.0,
+      mobileSensitivity: 1.0,
       invertY: false,
+      toggleSprint: false,
+      toggleBlock: false,
       mobileOpacity: 80,
+      keybindings: { ...DEFAULT_KEYBINDINGS },
 
       // 5. Accessibility
+      textScale: 1.0,
       reducedMotion: false,
       highContrast: false,
+      screenEffectsIntensity: 'full',
       uiScale: 'normal',
       subtitles: true,
       subtitleSize: 'medium', // 'small' | 'medium' | 'large'
       subtitleBackground: 'subtle', // 'none' | 'subtle' | 'solid'
+      subtitleDurationMin: 2.5,
+      subtitleShowSpeaker: true,
 
       // 6. Data & Privacy
       activeSlot: SaveSystem.getSlot()
@@ -77,17 +97,25 @@ export default function GameSettings({ onClose = () => {} }) {
     try {
       const stored = localStorage.getItem('aervyn_game_settings_v2');
       if (stored) {
-        return { ...defaultSettings, ...JSON.parse(stored) };
+        const parsed = JSON.parse(stored);
+        return {
+          ...defaultSettings,
+          ...parsed,
+          keybindings: {
+            ...DEFAULT_KEYBINDINGS,
+            ...(parsed.keybindings || {})
+          }
+        };
       }
-    } catch {}
+    } catch {
+      // ignore storage quota errors
+    }
 
     return defaultSettings;
   });
 
-  const currentUser = GameState.getState().player;
-
-  // Apply settings to GameState and AudioSystem on save
-  const handleSaveSettings = () => {
+  // Apply settings to GameState, AudioSystem, DOM accessibility CSS, and backend persistence on save
+  const handleSaveSettings = async () => {
     AudioSystem.playInteract?.();
 
     try {
@@ -95,7 +123,9 @@ export default function GameSettings({ onClose = () => {} }) {
       localStorage.setItem('aervyn_graphics_quality', settings.graphicsQuality);
       localStorage.setItem('aervyn_sfx_volume', String(settings.sfxVolume / 100));
       localStorage.setItem('aervyn_sensitivity', String(settings.mouseSensitivity));
-    } catch {}
+    } catch {
+      // ignore storage quota errors
+    }
 
     // Apply audio volumes across all busses
     AudioSystem.setMuted?.(settings.muted);
@@ -106,7 +136,7 @@ export default function GameSettings({ onClose = () => {} }) {
     AudioSystem.setVoiceVolume?.(settings.muted ? 0 : settings.voiceVolume / 100);
     AudioSystem.setUIVolume?.(settings.muted ? 0 : settings.uiVolume / 100);
 
-    // Apply to GameState & GraphicsQualityManager (real WebGL overrides)
+    // Apply to GraphicsQualityManager & GameState (without remounting 3D Canvas)
     GraphicsQualityManager.setQuality(settings.graphicsQuality, {
       shadowsEnabled: settings.shadowsEnabled,
       bloomEffects: settings.bloomEffects,
@@ -118,6 +148,13 @@ export default function GameSettings({ onClose = () => {} }) {
         ...GameState.getState().settings,
         graphicsQuality: settings.graphicsQuality,
         mouseSensitivity: settings.mouseSensitivity,
+        mobileSensitivity: settings.mobileSensitivity,
+        invertY: settings.invertY,
+        toggleSprint: settings.toggleSprint,
+        toggleBlock: settings.toggleBlock,
+        cameraShake: settings.cameraShake,
+        screenEffectsIntensity: settings.screenEffectsIntensity,
+        interactionHints: settings.interactionHints,
         masterVolume: settings.masterVolume / 100,
         sfxVolume: settings.sfxVolume / 100,
         musicVolume: settings.musicVolume / 100,
@@ -126,17 +163,46 @@ export default function GameSettings({ onClose = () => {} }) {
         uiVolume: settings.uiVolume / 100,
         reducedMotion: settings.reducedMotion,
         highContrast: settings.highContrast,
+        textScale: settings.textScale,
         subtitles: settings.subtitles,
         subtitleSize: settings.subtitleSize,
-        subtitleBackground: settings.subtitleBackground
+        subtitleBackground: settings.subtitleBackground,
+        subtitleDurationMin: settings.subtitleDurationMin,
+        subtitleShowSpeaker: settings.subtitleShowSpeaker,
+        keybindings: settings.keybindings
       }
+    });
+
+    await updateAccessibility({
+      textScale: settings.textScale,
+      highContrast: settings.highContrast,
+      reducedMotion: settings.reducedMotion,
+      cameraShake: settings.cameraShake,
+      screenEffectsIntensity: settings.screenEffectsIntensity,
+      subtitles: settings.subtitles,
+      subtitleSize: settings.subtitleSize,
+      subtitleBackground: settings.subtitleBackground,
+      subtitleDurationMin: settings.subtitleDurationMin,
+      subtitleShowSpeaker: settings.subtitleShowSpeaker,
+      mouseSensitivity: settings.mouseSensitivity,
+      mobileSensitivity: settings.mobileSensitivity,
+      invertY: settings.invertY,
+      toggleSprint: settings.toggleSprint,
+      toggleBlock: settings.toggleBlock,
+      masterVolume: settings.masterVolume,
+      musicVolume: settings.musicVolume,
+      sfxVolume: settings.sfxVolume,
+      ambienceVolume: settings.ambienceVolume,
+      voiceVolume: settings.voiceVolume,
+      uiVolume: settings.uiVolume,
+      keybindings: settings.keybindings
     });
 
     setSaveFeedback(true);
     setTimeout(() => {
       setSaveFeedback(false);
       onClose();
-    }, 400);
+    }, 350);
   };
 
   const handleResetDefaults = () => {
@@ -158,13 +224,39 @@ export default function GameSettings({ onClose = () => {} }) {
       uiVolume: 75,
       muted: false,
       mouseSensitivity: 1.0,
+      mobileSensitivity: 1.0,
       invertY: false,
+      toggleSprint: false,
+      toggleBlock: false,
+      textScale: 1.0,
       reducedMotion: false,
       highContrast: false,
+      screenEffectsIntensity: 'full',
       subtitles: true,
       subtitleSize: 'medium',
-      subtitleBackground: 'subtle'
+      subtitleBackground: 'subtle',
+      subtitleDurationMin: 2.5,
+      subtitleShowSpeaker: true,
+      keybindings: { ...DEFAULT_KEYBINDINGS }
     }));
+  };
+
+  const handleKeyCapture = (action, e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.key === 'Escape') {
+      setCapturingAction(null);
+      return;
+    }
+    const normalized = e.key === ' ' ? ' ' : e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    setSettings((prev) => ({
+      ...prev,
+      keybindings: {
+        ...(prev.keybindings || DEFAULT_KEYBINDINGS),
+        [action]: normalized
+      }
+    }));
+    setCapturingAction(null);
   };
 
   const handleClearCache = () => {
@@ -172,18 +264,20 @@ export default function GameSettings({ onClose = () => {} }) {
       try {
         localStorage.removeItem('aervyn_offline_sync_queue');
         alert('Local temporary cache cleared successfully.');
-      } catch {}
+      } catch {
+      // ignore storage quota errors
+    }
     }
   };
 
   const categories = [
-    { id: 'gameplay', label: 'Gameplay', icon: Gamepad2 },
-    { id: 'graphics', label: 'Graphics', icon: Tv },
-    { id: 'audio', label: 'Audio', icon: Volume2 },
-    { id: 'controls', label: 'Controls', icon: Sliders },
-    { id: 'accessibility', label: 'Accessibility', icon: Eye },
-    { id: 'account', label: 'Account', icon: User },
-    { id: 'data', label: 'Data & Privacy', icon: Shield }
+    { id: 'gameplay', label: t('settings.tabs.gameplay', 'Gameplay'), icon: Gamepad2 },
+    { id: 'graphics', label: t('settings.tabs.graphics', 'Graphics'), icon: Tv },
+    { id: 'audio', label: t('settings.tabs.audio', 'Audio'), icon: Volume2 },
+    { id: 'controls', label: t('settings.tabs.controls', 'Controls'), icon: Sliders },
+    { id: 'accessibility', label: t('settings.tabs.accessibility', 'Accessibility & Language'), icon: Eye },
+    { id: 'account', label: t('settings.tabs.account', 'Account'), icon: User },
+    { id: 'data', label: t('settings.tabs.data', 'Data & Privacy'), icon: Shield }
   ];
 
   return (
@@ -543,7 +637,7 @@ export default function GameSettings({ onClose = () => {} }) {
           <>
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: '#FFFFFF', marginBottom: '0.3rem' }}>
-                <span>Camera Orbit Sensitivity</span>
+                <span>{t('settings.mouseSensitivity', 'Camera Orbit Sensitivity')}</span>
                 <span>{settings.mouseSensitivity}x</span>
               </div>
               <input
@@ -557,9 +651,25 @@ export default function GameSettings({ onClose = () => {} }) {
               />
             </div>
 
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: '#FFFFFF', marginBottom: '0.3rem' }}>
+                <span>{t('settings.mobileSensitivity', 'Mobile Touch Sensitivity')}</span>
+                <span>{settings.mobileSensitivity || 1.0}x</span>
+              </div>
+              <input
+                type="range"
+                min="0.4"
+                max="2.5"
+                step="0.1"
+                value={settings.mobileSensitivity || 1.0}
+                onChange={(e) => setSettings({ ...settings, mobileSensitivity: parseFloat(e.target.value) })}
+                style={{ width: '100%', accentColor: 'var(--color-cyan)', cursor: 'pointer' }}
+              />
+            </div>
+
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
-                <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF' }}>Invert Camera Pitch (Y-Axis)</div>
+                <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF' }}>{t('settings.invertY', 'Invert Camera Pitch (Y-Axis)')}</div>
                 <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>Flight-simulator camera control direction</div>
               </div>
               <input
@@ -570,7 +680,97 @@ export default function GameSettings({ onClose = () => {} }) {
               />
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '0.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF' }}>{t('settings.toggleSprint', 'Toggle Sprint Mode')}</div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>Press sprint once instead of holding Shift</div>
+              </div>
+              <input
+                type="checkbox"
+                checked={Boolean(settings.toggleSprint)}
+                onChange={(e) => setSettings({ ...settings, toggleSprint: e.target.checked })}
+                style={{ width: '18px', height: '18px', accentColor: 'var(--color-cyan)', cursor: 'pointer' }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF' }}>{t('settings.toggleBlock', 'Toggle Defend Mode')}</div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>Right-click once to toggle shield block on/off</div>
+              </div>
+              <input
+                type="checkbox"
+                checked={Boolean(settings.toggleBlock)}
+                onChange={(e) => setSettings({ ...settings, toggleBlock: e.target.checked })}
+                style={{ width: '18px', height: '18px', accentColor: 'var(--color-cyan)', cursor: 'pointer' }}
+              />
+            </div>
+
+            {/* Interactive Keybinding Remapper */}
+            <div style={{ padding: '0.75rem', borderRadius: 'var(--radius-sm)', background: 'rgba(15, 23, 42, 0.55)', border: '1px solid var(--border-subtle)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
+                <span style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--color-cyan)' }}>
+                  {t('settings.keybindingsTitle', 'Keyboard Remapping')}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSettings({ ...settings, keybindings: { ...DEFAULT_KEYBINDINGS } })}
+                  style={{
+                    background: 'transparent',
+                    border: '1px solid var(--border-subtle)',
+                    color: 'var(--color-text-muted)',
+                    padding: '0.2rem 0.55rem',
+                    borderRadius: '4px',
+                    fontSize: '0.7rem',
+                    cursor: 'pointer'
+                  }}
+                >
+                  {t('settings.resetKeybindings', 'Reset Keys')}
+                </button>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.45rem' }}>
+                {Object.entries(settings.keybindings || DEFAULT_KEYBINDINGS).map(([action, keyVal]) => {
+                  const isCapturing = capturingAction === action;
+                  const display = keyVal === ' ' ? 'SPACE' : String(keyVal).toUpperCase();
+                  return (
+                    <div
+                      key={action}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        padding: '0.35rem 0.55rem',
+                        background: 'rgba(8, 11, 24, 0.7)',
+                        borderRadius: '4px',
+                        border: '1px solid rgba(255,255,255,0.08)'
+                      }}
+                    >
+                      <span style={{ fontSize: '0.74rem', color: '#E2E8F0', textTransform: 'capitalize' }}>{action}</span>
+                      <button
+                        type="button"
+                        onClick={() => setCapturingAction(action)}
+                        onKeyDown={(e) => isCapturing && handleKeyCapture(action, e)}
+                        style={{
+                          minWidth: '64px',
+                          padding: '0.2rem 0.45rem',
+                          borderRadius: '4px',
+                          fontSize: '0.72rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          background: isCapturing ? 'rgba(245, 185, 66, 0.25)' : 'rgba(0, 217, 255, 0.12)',
+                          border: isCapturing ? '1px solid var(--color-gold)' : '1px solid var(--border-cyan)',
+                          color: isCapturing ? 'var(--color-gold)' : 'var(--color-cyan)'
+                        }}
+                      >
+                        {isCapturing ? t('settings.pressAnyKey', 'Press key...') : display}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '0.25rem' }}>
               <div>
                 <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF' }}>View Complete Keybindings & Layout</div>
                 <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>Review keyboard, mouse, and touch controls</div>
@@ -587,13 +787,114 @@ export default function GameSettings({ onClose = () => {} }) {
           </>
         )}
 
-        {/* 5. ACCESSIBILITY */}
+        {/* 5. ACCESSIBILITY & LANGUAGE */}
         {activeCategory === 'accessibility' && (
           <>
+            {/* Language & Subtitle Localization Controls */}
+            <div style={{ padding: '0.85rem', borderRadius: 'var(--radius-sm)', background: 'rgba(22, 140, 255, 0.08)', border: '1px solid var(--border-cyan)', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.86rem', fontWeight: 700, color: 'var(--color-cyan)' }}>
+                  <Globe size={15} />
+                  {t('settings.languageSection', 'Language & Localization')}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => restoreDefaultLanguage()}
+                  style={{
+                    background: 'transparent',
+                    border: '1px solid var(--border-subtle)',
+                    color: 'var(--color-text-secondary)',
+                    padding: '0.22rem 0.55rem',
+                    borderRadius: '4px',
+                    fontSize: '0.7rem',
+                    cursor: 'pointer'
+                  }}
+                >
+                  {t('settings.restoreDefaultLanguage', 'Restore Default (English)')}
+                </button>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
+                <div>
+                  <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#FFFFFF' }}>{t('settings.uiLanguage', 'Interface Language')}</div>
+                  <div style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)' }}>Applies instantly without reloading 3D scene</div>
+                </div>
+                <select
+                  aria-label={t('settings.uiLanguage', 'Interface Language')}
+                  value={language}
+                  onChange={(e) => setLanguage(e.target.value)}
+                  style={{
+                    background: 'rgba(15, 23, 42, 0.95)',
+                    border: '1px solid var(--border-cyan)',
+                    color: '#FFFFFF',
+                    padding: '0.35rem 0.65rem',
+                    borderRadius: '4px',
+                    fontSize: '0.78rem'
+                  }}
+                >
+                  {languages.map((lang) => (
+                    <option key={lang.code} value={lang.code}>
+                      {lang.nativeName} — {lang.name} ({lang.direction.toUpperCase()})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
+                <div>
+                  <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#FFFFFF' }}>{t('settings.subtitleLanguage', 'Subtitle Language')}</div>
+                  <div style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)' }}>Keep dialogue & cutscene subtitles separate if preferred</div>
+                </div>
+                <select
+                  aria-label={t('settings.subtitleLanguage', 'Subtitle Language')}
+                  value={subtitleLanguage}
+                  onChange={(e) => setSubtitleLanguage(e.target.value)}
+                  style={{
+                    background: 'rgba(15, 23, 42, 0.95)',
+                    border: '1px solid var(--border-subtle)',
+                    color: '#FFFFFF',
+                    padding: '0.35rem 0.65rem',
+                    borderRadius: '4px',
+                    fontSize: '0.78rem'
+                  }}
+                >
+                  {languages.map((lang) => (
+                    <option key={lang.code} value={lang.code}>
+                      {lang.nativeName} ({lang.code.toUpperCase()})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
-                <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF' }}>Reduced Motion Mode</div>
-                <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>Diminish camera vibrations and fast background rotations</div>
+                <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF' }}>{t('accessibility.textScale', 'Interface Text Size Scale')}</div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>Scales readable UI text proportionally</div>
+              </div>
+              <select
+                value={String(settings.textScale || 1.0)}
+                onChange={(e) => setSettings({ ...settings, textScale: parseFloat(e.target.value) })}
+                style={{
+                  background: 'rgba(15, 23, 42, 0.9)',
+                  border: '1px solid var(--border-subtle)',
+                  color: '#FFFFFF',
+                  padding: '0.35rem 0.65rem',
+                  borderRadius: '4px',
+                  fontSize: '0.78rem'
+                }}
+              >
+                <option value="0.9">90% (Compact)</option>
+                <option value="1">100% (Standard)</option>
+                <option value="1.15">115% (Large)</option>
+                <option value="1.3">130% (Extra Large)</option>
+              </select>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF' }}>{t('accessibility.reducedMotion', 'Reduced Motion Mode')}</div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>Diminish camera vibrations and fast transitions</div>
               </div>
               <input
                 type="checkbox"
@@ -605,8 +906,31 @@ export default function GameSettings({ onClose = () => {} }) {
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
-                <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF' }}>High Contrast Text & Badges</div>
-                <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>Sharpen HUD typography against 3D environments</div>
+                <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF' }}>{t('accessibility.screenEffectsIntensity', 'Temporal Screen Effects Intensity')}</div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>Control flash/vignette intensity during Time Freeze & Rewind</div>
+              </div>
+              <select
+                value={settings.screenEffectsIntensity || 'full'}
+                onChange={(e) => setSettings({ ...settings, screenEffectsIntensity: e.target.value })}
+                style={{
+                  background: 'rgba(15, 23, 42, 0.9)',
+                  border: '1px solid var(--border-subtle)',
+                  color: '#FFFFFF',
+                  padding: '0.35rem 0.65rem',
+                  borderRadius: '4px',
+                  fontSize: '0.78rem'
+                }}
+              >
+                <option value="full">{t('accessibility.effectsFull', 'Full')}</option>
+                <option value="reduced">{t('accessibility.effectsReduced', 'Reduced')}</option>
+                <option value="off">{t('accessibility.effectsOff', 'Off')}</option>
+              </select>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF' }}>{t('accessibility.highContrast', 'High Contrast Text & Borders')}</div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>{t('accessibility.colorBlindSafeDesc', 'Sharpen HUD typography, high-contrast outlines, and color-independent indicators')}</div>
               </div>
               <input
                 type="checkbox"
@@ -618,8 +942,8 @@ export default function GameSettings({ onClose = () => {} }) {
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
-                <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF' }}>Story Subtitles</div>
-                <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>Display dialogues and lore transmissions on-screen</div>
+                <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF' }}>{t('accessibility.subtitlesEnabled', 'Story Subtitles')}</div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>Display dialogues and cutscene captions on-screen</div>
               </div>
               <input
                 type="checkbox"
@@ -633,8 +957,8 @@ export default function GameSettings({ onClose = () => {} }) {
               <>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
-                    <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF' }}>Subtitle Text Scale</div>
-                    <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>Dialogue font size for optimal readability</div>
+                    <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF' }}>{t('accessibility.subtitleSize', 'Subtitle Text Scale')}</div>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>Dialogue & cutscene caption font size</div>
                   </div>
                   <select
                     value={settings.subtitleSize || 'medium'}
@@ -648,15 +972,15 @@ export default function GameSettings({ onClose = () => {} }) {
                       fontSize: '0.78rem'
                     }}
                   >
-                    <option value="small">Small (90%)</option>
-                    <option value="medium">Medium (Standard)</option>
-                    <option value="large">Large (120%)</option>
+                    <option value="small">{t('accessibility.small', 'Small')}</option>
+                    <option value="medium">{t('accessibility.medium', 'Medium')}</option>
+                    <option value="large">{t('accessibility.large', 'Large')}</option>
                   </select>
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
-                    <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF' }}>Subtitle Backdrop Contrast</div>
+                    <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF' }}>{t('accessibility.subtitleBackground', 'Subtitle Backdrop Contrast')}</div>
                     <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>Background opacity for dialogue readability</div>
                   </div>
                   <select
@@ -671,10 +995,23 @@ export default function GameSettings({ onClose = () => {} }) {
                       fontSize: '0.78rem'
                     }}
                   >
-                    <option value="none">Translucent (Minimal)</option>
-                    <option value="subtle">Subtle Blur (Standard)</option>
-                    <option value="solid">High-Contrast Solid</option>
+                    <option value="none">{t('accessibility.none', 'Translucent')}</option>
+                    <option value="subtle">{t('accessibility.subtle', 'Subtle Blur')}</option>
+                    <option value="solid">{t('accessibility.solid', 'High-Contrast Solid')}</option>
                   </select>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div>
+                    <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF' }}>{t('accessibility.subtitleSpeakerNames', 'Show Speaker Name Badges')}</div>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>Identify active speaker beside dialogue lines</div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={settings.subtitleShowSpeaker !== false}
+                    onChange={(e) => setSettings({ ...settings, subtitleShowSpeaker: e.target.checked })}
+                    style={{ width: '18px', height: '18px', accentColor: 'var(--color-cyan)', cursor: 'pointer' }}
+                  />
                 </div>
               </>
             )}
@@ -783,15 +1120,15 @@ export default function GameSettings({ onClose = () => {} }) {
         }}
       >
         <Button variant="ghost" size="sm" icon={RotateCcw} onClick={handleResetDefaults}>
-          Reset Defaults
+          {t('common.restoreDefault', 'Reset Defaults')}
         </Button>
 
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           <Button variant="secondary" size="sm" onClick={onClose}>
-            Cancel
+            {t('common.cancel', 'Cancel')}
           </Button>
           <Button variant="cyan" size="sm" icon={Check} onClick={handleSaveSettings}>
-            {saveFeedback ? 'Settings Applied!' : 'Save Settings'}
+            {saveFeedback ? t('notifications.preferencesSaved', 'Settings Applied!') : t('settings.saveAndClose', 'Save Settings')}
           </Button>
         </div>
       </div>

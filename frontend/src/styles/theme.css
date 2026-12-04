@@ -247,3 +247,87 @@ html, body {
 .animate-spin-reverse {
   animation: timeRotateReverse 15s linear infinite;
 }
+
+/* ==========================================================================
+   Global Accessibility, Text Scale, High Contrast & RTL Support
+   ========================================================================== */
+:root {
+  --aervyn-text-scale: 1;
+}
+
+html {
+  font-size: calc(16px * var(--aervyn-text-scale, 1));
+}
+
+/* Multi-script clean font fallback stack for Gujarati, Hindi, Japanese, Arabic, Latin */
+html[lang='gu'] body {
+  font-family: 'Noto Sans Gujarati', 'Shruti', 'Nirmala UI', 'Inter', system-ui, sans-serif;
+}
+
+html[lang='hi'] body {
+  font-family: 'Noto Sans Devanagari', 'Mangal', 'Nirmala UI', 'Inter', system-ui, sans-serif;
+}
+
+html[lang='ja'] body {
+  font-family: 'Noto Sans JP', 'Yu Gothic UI', 'Meiryo', 'Inter', sans-serif;
+}
+
+html[lang='ar'] body {
+  font-family: 'Noto Sans Arabic', 'Tahoma', 'Segoe UI', 'Inter', sans-serif;
+}
+
+/* High-Contrast Accessibility Mode */
+html.aervyn-high-contrast {
+  --bg-primary: #03050a;
+  --bg-secondary: #070b14;
+  --bg-surface: #0b1120;
+  --bg-glass: rgba(6, 10, 22, 0.96);
+  --color-text: #ffffff;
+  --color-text-secondary: #e2ecf8;
+  --color-text-muted: #c2d2e8;
+  --color-cyan: #5ce8ff;
+  --color-gold: #ffd56b;
+  --border-subtle: rgba(255, 255, 255, 0.42);
+  --border-cyan: rgba(92, 232, 255, 0.85);
+}
+
+html.aervyn-high-contrast *:focus-visible {
+  outline: 3px solid #ffd56b !important;
+  outline-offset: 2px;
+}
+
+html.aervyn-high-contrast .glass-panel,
+html.aervyn-high-contrast .glass-panel-cyan {
+  border-width: 2px;
+}
+
+/* Explicit User Reduced-Motion Preference */
+html.aervyn-reduced-motion *,
+html.aervyn-reduced-motion *::before,
+html.aervyn-reduced-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Right-to-Left (RTL) Readiness Support without breaking LTR/3D Canvas */
+html[dir='rtl'] body {
+  direction: rtl;
+  text-align: right;
+}
+
+html[dir='rtl'] canvas,
+html[dir='rtl'] .aervyn-ltr-preserve {
+  direction: ltr;
+}
+
+/* Color-Independent Status Badge Indicator */
+.aervyn-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 700;
+  border-width: 1px;
+  border-style: solid;
+}

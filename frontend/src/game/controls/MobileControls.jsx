@@ -3,6 +3,7 @@ import { ArrowUp, Zap, Sparkles, Shield, Wind, Disc } from 'lucide-react';
 import VirtualJoystick from './VirtualJoystick';
 import InteractionSystem from '../systems/InteractionSystem';
 import ChronoAbilityManager from '../abilities/ChronoAbilityManager';
+import GameState from '../engine/GameState';
 
 /**
  * Mobile Touch Controls Overlay
@@ -36,10 +37,11 @@ export default function MobileControls({
     touchLookRef.current.lastX = touch.clientX;
     touchLookRef.current.lastY = touch.clientY;
 
-    // Dispatch touch look delta to camera
+    // Dispatch touch look delta scaled by mobileSensitivity
+    const mobileSens = GameState.getState()?.settings?.mobileSensitivity || 1.0;
     window.dispatchEvent(
       new CustomEvent('aervyn:touch-camera', {
-        detail: { dx: dx * 0.005, dy: dy * 0.005 }
+        detail: { dx: dx * 0.005 * mobileSens, dy: dy * 0.005 * mobileSens }
       })
     );
   };
@@ -259,6 +261,7 @@ export default function MobileControls({
           <div style={{ display: 'flex', gap: '0.85rem' }}>
             {/* Sprint Toggle Button */}
             <button
+              aria-label="Toggle Sprint"
               onTouchStart={(e) => {
                 e.stopPropagation();
                 onSprintToggle();
@@ -283,6 +286,7 @@ export default function MobileControls({
 
             {/* Jump Button */}
             <button
+              aria-label="Jump"
               onTouchStart={(e) => {
                 e.stopPropagation();
                 onJump();

@@ -5,6 +5,17 @@ All notable changes to the *AERVYN: ECHOES OF TIME* codebase are documented here
 
 ---
 
+## [Global Localization, Multi-Language & Accessibility] — 2026-12-04 (Prompt 43)
+**Baseline:** `1.1.2` Commercial Core + `1.2.0-framework` Expansion Architecture
+
+### Implemented
+- **Backend Localization & Preferences Layer (`2026_12_04_300001_create_localization_and_accessibility_tables.php`, `Language`, `TranslationEntry`, `LocalizationController`, `AdminLocalizationController`):** Added `languages` and `translation_entries` tables (`draft`, `pending_review`, `approved`, `published`), extended `users` with `preferred_locale`, `subtitle_locale`, and JSON `accessibility_preferences`, exposed public `/api/localization/config` and `/api/localization/bundle/{code}`, authenticated player `GET/PUT /api/player/preferences`, and least-privilege `role:game_manager` `/api/admin/localization/*` endpoints.
+- **Modular Lazy Frontend i18n (`src/i18n/`, `I18nContext.jsx`, `LanguageSwitcher.jsx`):** Added per-locale lazy JSON packs (`en`, `gu`, `hi`, `es`, `fr`, `de`, `ja`, `pt`, plus RTL `ar`) loaded dynamically via `import()` with automatic English fallback, zero WebGL `<Canvas>` reload on switch, separate UI vs subtitle language support, `Intl` date/number/percent/decimal formatting, multi-script font stacks, and `dir="rtl"` HTML readiness.
+- **Accessibility, Subtitles & Remappable Controls (`theme.css`, `GameSettings.jsx`, `DesktopControls.js`, `MobileControls.jsx`, `CinematicCamera.js`, `ThirdPersonCamera.jsx`, `TemporalScreenEffects.jsx`, `DialogueOverlay.jsx`, `CutsceneOverlay.jsx`, `GameHUD.jsx`, `PauseMenu.jsx`, `ProfilePage.jsx`):** Wired interface text scale (`90%–130%`), high-contrast CSS mode, reduced-motion kill-switch, real `cameraShake` suppression, `screenEffectsIntensity` (`full|reduced|off`), customizable dialogue & cutscene subtitles, toggle sprint/defend modes, mobile touch sensitivity, and 11 remappable desktop keybindings.
+- **Admin Localization Console & Docs (`AdminLocalizationPage.jsx` at `/admin/localization`, `docs/LOCALIZATION_SYSTEM.md`, `docs/TRANSLATION_WORKFLOW.md`, `docs/ACCESSIBILITY_GUIDE.md`, `docs/GLOBAL_READINESS_REPORT.md`):** Added language toggles, default switching, missing-key inspection, live preview, and approval workflow controls alongside `LocalizationAndAccessibilityTest`.
+
+---
+
 ## [Privacy, Data Governance & User Rights] — 2026-12-04 (Prompt 42: Consents, Export, Deletion, Retention & RBAC)
 **Baseline:** `1.1.2` Commercial Core + `1.2.0-framework` Expansion Architecture
 

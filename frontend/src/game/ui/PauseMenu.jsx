@@ -24,6 +24,8 @@ import AudioSystem from '../systems/AudioSystem';
 import SaveSystem from '../systems/SaveSystem';
 import GameSettings from './GameSettings';
 import ControlsModal from './ControlsModal';
+import LanguageSwitcher from '../../components/common/LanguageSwitcher';
+import { useI18n } from '../../context/I18nContext';
 
 /**
  * AERVYN: Echoes of Time - Premium Pause Menu
@@ -31,6 +33,7 @@ import ControlsModal from './ControlsModal';
  * Controls, Settings, Journal, Inventory, and Safe Quit confirmation.
  */
 export default function PauseMenu({ onResume = () => {}, onExitToMenu = () => {} }) {
+  const { t } = useI18n();
   const [modalMode, setModalMode] = useState(null); // 'settings' | 'controls' | 'quit_confirm'
   const [saveStatus, setSaveStatus] = useState('idle'); // 'idle' | 'saving' | 'saved'
   const [saveMessage, setSaveMessage] = useState('');
@@ -112,9 +115,10 @@ export default function PauseMenu({ onResume = () => {}, onExitToMenu = () => {}
           <Logo size="md" glow={true} showTagline={true} />
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'center', gap: '0.5rem', marginBottom: '0.4rem' }}>
-          <Badge variant="cyan" size="sm">CONTINUUM SUSPENDED</Badge>
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.4rem' }}>
+          <Badge variant="cyan" size="sm">{t('menu.continuumPaused', 'CONTINUUM SUSPENDED')}</Badge>
           <Badge variant="violet" size="sm">SLOT {activeSlot}</Badge>
+          <LanguageSwitcher compact showDirectionBadge />
         </div>
 
         <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginBottom: '1.5rem' }}>
@@ -134,7 +138,7 @@ export default function PauseMenu({ onResume = () => {}, onExitToMenu = () => {}
               onResume();
             }}
           >
-            Resume Game
+            {t('menu.resumeGame', 'Resume Game')}
           </Button>
 
           {/* Save Now Button with Live State Feedback */}
@@ -173,10 +177,10 @@ export default function PauseMenu({ onResume = () => {}, onExitToMenu = () => {}
             }}
           >
             {saveStatus === 'saving'
-              ? 'Saving to Cloud...'
+              ? t('menu.saving', 'Saving to Cloud...')
               : saveStatus === 'saved' || saveStatus === 'error' || saveStatus === 'retrying'
               ? saveMessage
-              : `Save Now (Slot ${activeSlot})`}
+              : `${t('menu.cloudSave', 'Save Now')} (Slot ${activeSlot})`}
           </Button>
 
           {/* Restart from Checkpoint */}
@@ -187,7 +191,7 @@ export default function PauseMenu({ onResume = () => {}, onExitToMenu = () => {}
             icon={RotateCcw}
             onClick={handleRestartCheckpoint}
           >
-            Restart from Checkpoint
+            {t('menu.restartCheckpoint', 'Restart from Checkpoint')}
           </Button>
 
           {/* Collectibles & Secrets Tracker */}
@@ -201,7 +205,7 @@ export default function PauseMenu({ onResume = () => {}, onExitToMenu = () => {}
               window.dispatchEvent(new CustomEvent('aervyn:open-collectibles'));
             }}
           >
-            Collectibles & Secrets [C]
+            {t('menu.collectibles', 'Collectibles & Secrets')} [C]
           </Button>
 
           {/* World Mastery & Completion */}
@@ -215,7 +219,7 @@ export default function PauseMenu({ onResume = () => {}, onExitToMenu = () => {}
               window.dispatchEvent(new CustomEvent('aervyn:open-world-completion'));
             }}
           >
-            World Mastery & Completion [M]
+            {t('menu.worldMastery', 'World Mastery & Completion')} [M]
           </Button>
 
           {/* Replay Protocols & Trials */}
@@ -243,7 +247,7 @@ export default function PauseMenu({ onResume = () => {}, onExitToMenu = () => {}
               setModalMode('controls');
             }}
           >
-            Game Controls & Bindings
+            {t('menu.controls', 'Game Controls & Bindings')}
           </Button>
 
           {/* Game Settings */}
@@ -257,7 +261,7 @@ export default function PauseMenu({ onResume = () => {}, onExitToMenu = () => {}
               setModalMode('settings');
             }}
           >
-            Settings (Audio / Graphics / Controls)
+            {t('menu.settings', 'Settings (Audio / Language / Accessibility)')}
           </Button>
 
           {/* Story Journal Trigger */}

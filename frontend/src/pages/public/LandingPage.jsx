@@ -44,6 +44,7 @@ import Badge from '../../components/common/Badge';
 import CinematicTrailerPlayer from '../../game/cinematics/CinematicTrailerPlayer';
 import { useAudio } from '../../context/AudioContext';
 import { useBranding } from '../../context/BrandingContext';
+import { useI18n } from '../../context/I18nContext';
 import api from '../../services/api';
 import { APP_VERSION } from '../../config/appConfig';
 
@@ -56,6 +57,7 @@ import { APP_VERSION } from '../../config/appConfig';
 export default function LandingPage() {
   const { playClick, playPortal } = useAudio();
   const { branding } = useBranding();
+  const { t, language } = useI18n();
 
   // Dynamic Product Content from Admin CMS
   const [content, setContent] = useState({
@@ -445,10 +447,10 @@ export default function LandingPage() {
 
           <div style={{ display: 'flex', justifyContent: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1.25rem' }}>
             <Badge variant="cyan" size="md">
-              COMMERCIAL 3D WEB ADVENTURE • B2B TURNKEY PACKAGE
+              {t('landing.badgeCommercial', 'COMMERCIAL 3D WEB ADVENTURE • B2B TURNKEY PACKAGE')}
             </Badge>
             <Badge variant="purple" size="md">
-              B2B LICENSING &amp; SOURCE PACKAGES • LARAVEL + THREE.JS
+              {t('landing.badgeTurnkey', 'B2B LICENSING & SOURCE PACKAGES • LARAVEL + THREE.JS')}
             </Badge>
           </div>
 
@@ -464,7 +466,7 @@ export default function LandingPage() {
               textShadow: '0 0 25px rgba(0, 217, 255, 0.4)'
             }}
           >
-            {content.tagline}
+            {language === 'en' ? content.tagline : t('landing.tagline', content.tagline)}
           </h1>
 
           <p
@@ -476,7 +478,7 @@ export default function LandingPage() {
               margin: '0 auto 2.5rem auto'
             }}
           >
-            {content.intro_text}
+            {language === 'en' ? content.intro_text : t('landing.introText', content.intro_text)}
           </p>
 
           {/* Main Action CTAs */}
@@ -492,55 +494,55 @@ export default function LandingPage() {
           >
             <Link to="/demo" onClick={() => { playPortal(); playClick(); }}>
               <Button variant="cyan" size="lg" icon={Sparkles} style={{ background: 'linear-gradient(135deg, var(--color-cyan), #7047ff)', fontWeight: 800 }}>
-                PLAY DEMO
+                {t('landing.playDemo', 'PLAY DEMO')}
               </Button>
             </Link>
 
             <a href="#overview" onClick={playClick}>
               <Button variant="outline" size="lg" icon={Globe}>
-                EXPLORE PRODUCT
+                {t('landing.exploreProduct', 'EXPLORE PRODUCT')}
               </Button>
             </a>
 
             <a href="#inquiry" onClick={playClick}>
               <Button variant="ghost" size="lg" icon={Send} style={{ border: '1px solid var(--border-gold)', color: 'var(--color-gold)' }}>
-                REQUEST BUYER PACKAGE
+                {t('landing.requestPackage', 'REQUEST BUYER PACKAGE')}
               </Button>
             </a>
 
             <Link to="/buyer-demo" onClick={playClick}>
               <Button variant="outline" size="lg" icon={Play} className="border-cyan-400 text-cyan-300">
-                BUYER DEMO ROOM
+                {t('landing.buyerDemoRoom', 'BUYER DEMO ROOM')}
               </Button>
             </Link>
 
             <a href="#trailer" onClick={() => { playPortal(); playClick(); }}>
               <Button variant="ghost" size="lg" icon={Video} style={{ border: '1px solid var(--border-cyan)', color: '#bae6fd' }}>
-                IN-ENGINE TRAILER
+                {t('landing.trailerBtn', 'IN-ENGINE TRAILER')}
               </Button>
             </a>
 
             <Link to="/presentation" onClick={playClick}>
               <Button variant="ghost" size="lg" icon={Monitor} style={{ border: '1px solid var(--border-purple)', color: '#d8b4fe' }}>
-                BUYER PRESENTATION
+                {t('landing.presentationBtn', 'BUYER PRESENTATION')}
               </Button>
             </Link>
           </div>
 
           {/* Secondary Quick Jump Navigation Links */}
           <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '1.25rem', fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>
-            <a href="#worlds" className="hover:text-cyan-400 transition-colors">4 Story Worlds</a>
+            <a href="#worlds" className="hover:text-cyan-400 transition-colors">{t('landing.quickWorlds', '4 Story Worlds')}</a>
             <span>•</span>
-            <a href="#mechanics" className="hover:text-cyan-400 transition-colors">Gameplay Mechanics</a>
+            <a href="#mechanics" className="hover:text-cyan-400 transition-colors">{t('landing.quickMechanics', 'Gameplay Mechanics')}</a>
             <span>•</span>
-            <a href="#gallery" className="hover:text-cyan-400 transition-colors">Screenshot Gallery</a>
+            <a href="#gallery" className="hover:text-cyan-400 transition-colors">{t('landing.quickGallery', 'Screenshot Gallery')}</a>
             <span>•</span>
-            <a href="#packages" className="hover:text-cyan-400 transition-colors">Package Tiers</a>
+            <a href="#packages" className="hover:text-cyan-400 transition-colors">{t('landing.quickPackages', 'Package Tiers')}</a>
             <span>•</span>
-            <a href="#specs" className="hover:text-cyan-400 transition-colors">System Specs</a>
+            <a href="#specs" className="hover:text-cyan-400 transition-colors">{t('landing.quickSpecs', 'System Specs')}</a>
             <span>•</span>
             <Link to="/brochure" className="text-cyan-400 font-semibold hover:underline flex items-center gap-1">
-              <FileText className="w-3.5 h-3.5" /> Printable Brochure
+              <FileText className="w-3.5 h-3.5" /> {t('landing.quickBrochure', 'Printable Brochure')}
             </Link>
           </div>
         </div>
@@ -551,10 +553,10 @@ export default function LandingPage() {
         <div className="app-container">
           <div style={{ maxWidth: '880px', margin: '0 auto', textAlign: 'center' }}>
             <Badge variant="cyan" size="sm" style={{ marginBottom: '1rem' }}>
-              CINEMATIC PRELUDE
+              {t('landing.preludeBadge', 'CINEMATIC PRELUDE')}
             </Badge>
             <h2 style={{ fontSize: '2.2rem', color: '#FFFFFF', marginBottom: '1.25rem' }}>
-              The Mystery of the Fractured Continuum
+              {t('landing.preludeTitle', 'The Mystery of the Fractured Continuum')}
             </h2>
             <p style={{ fontSize: '1.05rem', lineHeight: 1.8, color: 'var(--color-text-secondary)', marginBottom: '1.5rem' }}>
               When an ancient temporal catalyst—the <strong>Chrono Keystone</strong>—shattered into chronological fragments, the flow of linear time collapsed. Ancient kingdoms were frozen in eternal stasis, modern metropolises split under temporal seismic tremors, and cybernetic futures fractured into paradox loops.

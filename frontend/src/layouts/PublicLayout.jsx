@@ -3,9 +3,11 @@ import { Outlet, Link, useLocation } from 'react-router-dom';
 import { Volume2, VolumeX, Menu, X, Play, Compass, BookOpen, Shield, Sparkles } from 'lucide-react';
 import Logo from '../components/common/Logo';
 import Button from '../components/common/Button';
+import LanguageSwitcher from '../components/common/LanguageSwitcher';
 import { useAudio } from '../context/AudioContext';
 import { useAuth } from '../context/AuthContext';
 import { useBranding } from '../context/BrandingContext';
+import { useI18n } from '../context/I18nContext';
 
 /**
  * Public Website Layout
@@ -17,16 +19,17 @@ export default function PublicLayout() {
   const { muted, toggleMute, playClick } = useAudio();
   const { user, isAuthenticated } = useAuth();
   const { branding } = useBranding();
+  const { t } = useI18n();
   const location = useLocation();
 
   const navLinks = [
-    { label: 'Home', path: '/' },
-    { label: 'Trailer', path: '/trailer' },
-    { label: 'Worlds', path: '/#worlds' },
-    { label: 'Gallery', path: '/#gallery' },
-    { label: 'Presentation', path: '/presentation' },
-    { label: 'Demo', path: '/demo' },
-    { label: 'Inquiries', path: '/#inquiry' },
+    { label: t('nav.home', 'Home'), path: '/' },
+    { label: t('nav.trailer', 'Trailer'), path: '/trailer' },
+    { label: t('nav.worlds', 'Worlds'), path: '/#worlds' },
+    { label: t('nav.gallery', 'Gallery'), path: '/#gallery' },
+    { label: t('nav.presentation', 'Presentation'), path: '/presentation' },
+    { label: t('nav.demo', 'Demo'), path: '/demo' },
+    { label: t('nav.inquiries', 'Inquiries'), path: '/#inquiry' },
   ];
 
   const handleNavClick = () => {
@@ -47,7 +50,7 @@ export default function PublicLayout() {
     >
       {/* Accessibility Skip Link */}
       <a href="#main-content" className="skip-to-content">
-        Skip to Main Content
+        {t('nav.skipToContent', 'Skip to Main Content')}
       </a>
 
       {/* Top Navigation Bar */}
@@ -104,7 +107,8 @@ export default function PublicLayout() {
           </nav>
 
           {/* Actions & Play CTA */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <LanguageSwitcher compact showDirectionBadge />
             {/* Audio Toggle */}
             <button
               onClick={() => {
@@ -134,19 +138,19 @@ export default function PublicLayout() {
             {isAuthenticated ? (
               <Link to="/player/dashboard" onClick={playClick}>
                 <Button variant="cyan" size="sm" icon={Compass}>
-                  Dashboard
+                  {t('nav.dashboard', 'Dashboard')}
                 </Button>
               </Link>
             ) : (
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                 <Link to="/login" onClick={playClick} className="hide-mobile">
                   <Button variant="ghost" size="sm">
-                    Sign In
+                    {t('nav.login', 'Sign In')}
                   </Button>
                 </Link>
                 <Link to="/play" onClick={playClick}>
                   <Button variant="cyan" size="sm" icon={Play}>
-                    Play Now
+                    {t('nav.playNow', 'Play Now')}
                   </Button>
                 </Link>
               </div>
@@ -204,12 +208,12 @@ export default function PublicLayout() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginTop: '0.5rem' }}>
                 <Link to="/login" onClick={handleNavClick}>
                   <Button variant="secondary" fullWidth>
-                    Sign In
+                    {t('auth.signIn', 'Sign In')}
                   </Button>
                 </Link>
                 <Link to="/register" onClick={handleNavClick}>
                   <Button variant="gold" fullWidth>
-                    Create Account
+                    {t('auth.createAccount', 'Create Account')}
                   </Button>
                 </Link>
               </div>
@@ -265,49 +269,49 @@ export default function PublicLayout() {
                   lineHeight: 1.6
                 }}
               >
-                CHANGE THE PAST. SURVIVE THE PRESENT. DISCOVER THE FUTURE.
+                {t('landing.tagline', 'CHANGE THE PAST. SURVIVE THE PRESENT. DISCOVER THE FUTURE.')}
               </p>
               <p style={{ marginTop: '0.5rem', fontSize: '0.8rem', color: 'var(--color-text-dim)' }}>
-                A premium, story-driven 3D time-travel adventure powered by Three.js and Laravel 12.
+                {t('footer.description', 'A premium, story-driven 3D time-travel adventure powered by Three.js and Laravel 12.')}
               </p>
             </div>
 
             {/* Column 2: Timelines / Worlds */}
             <div>
               <h4 style={{ fontSize: '0.95rem', letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--color-cyan)', marginBottom: '1rem' }}>
-                Timelines
+                {t('footer.timelines', 'Timelines')}
               </h4>
               <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-                <li><a href="/#worlds" style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>World 1: The Lost Kingdom</a></li>
-                <li><a href="/#worlds" style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>World 2: The Broken Present</a></li>
-                <li><a href="/#worlds" style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>World 3: The Future Collapse</a></li>
-                <li><a href="/#worlds" style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>World 4: The Forgotten Timeline</a></li>
+                <li><a href="/#worlds" style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>{t('footer.world1', 'World 1: The Lost Kingdom')}</a></li>
+                <li><a href="/#worlds" style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>{t('footer.world2', 'World 2: The Broken Present')}</a></li>
+                <li><a href="/#worlds" style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>{t('footer.world3', 'World 3: The Fractured Future')}</a></li>
+                <li><a href="/#worlds" style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>{t('footer.world4', 'World 4: The Last Timeline')}</a></li>
               </ul>
             </div>
 
             {/* Column 3: Navigation */}
             <div>
               <h4 style={{ fontSize: '0.95rem', letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--color-cyan)', marginBottom: '1rem' }}>
-                Navigation
+                {t('footer.navigation', 'Navigation')}
               </h4>
               <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-                <li><Link to="/play" style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>Launch 3D Game</Link></li>
-                <li><Link to="/login" style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>Player Sign In</Link></li>
-                <li><Link to="/register" style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>Register Account</Link></li>
-                <li><Link to="/privacy" style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>Privacy Policy</Link></li>
-                <li><Link to="/terms" style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>Terms of Service</Link></li>
-                <li><Link to="/cookies" style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>Cookie Policy</Link></li>
-                <li><Link to="/admin/login" style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>Admin Portal</Link></li>
+                <li><Link to="/play" style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>{t('footer.launch3d', 'Launch 3D Game')}</Link></li>
+                <li><Link to="/login" style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>{t('footer.playerLogin', 'Player Sign In')}</Link></li>
+                <li><Link to="/register" style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>{t('footer.registerAccount', 'Register Account')}</Link></li>
+                <li><Link to="/privacy" style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>{t('footer.privacyPolicy', 'Privacy Policy')}</Link></li>
+                <li><Link to="/terms" style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>{t('footer.termsOfService', 'Terms of Service')}</Link></li>
+                <li><Link to="/cookies" style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>{t('footer.cookiePolicy', 'Cookie Policy')}</Link></li>
+                <li><Link to="/admin/login" style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>{t('footer.adminPortal', 'Admin Portal')}</Link></li>
               </ul>
             </div>
 
             {/* Column 4: Experience & Specifications */}
             <div>
               <h4 style={{ fontSize: '0.95rem', letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--color-gold)', marginBottom: '1rem' }}>
-                Platform
+                {t('footer.platform', 'Platform')}
               </h4>
               <p style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', lineHeight: 1.5 }}>
-                Optimized for Desktop, Laptop, Tablet, and Mobile browsers with gamepad, keyboard/mouse, and virtual touch controls.
+                {t('footer.platformDesc', 'Optimized for Desktop, Laptop, Tablet, and Mobile browsers with keyboard/mouse and virtual touch controls.')}
               </p>
               <div style={{ marginTop: '1rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                 <span style={{ fontSize: '0.72rem', padding: '0.2rem 0.6rem', background: 'rgba(255, 255, 255, 0.05)', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}>WebGL 2.0</span>

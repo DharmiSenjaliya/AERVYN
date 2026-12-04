@@ -5,6 +5,7 @@
  */
 
 import * as THREE from 'three';
+import GameState from '../engine/GameState';
 
 class CinematicCameraSystem {
   constructor() {
@@ -116,15 +117,19 @@ class CinematicCameraSystem {
     this.currentPos.lerp(this.desiredPos, this.lerpSpeed * delta);
     this.currentTarget.lerp(this.desiredTarget, this.lerpSpeed * delta);
 
-    // Apply optional camera shake (reusing pre-allocated vector)
+    // Apply optional camera shake only when cameraShake is enabled and reducedMotion is off
     this.shakeOffset.set(0, 0, 0);
-    if (this.shakeIntensity > 0) {
+    const settings = GameState.getState()?.settings || {};
+    const allowShake = settings.cameraShake !== false && !settings.reducedMotion;
+    if (this.shakeIntensity > 0 && allowShake) {
       this.shakeOffset.set(
         (Math.random() - 0.5) * this.shakeIntensity,
         (Math.random() - 0.5) * this.shakeIntensity,
         (Math.random() - 0.5) * this.shakeIntensity
       );
       this.shakeIntensity = Math.max(0, this.shakeIntensity - delta * 0.5);
+    } else if (!allowShake) {
+      this.shakeIntensity = 0;
     }
 
     camera.position.copy(this.currentPos).add(this.shakeOffset);

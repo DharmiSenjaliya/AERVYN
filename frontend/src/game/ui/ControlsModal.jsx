@@ -14,23 +14,40 @@ import {
 import Modal from '../../components/common/Modal';
 import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
+import GameState from '../engine/GameState';
+import { useI18n } from '../../context/I18nContext';
+
+function formatKeyLabel(keyVal) {
+  if (!keyVal) return '?';
+  if (keyVal === ' ') return 'Spacebar';
+  if (keyVal.length === 1) return keyVal.toUpperCase();
+  return keyVal;
+}
 
 /**
  * AERVYN: Echoes of Time - Game Controls & Keybindings Modal
  * Comprehensive layout for Desktop (Keyboard/Mouse) and Mobile (Touch/Virtual Joystick).
  */
 export default function ControlsModal({ isOpen, onClose = () => {} }) {
+  const { t } = useI18n();
   const [platformTab, setPlatformTab] = useState('desktop'); // 'desktop' | 'mobile'
+  const binds = GameState.getState()?.settings?.keybindings || {};
 
   const desktopControls = [
-    { key: 'W / A / S / D', action: 'Move Explorer', desc: 'Forward, backward, strafe left, strafe right across temporal terrain' },
+    {
+      key: `${formatKeyLabel(binds.forward || 'w')} / ${formatKeyLabel(binds.left || 'a')} / ${formatKeyLabel(binds.backward || 's')} / ${formatKeyLabel(binds.right || 'd')}`,
+      action: 'Move Explorer',
+      desc: 'Forward, backward, strafe left, strafe right across temporal terrain'
+    },
     { key: 'Mouse Orbit', action: 'Camera Orbit / Look', desc: 'Pan camera 360° around your character to observe timeline vistas' },
-    { key: 'Spacebar', action: 'Jump / Ascend', desc: 'Vault over ancient obstacles, leap across fractured platforms' },
-    { key: 'Left Shift', action: 'Sprint / Dash', desc: 'Hold to accelerate movement speed and jump further' },
-    { key: 'E / Enter', action: 'Interact / Action', desc: 'Activate time dials, collect chrono shards, talk to temporal echoes' },
-    { key: 'Escape (ESC)', action: 'Pause Continuum', desc: 'Open pause menu, adjust volume and graphics, or safe quit' },
-    { key: 'J', action: 'Story Journal / Codex', desc: 'Review world missions, lore archives, timeline logs, and collectibles' },
-    { key: 'I', action: 'Temporal Inventory', desc: 'Inspect collected Keystone shards, quantum cores, and chrono devices' }
+    { key: formatKeyLabel(binds.jump || ' '), action: 'Jump / Ascend', desc: 'Vault over ancient obstacles, leap across fractured platforms' },
+    { key: formatKeyLabel(binds.sprint || 'Shift'), action: 'Sprint / Dash', desc: 'Accelerate movement speed (hold or toggle mode in Settings)' },
+    { key: `${formatKeyLabel(binds.interact || 'e')} / Enter`, action: 'Interact / Action', desc: 'Activate time dials, collect chrono shards, talk to temporal echoes' },
+    { key: `${formatKeyLabel(binds.attack || 'f')} / LMB`, action: 'Chrono Strike', desc: 'Deliver directional time-pulse melee strikes' },
+    { key: formatKeyLabel(binds.dodge || 'q'), action: 'Chrono Dash / Evade', desc: 'Quick directional dodge burst across hazards' },
+    { key: 'Escape (ESC)', action: 'Pause Continuum', desc: 'Open pause menu, adjust volume and accessibility, or safe quit' },
+    { key: formatKeyLabel(binds.journal || 'j'), action: 'Story Journal / Codex', desc: 'Review world missions, lore archives, timeline logs, and collectibles' },
+    { key: formatKeyLabel(binds.inventory || 'i'), action: 'Temporal Inventory', desc: 'Inspect collected Keystone shards, quantum cores, and chrono devices' }
   ];
 
   const mobileControls = [
@@ -212,7 +229,7 @@ export default function ControlsModal({ isOpen, onClose = () => {} }) {
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
           <Button variant="secondary" size="sm" onClick={onClose}>
-            Close
+            {t('common.close', 'Close')}
           </Button>
         </div>
       </div>

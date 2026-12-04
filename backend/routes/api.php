@@ -57,6 +57,8 @@ use App\Http\Controllers\Admin\AdminExpansionController;
 use App\Http\Controllers\Admin\AdminSecretController;
 use App\Http\Controllers\Admin\AdminChallengeController;
 use App\Http\Controllers\Admin\AdminNGPlusController;
+use App\Http\Controllers\LocalizationController;
+use App\Http\Controllers\Admin\AdminLocalizationController;
 
 /*
 |--------------------------------------------------------------------------
@@ -92,12 +94,17 @@ Route::prefix('buyer-demo')->group(function () {
     Route::get('/documents/{slug}', [BuyerDemoController::class, 'downloadDocument'])->middleware('throttle:api');
 });
 
-// Public Branding & Features Configuration
+// Public Branding, Features & Localization Configuration
 Route::prefix('config')->group(function () {
     Route::get('/branding', [BrandingController::class, 'getPublicBranding']);
     Route::get('/features', [BrandingController::class, 'getPublicFeatures']);
     Route::get('/product-content', [AdminProductContentController::class, 'index']);
     Route::get('/expansion-announcements', [ExpansionContentController::class, 'announcements']);
+});
+
+Route::prefix('localization')->group(function () {
+    Route::get('/config', [LocalizationController::class, 'config']);
+    Route::get('/bundle/{code}', [LocalizationController::class, 'bundle']);
 });
 
 // Authenticated Routes (Sanctum Guard)
@@ -183,6 +190,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/dashboard', [PlayerDashboardController::class, 'dashboard']);
         Route::get('/profile', [PlayerProfileController::class, 'show']);
         Route::put('/profile', [PlayerProfileController::class, 'update']);
+        Route::get('/preferences', [LocalizationController::class, 'getPreferences']);
+        Route::put('/preferences', [LocalizationController::class, 'updatePreferences']);
         Route::post('/change-password', [PlayerProfileController::class, 'changePassword']);
         Route::get('/statistics', [PlayerStatisticsController::class, 'index']);
         Route::get('/progression', [PlayerStatisticsController::class, 'progression']);
@@ -367,6 +376,13 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::delete('/challenges/{id}', [AdminChallengeController::class, 'destroy']);
 
             Route::get('/ng-plus', [AdminNGPlusController::class, 'index']);
+
+            Route::prefix('localization')->group(function () {
+                Route::get('/', [AdminLocalizationController::class, 'index']);
+                Route::put('/languages/{code}', [AdminLocalizationController::class, 'updateLanguage']);
+                Route::post('/entries', [AdminLocalizationController::class, 'upsertEntry']);
+                Route::post('/entries/{id}/status', [AdminLocalizationController::class, 'updateEntryStatus']);
+            });
 
             Route::prefix('live-ops')->group(function () {
                 Route::get('/overview', [AdminLiveOpsController::class, 'index']);

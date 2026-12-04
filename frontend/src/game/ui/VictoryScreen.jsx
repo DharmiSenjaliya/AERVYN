@@ -16,6 +16,7 @@ import Badge from '../../components/common/Badge';
 import GameState from '../engine/GameState';
 import AudioSystem from '../systems/AudioSystem';
 import SaveSystem from '../systems/SaveSystem';
+import { useI18n } from '../../context/I18nContext';
 
 /**
  * AERVYN: Echoes of Time - World Victory & Restoration Screen
@@ -23,6 +24,7 @@ import SaveSystem from '../systems/SaveSystem';
  */
 export default function VictoryScreen({ worldId = 'world_1', onFreeRoam = () => {} }) {
   const navigate = useNavigate();
+  const { t, formatNumber } = useI18n();
   const state = GameState.getState();
   const activeWorld = worldId || state.worldId;
 
@@ -170,8 +172,8 @@ export default function VictoryScreen({ worldId = 'world_1', onFreeRoam = () => 
           </div>
 
           <div style={{ background: 'rgba(255, 255, 255, 0.04)', padding: '0.85rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)' }}>
-            <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>Timeline State</div>
-            <div style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--color-success)', marginTop: '2px' }}>RESTORED</div>
+            <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>{t('common.status', 'Timeline State')} (+{formatNumber(meta.xp)} XP)</div>
+            <div style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--color-success)', marginTop: '2px' }}>{t('victory.timelineRestored', 'RESTORED')}</div>
           </div>
         </div>
 
@@ -197,7 +199,7 @@ export default function VictoryScreen({ worldId = 'world_1', onFreeRoam = () => 
             icon={Home}
             onClick={handleReturnToLauncher}
           >
-            Return to Game Launcher
+            {t('victory.returnDashboard', 'Return to Game Launcher')}
           </Button>
 
           <Button
@@ -207,7 +209,7 @@ export default function VictoryScreen({ worldId = 'world_1', onFreeRoam = () => 
             icon={RotateCcw}
             onClick={onFreeRoam}
           >
-            Explore in Free Roam
+            {t('victory.continueExploring', 'Explore in Free Roam')}
           </Button>
         </div>
       </div>

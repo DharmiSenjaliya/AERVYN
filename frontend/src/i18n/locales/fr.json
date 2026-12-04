@@ -1,0 +1,90 @@
+{
+  "common": {
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "loading": "Chargement...",
+    "reset": "Réinitialiser",
+    "restoreDefault": "Rétablir par défaut",
+    "yes": "Oui",
+    "no": "Non",
+    "enabled": "Activé",
+    "disabled": "Désactivé",
+    "status": "Statut",
+    "active": "Actif"
+  },
+  "nav": {
+    "home": "Accueil",
+    "trailer": "Bande-annonce",
+    "worlds": "Mondes",
+    "gallery": "Galerie",
+    "presentation": "Présentation",
+    "demo": "Démo",
+    "inquiries": "Demandes",
+    "playNow": "Jouer",
+    "login": "Connexion",
+    "dashboard": "Tableau de bord",
+    "portal": "Portail joueur",
+    "skipToContent": "Aller au contenu principal",
+    "language": "Langue"
+  },
+  "menu": {
+    "continuumPaused": "CONTINUUM EN PAUSE",
+    "timelineSuspended": "Ligne temporelle suspendue • État préservé",
+    "resumeGame": "REPRENDRE LA PARTIE",
+    "cloudSave": "SAUVEGARDE CLOUD",
+    "saving": "SAUVEGARDE EN COURS...",
+    "saved": "SYNCHRO CLOUD ENREGISTRÉE",
+    "restartCheckpoint": "Recommencer au point de contrôle",
+    "collectibles": "Objets à collectionner",
+    "worldMastery": "Maîtrise du monde",
+    "replay": "Rejouer",
+    "controls": "Commandes",
+    "settings": "Paramètres",
+    "storyJournal": "Journal d’histoire",
+    "inventory": "Inventaire",
+    "quitToHub": "Quitter vers le hub"
+  },
+  "gameHud": {
+    "vitals": "SIGNES VITAUX",
+    "chronoPower": "ÉNERGIE CHRONO",
+    "timelineStable": "CHRONOLOGIE STABLE",
+    "pressInteract": "Appuyez sur [{key}] pour interagir",
+    "stepProgress": "Étape {current} sur {total}",
+    "sprintActive": "SPRINT ACTIF"
+  },
+  "story": {
+    "skipCutscene": "Passer la cinématique [ESC]",
+    "nextLine": "Suivant [Space/Enter]",
+    "chooseResponse": "Choisir une réponse"
+  },
+  "subtitles": {
+    "w1_intro_title": "LE ROYAUME PERDU",
+    "w1_intro_sub": "An -840 • Antiquité",
+    "w1_intro_1": "Au-delà du voile du temps linéaire, l’ancienne citadelle d’Aervyn repose dans un calme éternel."
+  },
+  "settings": {
+    "title": "CONFIGURATION SYSTÈME",
+    "tabs": {
+      "gameplay": "Jouabilité",
+      "graphics": "Graphismes",
+      "audio": "Audio",
+      "controls": "Commandes",
+      "accessibility": "Accessibilité",
+      "account": "Compte",
+      "data": "Sauvegarde"
+    },
+    "languageSection": "Langue et localisation",
+    "uiLanguage": "Langue de l’interface",
+    "subtitleLanguage": "Langue des sous-titres",
+    "restoreDefaultLanguage": "Rétablir par défaut (English)",
+    "saveAndClose": "Enregistrer et appliquer"
+  },
+  "accessibility": {
+    "textScale": "Échelle du texte",
+    "highContrast": "Mode contraste élevé",
+    "reducedMotion": "Réduire les animations",
+    "screenEffectsIntensity": "Intensité des effets temporels",
+    "subtitlesEnabled": "Afficher les sous-titres"
+  }
+}

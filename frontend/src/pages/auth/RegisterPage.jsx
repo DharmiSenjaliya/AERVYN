@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { User, Mail, Lock, UserPlus, AlertCircle } from 'lucide-react';
 import Logo from '../../components/common/Logo';
@@ -7,6 +7,7 @@ import Input from '../../components/common/Input';
 import Card from '../../components/common/Card';
 import { useAuth } from '../../context/AuthContext';
 import { useAudio } from '../../context/AudioContext';
+import { useI18n } from '../../context/I18nContext';
 
 /**
  * Player Registration Page
@@ -25,6 +26,7 @@ export default function RegisterPage() {
 
   const { register } = useAuth();
   const { playClick } = useAudio();
+  const { t } = useI18n();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -91,10 +93,10 @@ export default function RegisterPage() {
           </div>
 
           <h2 style={{ fontSize: '1.4rem', color: '#FFFFFF', marginBottom: '0.5rem', letterSpacing: '0.04em' }}>
-            Player Registration
+            {t('auth.registerTitle', 'Player Registration')}
           </h2>
           <p style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', marginBottom: '1.75rem' }}>
-            Initialize your temporal profile and begin the adventure.
+            {t('auth.registerSubtitle', 'Initialize your temporal profile and begin the adventure.')}
           </p>
 
           {error && (
@@ -120,7 +122,7 @@ export default function RegisterPage() {
 
           <form onSubmit={handleSubmit} style={{ textAlign: 'left' }}>
             <Input
-              label="Explorer Name"
+              label={t('auth.nameLabel', 'Explorer Name')}
               type="text"
               placeholder="e.g. ChronosWalker"
               icon={User}
@@ -130,7 +132,7 @@ export default function RegisterPage() {
             />
 
             <Input
-              label="Email Address"
+              label={t('auth.emailLabel', 'Email Address')}
               type="email"
               placeholder="player@aervyn.com"
               icon={Mail}
@@ -140,7 +142,7 @@ export default function RegisterPage() {
             />
 
             <Input
-              label="Password (min 8 characters)"
+              label={`${t('auth.passwordLabel', 'Password')} (8+)`}
               type="password"
               placeholder="••••••••••••"
               icon={Lock}
@@ -150,7 +152,7 @@ export default function RegisterPage() {
             />
 
             <Input
-              label="Confirm Password"
+              label={t('auth.confirmPasswordLabel', 'Confirm Password')}
               type="password"
               placeholder="••••••••••••"
               icon={Lock}
@@ -187,7 +189,7 @@ export default function RegisterPage() {
               icon={UserPlus}
               style={{ marginTop: '0.75rem' }}
             >
-              Create Account
+              {t('auth.createAccount', 'Create Account')}
             </Button>
           </form>
 
@@ -200,9 +202,9 @@ export default function RegisterPage() {
               color: 'var(--color-text-muted)'
             }}
           >
-            Already an explorer?{' '}
+            {t('auth.alreadyExplorer', 'Already an explorer?')}{' '}
             <Link to="/login" onClick={playClick} style={{ color: 'var(--color-cyan)', fontWeight: 600 }}>
-              Sign In
+              {t('auth.signIn', 'Sign In')}
             </Link>
           </div>
         </Card>

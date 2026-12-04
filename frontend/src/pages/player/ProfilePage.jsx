@@ -24,10 +24,22 @@ import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
 import { useAuth } from '../../context/AuthContext';
 import { useAudio } from '../../context/AudioContext';
+import { useI18n } from '../../context/I18nContext';
 
 export default function ProfilePage() {
   const { user, logout } = useAuth();
   const { playClick } = useAudio();
+  const {
+    t,
+    language,
+    subtitleLanguage,
+    languages,
+    accessibility,
+    setLanguage,
+    setSubtitleLanguage,
+    restoreDefaultLanguage,
+    updateAccessibility
+  } = useI18n();
   const navigate = useNavigate();
 
   const [loading, setLoading] = useState(true);
@@ -678,6 +690,118 @@ export default function ProfilePage() {
             </div>
           </div>
         )}
+      </Card>
+
+      {/* Global Language & Accessibility Preferences Card */}
+      <Card title={t('settings.languageSection', 'Language & Accessibility Preferences')}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem' }}>
+          <div>
+            <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--color-text-dim)', marginBottom: '0.35rem' }}>
+              {t('settings.uiLanguage', 'Interface Language')}
+            </label>
+            <select
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '0.6rem 0.75rem',
+                backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                border: '1px solid var(--border-cyan)',
+                borderRadius: '6px',
+                color: '#FFFFFF'
+              }}
+            >
+              {languages.map((lang) => (
+                <option key={lang.code} value={lang.code}>
+                  {lang.nativeName} — {lang.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--color-text-dim)', marginBottom: '0.35rem' }}>
+              {t('settings.subtitleLanguage', 'Subtitle Language')}
+            </label>
+            <select
+              value={subtitleLanguage}
+              onChange={(e) => setSubtitleLanguage(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '0.6rem 0.75rem',
+                backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                border: '1px solid var(--border-subtle)',
+                borderRadius: '6px',
+                color: '#FFFFFF'
+              }}
+            >
+              {languages.map((lang) => (
+                <option key={lang.code} value={lang.code}>
+                  {lang.nativeName} ({lang.code.toUpperCase()})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--color-text-dim)', marginBottom: '0.35rem' }}>
+              {t('accessibility.textScale', 'Interface Text Size Scale')}
+            </label>
+            <select
+              value={String(accessibility?.textScale || 1)}
+              onChange={(e) => updateAccessibility({ textScale: parseFloat(e.target.value) })}
+              style={{
+                width: '100%',
+                padding: '0.6rem 0.75rem',
+                backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                border: '1px solid var(--border-subtle)',
+                borderRadius: '6px',
+                color: '#FFFFFF'
+              }}
+            >
+              <option value="0.9">90% (Compact)</option>
+              <option value="1">100% (Standard)</option>
+              <option value="1.15">115% (Large)</option>
+              <option value="1.3">130% (Extra Large)</option>
+            </select>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.25rem', alignItems: 'center', marginTop: '1rem' }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '0.84rem', color: '#E2E8F0' }}>
+            <input
+              type="checkbox"
+              checked={Boolean(accessibility?.highContrast)}
+              onChange={(e) => updateAccessibility({ highContrast: e.target.checked })}
+              style={{ accentColor: 'var(--color-cyan)' }}
+            />
+            {t('accessibility.highContrast', 'High-Contrast Mode')}
+          </label>
+
+          <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '0.84rem', color: '#E2E8F0' }}>
+            <input
+              type="checkbox"
+              checked={Boolean(accessibility?.reducedMotion)}
+              onChange={(e) => updateAccessibility({ reducedMotion: e.target.checked })}
+              style={{ accentColor: 'var(--color-cyan)' }}
+            />
+            {t('accessibility.reducedMotion', 'Reduced Motion')}
+          </label>
+
+          <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '0.84rem', color: '#E2E8F0' }}>
+            <input
+              type="checkbox"
+              checked={accessibility?.subtitles !== false}
+              onChange={(e) => updateAccessibility({ subtitles: e.target.checked })}
+              style={{ accentColor: 'var(--color-cyan)' }}
+            />
+            {t('accessibility.subtitlesEnabled', 'Subtitles Enabled')}
+          </label>
+
+          <Button type="button" variant="secondary" size="sm" onClick={() => restoreDefaultLanguage()}>
+            {t('settings.restoreDefaultLanguage', 'Restore Default (English)')}
+          </Button>
+        </div>
       </Card>
     </div>
   );

@@ -1,0 +1,119 @@
+{
+  "common": {
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "loading": "Cargando...",
+    "reset": "Restablecer",
+    "restoreDefault": "Restaurar predeterminado",
+    "yes": "Sí",
+    "no": "No",
+    "enabled": "Activado",
+    "disabled": "Desactivado",
+    "status": "Estado",
+    "active": "Activo"
+  },
+  "nav": {
+    "home": "Inicio",
+    "trailer": "Tráiler",
+    "worlds": "Mundos",
+    "gallery": "Galería",
+    "presentation": "Presentación",
+    "demo": "Demo",
+    "inquiries": "Consultas",
+    "playNow": "Jugar ahora",
+    "login": "Iniciar sesión",
+    "dashboard": "Panel",
+    "portal": "Portal del jugador",
+    "skipToContent": "Saltar al contenido principal",
+    "language": "Idioma"
+  },
+  "menu": {
+    "continuumPaused": "CONTINUO EN PAUSA",
+    "timelineSuspended": "Línea temporal suspendida • Estado guardado",
+    "resumeGame": "REANUDAR PARTIDA",
+    "cloudSave": "GUARDAR EN LA NUBE",
+    "saving": "GUARDANDO EN LA NUBE...",
+    "saved": "SINCRONIZACIÓN EN LA NUBE GUARDADA",
+    "saveFailed": "ERROR EN LA NUBE — COPIA LOCAL CONSERVADA",
+    "restartCheckpoint": "Reiniciar punto de control",
+    "collectibles": "Coleccionables",
+    "worldMastery": "Maestría del mundo",
+    "replay": "Repetir",
+    "controls": "Controles",
+    "settings": "Ajustes",
+    "storyJournal": "Diario de historia",
+    "inventory": "Inventario",
+    "quitToHub": "Salir al centro"
+  },
+  "gameHud": {
+    "vitals": "VITALIDAD",
+    "chronoPower": "ENERGÍA CRONO",
+    "timelineStable": "LÍNEA ESTABLE",
+    "pressInteract": "Pulsa [{key}] para interactuar",
+    "stepProgress": "Paso {current} de {total}",
+    "questLog": "Diario de historia",
+    "inventoryBtn": "Inventario",
+    "controlsBtn": "Controles",
+    "audioBtn": "Alternar audio",
+    "pauseBtn": "Pausar juego",
+    "collectiblesFound": "Coleccionables",
+    "sprintActive": "ESPRINT ACTIVO"
+  },
+  "story": {
+    "eloriaTitle": "La Última Archivista",
+    "kaelTitle": "Superviviente Temporal",
+    "echo9Title": "Centinela de Síntesis Crono",
+    "skipCutscene": "Saltar escena [ESC]",
+    "nextLine": "Siguiente [Space/Enter]",
+    "chooseResponse": "Elegir respuesta",
+    "clickContinue": "Haz clic o pulsa Espacio para continuar"
+  },
+  "subtitles": {
+    "w1_intro_title": "EL REINO PERDIDO",
+    "w1_intro_sub": "Año -840 • Antigüedad",
+    "w1_intro_1": "Más allá del velo del tiempo lineal, la antigua ciudadela de Aervyn descansa en calma eterna.",
+    "w1_intro_2": "Sus puertas permanecen selladas por tres Fragmentos de Energía resonantes.",
+    "w1_intro_3": "Despierta, Viajero. El continuo pide tu guía.",
+    "eloria_intro_1": "Camina con cuidado, viajero. Las piedras de este patio han dormido durante ocho siglos..."
+  },
+  "notifications": {
+    "savedCloud": "¡Progreso del continuo guardado en la nube!",
+    "langUpdated": "Idioma cambiado a {language}",
+    "preferencesSaved": "Preferencias guardadas correctamente."
+  },
+  "settings": {
+    "title": "CONFIGURACIÓN DEL SISTEMA",
+    "tabs": {
+      "gameplay": "Jugabilidad",
+      "graphics": "Gráficos",
+      "audio": "Audio",
+      "controls": "Controles",
+      "accessibility": "Accesibilidad",
+      "account": "Cuenta",
+      "data": "Guardado y datos"
+    },
+    "languageSection": "Idioma y localización",
+    "uiLanguage": "Idioma de la interfaz",
+    "subtitleLanguage": "Idioma de subtítulos",
+    "restoreDefaultLanguage": "Restaurar predeterminado (English)",
+    "mouseSensitivity": "Sensibilidad del ratón",
+    "mobileSensitivity": "Sensibilidad táctil móvil",
+    "invertY": "Invertir eje Y de cámara",
+    "toggleSprint": "Alternar esprint",
+    "toggleBlock": "Alternar defensa",
+    "cameraShake": "Vibración de cámara",
+    "keybindingsTitle": "Reasignación de teclas",
+    "resetKeybindings": "Restablecer teclas",
+    "saveAndClose": "Guardar y aplicar"
+  },
+  "accessibility": {
+    "textScale": "Escala de texto de interfaz",
+    "highContrast": "Modo de alto contraste",
+    "reducedMotion": "Reducir movimiento y efectos",
+    "screenEffectsIntensity": "Intensidad de efectos temporales",
+    "subtitlesEnabled": "Mostrar subtítulos de diálogos y escenas",
+    "subtitleSize": "Tamaño de subtítulos",
+    "subtitleBackground": "Contraste de fondo de subtítulos"
+  }
+}

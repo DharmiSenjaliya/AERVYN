@@ -25,6 +25,7 @@ import Badge from '../../components/common/Badge';
 import InventoryModal from './InventoryModal';
 import ChronoAbilityManager, { CHRONO_ABILITIES } from '../abilities/ChronoAbilityManager';
 import { useBranding } from '../../context/BrandingContext';
+import { useI18n } from '../../context/I18nContext';
 
 /**
  * Enhanced In-Game Cinematic HUD Overlay
@@ -33,6 +34,7 @@ import { useBranding } from '../../context/BrandingContext';
  */
 export default function GameHUD({ onPause = () => {}, isMobile = false }) {
   const { branding } = useBranding();
+  const { t, formatNumber } = useI18n();
   const [hudState, setHudState] = useState(GameState.getState());
   const [abilityState, setAbilityState] = useState({
     cooldowns: ChronoAbilityManager.cooldowns,
@@ -138,9 +140,9 @@ export default function GameHUD({ onPause = () => {}, isMobile = false }) {
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.65rem', color: '#FFFFFF', marginBottom: '2px' }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                   <Heart size={11} color="#EF4444" fill="#EF4444" />
-                  VITALS
+                  {t('gameHud.vitals', 'VITALS')}
                 </span>
-                <span>{player.health}%</span>
+                <span>{formatNumber(player.health)}%</span>
               </div>
               <div style={{ width: '100%', height: '5px', background: 'rgba(255,255,255,0.1)', borderRadius: '3px', overflow: 'hidden' }}>
                 <div
@@ -158,9 +160,9 @@ export default function GameHUD({ onPause = () => {}, isMobile = false }) {
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.65rem', color: '#FFFFFF', marginBottom: '2px' }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                   <Zap size={11} color="#00D9FF" fill="#00D9FF" />
-                  CHRONO POWER
+                  {t('gameHud.chronoPower', 'CHRONO POWER')}
                 </span>
-                <span>{player.chronoEnergy}%</span>
+                <span>{formatNumber(player.chronoEnergy)}%</span>
               </div>
               <div style={{ width: '100%', height: '5px', background: 'rgba(255,255,255,0.1)', borderRadius: '3px', overflow: 'hidden' }}>
                 <div
@@ -496,12 +498,12 @@ export default function GameHUD({ onPause = () => {}, isMobile = false }) {
         )}
 
         {/* 2. CENTER INTERACTION PROMPT PILL */}
-        {interactionPrompt && (
+        {interactionPrompt && hudState.settings?.interactionHints !== false && (
           <div
             style={{
               alignSelf: 'center',
               marginBottom: '1rem',
-              animation: 'portalPulse 2s infinite ease-in-out',
+              animation: hudState.settings?.reducedMotion ? 'none' : 'portalPulse 2s infinite ease-in-out',
               pointerEvents: 'auto'
             }}
           >
@@ -531,7 +533,7 @@ export default function GameHUD({ onPause = () => {}, isMobile = false }) {
                   fontSize: '0.75rem'
                 }}
               >
-                E
+                {(hudState.settings?.keybindings?.interact || 'e').toUpperCase()}
               </div>
               <span style={{ fontSize: '0.88rem', fontWeight: 700, color: '#FFFFFF', letterSpacing: '0.02em' }}>
                 {interactionPrompt.text}
@@ -554,7 +556,10 @@ export default function GameHUD({ onPause = () => {}, isMobile = false }) {
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
               <span style={{ fontSize: '0.7rem', color: 'var(--color-gold)', fontWeight: 700, textTransform: 'uppercase' }}>
-                Step {mission.currentStep} of {mission.totalSteps}
+                {t('gameHud.stepProgress', 'Step {current} of {total}', {
+                  current: mission.currentStep,
+                  total: mission.totalSteps
+                })}
               </span>
               <span style={{ fontSize: '0.68rem', color: 'var(--color-text-dim)' }}>
                 {mission.title}

@@ -80,6 +80,7 @@ export default function AdminLayout() {
     { label: 'Licensing & Handover', path: '/admin/licensing', icon: ShieldCheck },
     { label: 'Operations & Support', path: '/admin/operations', icon: Server },
     { label: 'Privacy & Governance', path: '/admin/privacy', icon: Lock },
+    { label: 'Localization & Languages', path: '/admin/localization', icon: Globe },
     { label: 'Analytics', path: '/admin/analytics', icon: BarChart3 },
     { label: 'Reports & CSV', path: '/admin/reports', icon: FileSpreadsheet },
     { label: 'Admin Accounts', path: '/admin/users', icon: ShieldCheck },

@@ -1,0 +1,71 @@
+{
+  "common": {
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "close": "إغلاق",
+    "loading": "جارٍ التحميل...",
+    "reset": "إعادة تعيين",
+    "restoreDefault": "استعادة الافتراضي",
+    "yes": "نعم",
+    "no": "لا",
+    "enabled": "مفعل",
+    "disabled": "معطل"
+  },
+  "nav": {
+    "home": "الرئيسية",
+    "trailer": "العرض الترويجي",
+    "worlds": "العوالم",
+    "gallery": "المعرض",
+    "presentation": "العرض التجاري",
+    "demo": "نسخة تجريبية",
+    "inquiries": "الاستفسارات",
+    "playNow": "العب الآن",
+    "login": "تسجيل الدخول",
+    "dashboard": "لوحة التحكم",
+    "skipToContent": "تخطي إلى المحتوى الرئيسي",
+    "language": "اللغة"
+  },
+  "menu": {
+    "continuumPaused": "تم إيقاف المسار الزمني مؤقتاً",
+    "timelineSuspended": "الخط الزمني معلق • الحالة محفوظة",
+    "resumeGame": "استئناف اللعب",
+    "cloudSave": "حفظ التقدم سحابياً",
+    "restartCheckpoint": "إعادة من نقطة الحفظ",
+    "controls": "أدوات التحكم",
+    "settings": "الإعدادات",
+    "storyJournal": "سجل القصة",
+    "inventory": "الحقيبة",
+    "quitToHub": "العودة إلى المركز"
+  },
+  "gameHud": {
+    "vitals": "المؤشرات الحيوية",
+    "chronoPower": "طاقة كرونو",
+    "pressInteract": "اضغط [{key}] للتفاعل",
+    "stepProgress": "الخطوة {current} من {total}",
+    "sprintActive": "الركض مفعل"
+  },
+  "settings": {
+    "title": "إعدادات النظام",
+    "tabs": {
+      "gameplay": "اللعب",
+      "graphics": "الرسوميات",
+      "audio": "الصوت",
+      "controls": "التحكم",
+      "accessibility": "إمكانية الوصول",
+      "account": "الحساب",
+      "data": "البيانات"
+    },
+    "languageSection": "اللغة والتعريب",
+    "uiLanguage": "لغة الواجهة",
+    "subtitleLanguage": "لغة الترجمة والنصوص",
+    "restoreDefaultLanguage": "استعادة الإنجليزية الافتراضية",
+    "saveAndClose": "حفظ وتطبيق"
+  },
+  "accessibility": {
+    "textScale": "حجم نص الواجهة",
+    "highContrast": "وضع التباين العالي",
+    "reducedMotion": "تقليل الحركة والمؤثرات",
+    "screenEffectsIntensity": "كثافة مؤثرات الشاشة الزمنية",
+    "subtitlesEnabled": "إظهار ترجمة الحوارات والمشاهد"
+  }
+}

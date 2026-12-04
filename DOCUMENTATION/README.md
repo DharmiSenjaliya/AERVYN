@@ -337,3 +337,11 @@ Welcome to the official technical, commercial, and operational documentation rep
      - Privacy readiness assessment (`READY WITH LIMITATIONS`), complete Privacy Gap Matrix, least-privilege RBAC alignment, Monolog log redaction, social/leaderboard privacy fixes, and explicit legal-review boundaries.
 116. **Privacy, Legal Drafts & Data Governance Suite (`../docs/privacy/` — 9 Documents)**
      - `DATA_INVENTORY.md`, `PRIVACY_POLICY.md` (Draft), `TERMS_OF_SERVICE.md` (Draft), `COOKIE_POLICY.md` (Draft), `DATA_RETENTION_POLICY.md`, `ACCOUNT_DELETION_POLICY.md`, `DATA_EXPORT_GUIDE.md`, `DATA_BREACH_RESPONSE.md`, and `PRIVACY_OPERATIONS_RUNBOOK.md`.
+
+---
+
+### 23. Global Localization, Multi-Language & Accessibility (`Prompt 43`)
+117. [GLOBAL READINESS REPORT](../docs/GLOBAL_READINESS_REPORT.md)
+     - Assessment of lazy-loaded modular i18n (`en`, `gu`, `hi`, `es`, `fr`, `de`, `ja`, `pt`, plus RTL `ar`), honest starter translation coverage disclosures, and accessibility compliance boundaries.
+118. [LOCALIZATION SYSTEM](../docs/LOCALIZATION_SYSTEM.md), [TRANSLATION WORKFLOW](../docs/TRANSLATION_WORKFLOW.md), & [ACCESSIBILITY GUIDE](../docs/ACCESSIBILITY_GUIDE.md)
+     - Lazy per-locale JSON chunks, English fallback chain, `Intl` formatting, `/admin/localization` missing-key & approval lifecycle (`draft -> pending_review -> approved -> published`), remappable controls, audio bus controls, screen effects scaling, and subtitle accessibility.

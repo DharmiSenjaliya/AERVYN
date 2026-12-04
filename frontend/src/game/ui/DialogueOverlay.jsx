@@ -3,6 +3,7 @@ import { MessageSquare, ArrowRight, FastForward, Sparkles, HelpCircle } from 'lu
 import GameState from '../engine/GameState';
 import AudioSystem from '../systems/AudioSystem';
 import DialogueManager from '../story/DialogueManager';
+import { useI18n } from '../../context/I18nContext';
 
 /**
  * Story Campaign Interactive Dialogue Overlay
@@ -11,6 +12,7 @@ import DialogueManager from '../story/DialogueManager';
  * and seamless keyboard/touch navigation.
  */
 export default function DialogueOverlay() {
+  const { t, tSubtitle } = useI18n();
   const [managerSnapshot, setManagerSnapshot] = useState(DialogueManager.getSnapshot());
   const [legacyDialogue, setLegacyDialogue] = useState(null);
   const [currentLineIndex, setCurrentLineIndex] = useState(0);
@@ -46,9 +48,20 @@ export default function DialogueOverlay() {
     return unsub;
   }, [legacyDialogue]);
 
-  const activeText = managerSnapshot ? managerSnapshot.text : legacyDialogue?.lines?.[currentLineIndex]?.text || '';
+  const rawText = managerSnapshot ? managerSnapshot.text : legacyDialogue?.lines?.[currentLineIndex]?.text || '';
+  const dialogueKey = managerSnapshot?.dialogueId && managerSnapshot?.nodeId === 'root'
+    ? `subtitles.${managerSnapshot.dialogueId}_1`
+    : null;
+  const activeText = dialogueKey ? tSubtitle(dialogueKey, rawText) : rawText;
   const speakerName = managerSnapshot ? managerSnapshot.speaker : legacyDialogue?.speaker || 'Narrator';
-  const speakerTitle = managerSnapshot ? managerSnapshot.title : legacyDialogue?.title || 'Echo of Time';
+  const rawTitle = managerSnapshot ? managerSnapshot.title : legacyDialogue?.title || 'Echo of Time';
+  const titleKeyMap = {
+    'The Last Archivist': 'story.eloriaTitle',
+    'Temporal Survivor': 'story.kaelTitle',
+    'Chrono Synthesis Sentinel': 'story.echo9Title'
+  };
+  const speakerTitle = titleKeyMap[rawTitle] ? tSubtitle(titleKeyMap[rawTitle], rawTitle) : rawTitle;
+  const showSpeakerBadge = gameSettings.subtitleShowSpeaker !== false;
   const speakerColor = managerSnapshot ? managerSnapshot.color : legacyDialogue?.color || '#F5B942';
   const emotion = managerSnapshot?.emotion || 'calm';
   const choices = managerSnapshot?.choices || [];
@@ -221,35 +234,39 @@ export default function DialogueOverlay() {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <div
-              style={{
-                width: '10px',
-                height: '10px',
-                borderRadius: '50%',
-                background: speakerColor,
-                boxShadow: `0 0 10px ${speakerColor}`
-              }}
-            />
-            <span
-              style={{
-                fontSize: subtitleSize === 'large' ? '1.15rem' : '1rem',
-                fontWeight: 700,
-                letterSpacing: '0.06em',
-                color: speakerColor,
-                textTransform: 'uppercase'
-              }}
-            >
-              {speakerName}
-            </span>
-            <span
-              style={{
-                fontSize: subtitleSize === 'large' ? '0.88rem' : '0.78rem',
-                color: isHighContrast ? '#E2E8F0' : 'var(--color-text-muted)',
-                letterSpacing: '0.02em'
-              }}
-            >
-              // {speakerTitle}
-            </span>
+            {showSpeakerBadge && (
+              <>
+                <div
+                  style={{
+                    width: '10px',
+                    height: '10px',
+                    borderRadius: '50%',
+                    background: speakerColor,
+                    boxShadow: `0 0 10px ${speakerColor}`
+                  }}
+                />
+                <span
+                  style={{
+                    fontSize: subtitleSize === 'large' ? '1.15rem' : '1rem',
+                    fontWeight: 700,
+                    letterSpacing: '0.06em',
+                    color: speakerColor,
+                    textTransform: 'uppercase'
+                  }}
+                >
+                  {speakerName}
+                </span>
+                <span
+                  style={{
+                    fontSize: subtitleSize === 'large' ? '0.88rem' : '0.78rem',
+                    color: isHighContrast ? '#E2E8F0' : 'var(--color-text-muted)',
+                    letterSpacing: '0.02em'
+                  }}
+                >
+                  // {speakerTitle}
+                </span>
+              </>
+            )}
             {emotion && emotion !== 'calm' && (
               <span
                 style={{
@@ -281,9 +298,9 @@ export default function DialogueOverlay() {
               padding: '0.2rem 0.5rem',
               borderRadius: '4px'
             }}
-            title="Skip dialogue [ESC]"
+            title={t('story.skipCutscene', 'Skip dialogue [ESC]')}
           >
-            <FastForward size={12} /> Skip [ESC]
+            <FastForward size={12} /> {t('story.skipCutscene', 'Skip [ESC]')}
           </button>
         </div>
 
@@ -376,7 +393,7 @@ export default function DialogueOverlay() {
                 transition: 'all 0.2s ease'
               }}
             >
-              <span>{isTyping ? 'Reveal All' : isEnd ? 'Close [Space]' : 'Continue [Space]'}</span>
+              <span>{isTyping ? '...' : isEnd ? t('common.close', 'Close') + ' [Space]' : t('story.nextLine', 'Continue [Space]')}</span>
               <ArrowRight size={14} />
             </button>
           </div>

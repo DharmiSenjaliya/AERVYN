@@ -4,11 +4,14 @@ import Logo from '../../components/common/Logo';
 import Button from '../../components/common/Button';
 import GameState from '../engine/GameState';
 import AudioSystem from '../systems/AudioSystem';
+import { useI18n } from '../../context/I18nContext';
 
 /**
  * Game Over / Timeline Failure Screen
  */
 export default function GameOverScreen({ onRestart = () => {}, onExit = () => {} }) {
+  const { t } = useI18n();
+  void GameState;
   return (
     <div
       style={{
@@ -46,10 +49,10 @@ export default function GameOverScreen({ onRestart = () => {}, onExit = () => {}
         </div>
 
         <h2 style={{ fontSize: '1.75rem', color: '#FFFFFF', marginBottom: '0.4rem', letterSpacing: '0.06em' }}>
-          TIMELINE CORRUPTED
+          {t('victory.gameOver', 'TIMELINE CORRUPTED')}
         </h2>
         <p style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', marginBottom: '2rem' }}>
-          Your vitals reached zero. The temporal anomaly has collapsed your continuum thread.
+          {t('victory.chronoCollapsed', 'Your vitals reached zero. The temporal anomaly has collapsed your continuum thread.')}
         </p>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
@@ -63,7 +66,7 @@ export default function GameOverScreen({ onRestart = () => {}, onExit = () => {}
               onRestart();
             }}
           >
-            Restart from Checkpoint
+            {t('victory.retryCheckpoint', 'Restart from Checkpoint')}
           </Button>
 
           <Button
@@ -76,7 +79,7 @@ export default function GameOverScreen({ onRestart = () => {}, onExit = () => {}
               onExit();
             }}
           >
-            Exit to Main Menu
+            {t('menu.quitToHub', 'Exit to Main Menu')}
           </Button>
         </div>
       </div>
