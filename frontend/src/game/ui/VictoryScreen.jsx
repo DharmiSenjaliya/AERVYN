@@ -95,6 +95,7 @@ export default function VictoryScreen({ worldId = 'world_1', onFreeRoam = () => 
 
   return (
     <div
+      data-gamepad-overlay="true"
       style={{
         position: 'fixed',
         top: 0,

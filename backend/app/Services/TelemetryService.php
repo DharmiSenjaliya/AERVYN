@@ -100,6 +100,10 @@ class TelemetryService
         'EXPANSION_COLLECTIBLE_FOUND',
         'EXPANSION_ACHIEVEMENT_UNLOCKED',
         'EXPANSION_DROPOFF',
+        // Input Device & Controller Aggregated Telemetry (privacy-safe)
+        'INPUT_DEVICE_ACTIVE',
+        'CONTROLLER_CONNECTED',
+        'CONTROLLER_CONNECTION_FAILED',
     ];
 
     private const ALLOWED_META_KEYS = [
@@ -138,6 +142,8 @@ class TelemetryService
         'endpoint',
         'component',
         'score',
+        'device_type',
+        'layout_family',
     ];
 
     private const MAX_METADATA_BYTES = 2048;

@@ -1,9 +1,9 @@
-import React, { useRef, useEffect } from 'react';
+import { useRef, useEffect } from 'react';
 import { useThree, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import GameState from '../engine/GameState';
 import DesktopControls from '../controls/DesktopControls';
-import CollisionSystem from '../systems/CollisionSystem';
+import GamepadManager from '../controls/GamepadManager';
 import CinematicCamera from './CinematicCamera';
 
 /**
@@ -66,10 +66,11 @@ export default function ThirdPersonCamera({ targetRef }) {
 
     if (!targetRef.current) return;
 
-    // 1. Consume desktop mouse movement deltas
+    // 1. Consume desktop mouse and right-stick gamepad camera deltas smoothly
     const mouseDelta = DesktopControls.consumeMouseDelta();
-    angles.current.yaw -= mouseDelta.x;
-    angles.current.pitch = Math.max(-0.2, Math.min(1.15, angles.current.pitch + mouseDelta.y));
+    const gpLook = GamepadManager.consumeLookDelta(delta);
+    angles.current.yaw -= mouseDelta.x + gpLook.x;
+    angles.current.pitch = Math.max(-0.2, Math.min(1.15, angles.current.pitch + mouseDelta.y + gpLook.y));
 
     // 2. Compute character chest look-at target (reuses pre-allocated Vector3)
     const target = targetRef.current.position;

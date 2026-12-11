@@ -11,15 +11,18 @@ import {
   Check,
   Keyboard,
   Trash2,
-  Globe
+  Globe,
+  Gamepad
 } from 'lucide-react';
 import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
 import ControlsModal from './ControlsModal';
+import ControllerSettingsPanel from './ControllerSettingsPanel';
 import GameState from '../engine/GameState';
 import AudioSystem from '../systems/AudioSystem';
 import SaveSystem from '../systems/SaveSystem';
 import GraphicsQualityManager from '../engine/GraphicsQualityManager';
+import GamepadManager, { DEFAULT_GAMEPAD_CONFIG } from '../controls/GamepadManager';
 import { APP_VERSION, APP_ENV } from '../../config/appConfig';
 import { useI18n } from '../../context/I18nContext';
 import { DEFAULT_KEYBINDINGS } from '../../i18n/accessibilitySync';
@@ -195,7 +198,8 @@ export default function GameSettings({ onClose = () => {} }) {
       ambienceVolume: settings.ambienceVolume,
       voiceVolume: settings.voiceVolume,
       uiVolume: settings.uiVolume,
-      keybindings: settings.keybindings
+      keybindings: settings.keybindings,
+      gamepad: settings.gamepad
     });
 
     setSaveFeedback(true);
@@ -237,8 +241,16 @@ export default function GameSettings({ onClose = () => {} }) {
       subtitleBackground: 'subtle',
       subtitleDurationMin: 2.5,
       subtitleShowSpeaker: true,
-      keybindings: { ...DEFAULT_KEYBINDINGS }
+      keybindings: { ...DEFAULT_KEYBINDINGS },
+      gamepad: {
+        ...DEFAULT_GAMEPAD_CONFIG,
+        mappings: { ...DEFAULT_GAMEPAD_CONFIG.mappings }
+      }
     }));
+    GamepadManager.updateConfig({
+      ...DEFAULT_GAMEPAD_CONFIG,
+      mappings: { ...DEFAULT_GAMEPAD_CONFIG.mappings }
+    });
   };
 
   const handleKeyCapture = (action, e) => {
@@ -275,6 +287,7 @@ export default function GameSettings({ onClose = () => {} }) {
     { id: 'graphics', label: t('settings.tabs.graphics', 'Graphics'), icon: Tv },
     { id: 'audio', label: t('settings.tabs.audio', 'Audio'), icon: Volume2 },
     { id: 'controls', label: t('settings.tabs.controls', 'Controls'), icon: Sliders },
+    { id: 'controller', label: t('settings.tabs.controller', 'Controller'), icon: Gamepad },
     { id: 'accessibility', label: t('settings.tabs.accessibility', 'Accessibility & Language'), icon: Eye },
     { id: 'account', label: t('settings.tabs.account', 'Account'), icon: User },
     { id: 'data', label: t('settings.tabs.data', 'Data & Privacy'), icon: Shield }
@@ -282,6 +295,7 @@ export default function GameSettings({ onClose = () => {} }) {
 
   return (
     <div
+      data-gamepad-overlay="true"
       style={{
         width: '100%',
         maxWidth: '720px',
@@ -785,6 +799,16 @@ export default function GameSettings({ onClose = () => {} }) {
               </Button>
             </div>
           </>
+        )}
+
+        {/* 4B. CONTROLLER / GAMEPAD */}
+        {activeCategory === 'controller' && (
+          <ControllerSettingsPanel
+            onPersist={(nextGamepadCfg) => {
+              setSettings((prev) => ({ ...prev, gamepad: nextGamepadCfg }));
+              updateAccessibility({ gamepad: nextGamepadCfg });
+            }}
+          />
         )}
 
         {/* 5. ACCESSIBILITY & LANGUAGE */}

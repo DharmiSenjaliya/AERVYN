@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { FastForward } from 'lucide-react';
 import CutsceneManager from '../story/CutsceneManager';
 import GameState from '../engine/GameState';
+import InputDeviceManager from '../controls/InputDeviceManager';
 import { useI18n } from '../../context/I18nContext';
 
 /**
@@ -17,6 +18,7 @@ export default function CutsceneOverlay() {
     subtitles: ''
   });
   const [settings, setSettings] = useState(() => GameState.getState().settings || {});
+  const [inputSnap, setInputSnap] = useState(() => InputDeviceManager.getSnapshot());
 
   useEffect(() => {
     const unsub = CutsceneManager.subscribe((state) => {
@@ -25,6 +27,7 @@ export default function CutsceneOverlay() {
     const unsubSettings = GameState.subscribe((state) => {
       if (state.settings) setSettings(state.settings);
     });
+    const unsubInput = InputDeviceManager.subscribe(setInputSnap);
 
     const handleKeyDown = (e) => {
       if (CutsceneManager.isPlaying() && (e.key === 'Escape' || e.key === ' ')) {
@@ -38,6 +41,7 @@ export default function CutsceneOverlay() {
     return () => {
       unsub();
       unsubSettings();
+      unsubInput();
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
@@ -123,6 +127,7 @@ export default function CutsceneOverlay() {
 
         {/* Skip Button */}
         <button
+          data-gamepad-back="true"
           onClick={() => CutsceneManager.skipCutscene()}
           style={{
             background: 'rgba(255, 255, 255, 0.08)',
@@ -142,7 +147,7 @@ export default function CutsceneOverlay() {
           aria-label={t('story.skipCutscene', 'Skip cutscene [ESC]')}
         >
           <FastForward size={14} />
-          <span>{t('story.skipCutscene', 'Skip [ESC]')}</span>
+          <span>{t('common.close', 'Skip')} [{InputDeviceManager.getPromptLabel('cancel', settings?.keybindings)}]</span>
         </button>
       </div>
 

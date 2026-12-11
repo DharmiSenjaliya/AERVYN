@@ -139,6 +139,7 @@
       "graphics": "Graphics",
       "audio": "Audio",
       "controls": "Controls",
+      "controller": "Controller",
       "accessibility": "Accessibility",
       "account": "Account",
       "data": "Save & Data"

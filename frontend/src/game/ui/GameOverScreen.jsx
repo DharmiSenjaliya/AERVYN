@@ -14,6 +14,7 @@ export default function GameOverScreen({ onRestart = () => {}, onExit = () => {}
   void GameState;
   return (
     <div
+      data-gamepad-overlay="true"
       style={{
         position: 'fixed',
         top: 0,

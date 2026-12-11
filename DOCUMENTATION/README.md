@@ -345,3 +345,11 @@ Welcome to the official technical, commercial, and operational documentation rep
      - Assessment of lazy-loaded modular i18n (`en`, `gu`, `hi`, `es`, `fr`, `de`, `ja`, `pt`, plus RTL `ar`), honest starter translation coverage disclosures, and accessibility compliance boundaries.
 118. [LOCALIZATION SYSTEM](../docs/LOCALIZATION_SYSTEM.md), [TRANSLATION WORKFLOW](../docs/TRANSLATION_WORKFLOW.md), & [ACCESSIBILITY GUIDE](../docs/ACCESSIBILITY_GUIDE.md)
      - Lazy per-locale JSON chunks, English fallback chain, `Intl` formatting, `/admin/localization` missing-key & approval lifecycle (`draft -> pending_review -> approved -> published`), remappable controls, audio bus controls, screen effects scaling, and subtitle accessibility.
+
+---
+
+### 24. Console-Style Gamepad, Controller & Input Switching (`Prompt 44`)
+119. [GAMEPAD & CONTROLLER GUIDE](../docs/GAMEPAD_CONTROLLER_GUIDE.md) & [DEFAULT CONTROLLER MAPPINGS](../docs/CONTROLLER_MAPPINGS.md)
+     - Unified Browser Gamepad API polling, radial deadzone/diagonal normalization, smooth right-stick camera look, haptics (`dual-rumble`), global menu focus navigation, dynamic device prompts (`Keyboard` / `Xbox` / `PlayStation` / `Generic` / `Touch`), and `/admin/analytics` privacy-safe input metrics.
+120. [INPUT DEVICE COMPATIBILITY](../docs/INPUT_DEVICE_COMPATIBILITY.md) & [CONTROLLER TEST REPORT](../docs/CONTROLLER_TEST_REPORT.md)
+     - Browser support matrix, simulated Gamepad API test outcomes, keyboard/mobile regression checks, and explicit non-certification / physical hardware boundaries.

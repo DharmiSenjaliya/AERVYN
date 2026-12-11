@@ -178,6 +178,7 @@ export default function AnalyticsPage() {
   const worldPopularity = overviewData?.world_popularity || [];
   const endings = overviewData?.endings || { ending_a: 0, ending_b: 0, ending_a_rate: 0, ending_b_rate: 0, total: 0 };
   const dropoffs = overviewData?.dropoffs || [];
+  const inputDevices = overviewData?.input_devices || {};
   const hasSufficientData = overviewData?.has_sufficient_data ?? true;
 
   const retentionSec = sectionData.retention?.data;
@@ -387,6 +388,31 @@ export default function AnalyticsPage() {
                     ))}
                   </div>
                 )}
+              </Card>
+
+              <Card title="Input Devices & Controller Telemetry" subtitle="Privacy-safe aggregated session input modes (no fingerprinting)">
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', fontSize: '0.82rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ color: 'var(--color-text-secondary)' }}>Keyboard &amp; Mouse Sessions</span>
+                    <strong style={{ color: '#00D9FF' }}>{inputDevices.keyboard_mouse ?? 0}</strong>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ color: 'var(--color-text-secondary)' }}>Controller / Gamepad Sessions</span>
+                    <strong style={{ color: '#10B981' }}>{inputDevices.gamepad ?? 0}</strong>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ color: 'var(--color-text-secondary)' }}>Mobile Touchscreen Sessions</span>
+                    <strong style={{ color: '#A855F7' }}>{inputDevices.touchscreen ?? 0}</strong>
+                  </div>
+                  <hr style={{ borderColor: 'rgba(255,255,255,0.07)' }} />
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ color: 'var(--color-text-secondary)' }}>Controller Connect / Failure Events</span>
+                    <strong style={{ color: '#FFFFFF' }}>{inputDevices.controller_connected ?? 0} / {inputDevices.controller_failures ?? 0}</strong>
+                  </div>
+                  <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>
+                    Layouts: Xbox {inputDevices.layouts?.xbox ?? 0} &bull; PlayStation {inputDevices.layouts?.playstation ?? 0} &bull; Nintendo {inputDevices.layouts?.nintendo ?? 0} &bull; Generic {inputDevices.layouts?.generic ?? 0}
+                  </div>
+                </div>
               </Card>
             </div>
           </div>

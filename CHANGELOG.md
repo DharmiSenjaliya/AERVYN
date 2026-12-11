@@ -5,6 +5,17 @@ All notable changes to the *AERVYN: ECHOES OF TIME* codebase are documented here
 
 ---
 
+## [Gamepad, Controller & Console-Style Gameplay] — 2026-12-05 (Prompt 44)
+**Baseline:** `1.1.2` Commercial Core + `1.2.0-framework` Expansion Architecture
+
+### Implemented
+- **Unified Controller & Input Device Architecture (`InputDeviceManager.js`, `GamepadManager.js`, `GamepadMenuController.js`):** Added Browser Gamepad API detection/reconnection/disconnection handling, multi-controller tracking, layout identification (`xbox`, `playstation`, `nintendo`, `generic`), radial deadzone & normalized analog movement (`CharacterController.js`, `PlayerCharacter.jsx`), smooth right-stick camera orbit (`ThirdPersonCamera.jsx`), safe `dual-rumble` haptics, tab-visibility/disconnect input clearing, and global D-Pad/Stick UI navigation with focus restoration (`Modal.jsx`, `PauseMenu.jsx`, `DialogueOverlay.jsx`, `CutsceneOverlay.jsx`, `VictoryScreen.jsx`, `GameOverScreen.jsx`).
+- **Controller Settings, Dynamic Prompts & HUD (`ControllerSettingsPanel.jsx`, `GameSettings.jsx`, `ControlsModal.jsx`, `GameHUD.jsx`, `PuzzleMechanism.jsx`):** Added dedicated `Controller` settings tab (enable/disable, active controller switcher, move/camera sensitivity & deadzone sliders, X/Y inversion, haptics toggle, interactive 12-action rebinding, restore defaults, live stick/button/rumble tester), device-aware HUD prompts (`E` vs `X` vs `□`), and Chrono Ability cycle hints (`LB`/`RB`/`R3`).
+- **Privacy-Safe Input-Device Analytics (`TelemetryService.php`, `AnalyticsController.php`, `AdminAnalyticsController.php`, `AnalyticsPage.jsx`):** Added coarse aggregated counters for `keyboard_mouse`, `gamepad`, `touchscreen`, controller connect/failure events, and layout families with `optional_analytics` consent enforcement and zero device fingerprinting.
+- **Verification & Docs (`InputDeviceTelemetryAndControllerPrefsTest.php`, `docs/GAMEPAD_CONTROLLER_GUIDE.md`, `CONTROLLER_MAPPINGS.md`, `INPUT_DEVICE_COMPATIBILITY.md`, `CONTROLLER_TEST_REPORT.md`):** Automated backend telemetry/preference tests and simulated Chrome CDP Gamepad API validation.
+
+---
+
 ## [Global Localization, Multi-Language & Accessibility] — 2026-12-04 (Prompt 43)
 **Baseline:** `1.1.2` Commercial Core + `1.2.0-framework` Expansion Architecture
 

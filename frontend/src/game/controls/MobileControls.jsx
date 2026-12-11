@@ -4,6 +4,8 @@ import VirtualJoystick from './VirtualJoystick';
 import InteractionSystem from '../systems/InteractionSystem';
 import ChronoAbilityManager from '../abilities/ChronoAbilityManager';
 import GameState from '../engine/GameState';
+import InputDeviceManager, { INPUT_DEVICES } from './InputDeviceManager';
+import GamepadManager from './GamepadManager';
 
 /**
  * Mobile Touch Controls Overlay
@@ -20,6 +22,8 @@ export default function MobileControls({
 
   // Camera swipe look on center/right screen area
   const handleTouchLookStart = (e) => {
+    InputDeviceManager.setActiveDevice(INPUT_DEVICES.TOUCH);
+    GamepadManager.reportTelemetry('INPUT_DEVICE_ACTIVE', 'touchscreen');
     if (e.target.closest('button') || e.target.closest('.joystick-container')) return;
     const touch = e.touches[0];
     touchLookRef.current = {

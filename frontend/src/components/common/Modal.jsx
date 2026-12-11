@@ -50,6 +50,8 @@ export default function Modal({
       }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
         className="glass-panel-heavy cyber-border"
         style={{
           width: '100%',

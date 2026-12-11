@@ -395,6 +395,10 @@ class GameStateManager {
       this.setState({ damageFlash: false });
     }, 220);
 
+    if (typeof window !== 'undefined' && finalAmount > 0) {
+      window.dispatchEvent(new CustomEvent('aervyn:player-damaged', { detail: { amount: finalAmount } }));
+    }
+
     if (newHealth <= 0) {
       this.setScene('gameover');
     }

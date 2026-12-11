@@ -83,6 +83,7 @@ export default function PauseMenu({ onResume = () => {}, onExitToMenu = () => {}
 
   return (
     <div
+      data-gamepad-overlay="true"
       style={{
         position: 'fixed',
         top: 0,
@@ -129,6 +130,7 @@ export default function PauseMenu({ onResume = () => {}, onExitToMenu = () => {}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           {/* Resume Game */}
           <Button
+            data-gamepad-back="true"
             variant="cyan"
             fullWidth
             size="md"

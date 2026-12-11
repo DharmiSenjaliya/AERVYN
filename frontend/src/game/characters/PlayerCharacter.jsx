@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import CharacterController from './CharacterController';
 import DesktopControls from '../controls/DesktopControls';
+import GamepadManager from '../controls/GamepadManager';
 import GameState from '../engine/GameState';
 import InteractionSystem from '../systems/InteractionSystem';
 import AudioSystem from '../systems/AudioSystem';
@@ -90,12 +91,20 @@ export default function PlayerCharacter({ playerRef, mobileInput = null }) {
   useFrame((state, delta) => {
     if (!playerRef.current) return;
 
-    // 1. Gather movement input (blend desktop controls with mobile joystick)
+    // 1. Gather movement input (blend keyboard/mouse, active gamepad analog stick, and mobile joystick)
     const desktopInput = DesktopControls.getMovementVector();
+    const gpInput = GamepadManager.getMovementVector();
     let forward = desktopInput.forward;
     let right = desktopInput.right;
     let sprint = desktopInput.sprint;
     let jump = desktopInput.jump;
+
+    if (gpInput.forward !== 0 || gpInput.right !== 0) {
+      forward = gpInput.forward;
+      right = gpInput.right;
+    }
+    if (gpInput.sprint) sprint = true;
+    if (gpInput.jump) jump = true;
 
     if (mobileInput) {
       if (mobileInput.x !== 0 || mobileInput.y !== 0) {
@@ -106,12 +115,16 @@ export default function PlayerCharacter({ playerRef, mobileInput = null }) {
       if (mobileInput.jump) jump = true;
     }
 
+    const wasGrounded = controller.current.isGrounded;
     // 2. Physics & locomotion update
     controller.current.update(
       playerRef.current,
       { forward, right, sprint, jump },
       delta
     );
+    if (!wasGrounded && controller.current.isGrounded) {
+      GamepadManager.vibrate({ duration: 60, weakMagnitude: 0.2, strongMagnitude: 0.15 });
+    }
 
     // 3. Spatial interaction query
     const pos = playerRef.current.position;

@@ -3,6 +3,7 @@ import { MessageSquare, ArrowRight, FastForward, Sparkles, HelpCircle } from 'lu
 import GameState from '../engine/GameState';
 import AudioSystem from '../systems/AudioSystem';
 import DialogueManager from '../story/DialogueManager';
+import InputDeviceManager, { INPUT_DEVICES } from '../controls/InputDeviceManager';
 import { useI18n } from '../../context/I18nContext';
 
 /**
@@ -19,8 +20,13 @@ export default function DialogueOverlay() {
   const [displayedText, setDisplayedText] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [gameSettings, setGameSettings] = useState(() => GameState.getState().settings || {});
+  const [inputSnap, setInputSnap] = useState(() => InputDeviceManager.getSnapshot());
 
   const typingTimerRef = useRef(null);
+
+  useEffect(() => {
+    return InputDeviceManager.subscribe(setInputSnap);
+  }, []);
 
   // Subscribe to DialogueManager
   useEffect(() => {
@@ -201,6 +207,7 @@ export default function DialogueOverlay() {
 
   return (
     <div
+      data-gamepad-overlay="true"
       style={{
         position: 'fixed',
         bottom: '2.5rem',
@@ -285,6 +292,7 @@ export default function DialogueOverlay() {
           </div>
 
           <button
+            data-gamepad-back="true"
             onClick={handleSkip}
             style={{
               background: 'transparent',
@@ -300,7 +308,7 @@ export default function DialogueOverlay() {
             }}
             title={t('story.skipCutscene', 'Skip dialogue [ESC]')}
           >
-            <FastForward size={12} /> {t('story.skipCutscene', 'Skip [ESC]')}
+            <FastForward size={12} /> {t('common.close', 'Skip')} [{InputDeviceManager.getPromptLabel('cancel', gameSettings?.keybindings)}]
           </button>
         </div>
 
@@ -393,7 +401,11 @@ export default function DialogueOverlay() {
                 transition: 'all 0.2s ease'
               }}
             >
-              <span>{isTyping ? '...' : isEnd ? t('common.close', 'Close') + ' [Space]' : t('story.nextLine', 'Continue [Space]')}</span>
+              <span>
+                {isTyping
+                  ? '...'
+                  : `${isEnd ? t('common.close', 'Close') : t('common.confirm', 'Continue')} [${inputSnap.activeDevice === INPUT_DEVICES.GAMEPAD ? InputDeviceManager.getPromptLabel('confirm') : 'Space'}]`}
+              </span>
               <ArrowRight size={14} />
             </button>
           </div>

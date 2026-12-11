@@ -58,7 +58,9 @@ export class CharacterController {
 
     const { forward, right, sprint, jump } = movementInput;
     const isMoving = forward !== 0 || right !== 0;
-    const targetSpeed = isMoving ? (sprint ? 9.8 : 5.4) : 0;
+    const rawMag = Math.sqrt(forward * forward + right * right);
+    const analogScale = isMoving ? Math.min(1, rawMag) : 0;
+    const targetSpeed = isMoving ? (sprint ? 9.8 : 5.4) * analogScale : 0;
 
     // 1. Interaction & Dodge Timer Countdowns
     if (this.isInteracting) {

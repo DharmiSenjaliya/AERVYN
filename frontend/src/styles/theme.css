@@ -331,3 +331,12 @@ html[dir='rtl'] .aervyn-ltr-preserve {
   border-width: 1px;
   border-style: solid;
 }
+
+/* Console-Style Gamepad Focus Ring */
+.aervyn-gamepad-focused {
+  outline: 3px solid var(--color-gold) !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 18px rgba(245, 185, 66, 0.55), 0 0 6px rgba(0, 217, 255, 0.45) !important;
+  transform: translateY(-1px);
+  transition: box-shadow 0.12s ease, transform 0.12s ease;
+}

@@ -24,6 +24,7 @@ import AudioSystem from '../systems/AudioSystem';
 import Badge from '../../components/common/Badge';
 import InventoryModal from './InventoryModal';
 import ChronoAbilityManager, { CHRONO_ABILITIES } from '../abilities/ChronoAbilityManager';
+import InputDeviceManager, { INPUT_DEVICES } from '../controls/InputDeviceManager';
 import { useBranding } from '../../context/BrandingContext';
 import { useI18n } from '../../context/I18nContext';
 
@@ -45,6 +46,7 @@ export default function GameHUD({ onPause = () => {}, isMobile = false }) {
   const [floaters, setFloaters] = useState([]);
   const [muted, setMuted] = useState(false);
   const [inventoryOpen, setInventoryOpen] = useState(false);
+  const [inputSnap, setInputSnap] = useState(() => InputDeviceManager.getSnapshot());
 
   useEffect(() => {
     const unsub = GameState.subscribe((state) => {
@@ -53,6 +55,9 @@ export default function GameHUD({ onPause = () => {}, isMobile = false }) {
 
     const unsubAbilities = ChronoAbilityManager.subscribe((state) => {
       setAbilityState(state);
+    });
+    const unsubInput = InputDeviceManager.subscribe((snap) => {
+      setInputSnap(snap);
     });
 
     const handleToggleInventory = () => {
@@ -85,6 +90,7 @@ export default function GameHUD({ onPause = () => {}, isMobile = false }) {
     return () => {
       unsub();
       unsubAbilities();
+      unsubInput();
       window.removeEventListener('aervyn:toggle-inventory', handleToggleInventory);
       window.removeEventListener('aervyn:encounter-start', handleEncounterStart);
       window.removeEventListener('aervyn:encounter-complete', handleEncounterComplete);
@@ -188,6 +194,23 @@ export default function GameHUD({ onPause = () => {}, isMobile = false }) {
                 {worldName}
               </Badge>
             </div>
+            {inputSnap.controllerStatus?.connectedCount > 0 && (
+              <div
+                className="glass-panel hide-mobile"
+                title={inputSnap.controllerStatus.activeName || 'Controller Connected'}
+                style={{
+                  padding: '0.35rem 0.75rem',
+                  fontSize: '0.7rem',
+                  fontWeight: 700,
+                  color: inputSnap.activeDevice === INPUT_DEVICES.GAMEPAD ? '#10B981' : 'var(--color-text-muted)',
+                  border: inputSnap.activeDevice === INPUT_DEVICES.GAMEPAD ? '1px solid rgba(16,185,129,0.5)' : '1px solid var(--border-subtle)'
+                }}
+              >
+                {inputSnap.activeDevice === INPUT_DEVICES.GAMEPAD
+                  ? `PAD: ${String(inputSnap.controllerStatus.layout || 'generic').toUpperCase()}`
+                  : 'PAD STANDBY'}
+              </div>
+            )}
 
             {hudState.saveStatus === 'saving' && (
               <div
@@ -521,9 +544,10 @@ export default function GameHUD({ onPause = () => {}, isMobile = false }) {
             >
               <div
                 style={{
-                  width: '24px',
-                  height: '24px',
-                  borderRadius: '50%',
+                  minWidth: '28px',
+                  height: '26px',
+                  padding: '0 6px',
+                  borderRadius: '999px',
                   background: 'var(--color-gold)',
                   color: '#080B18',
                   display: 'flex',
@@ -533,10 +557,10 @@ export default function GameHUD({ onPause = () => {}, isMobile = false }) {
                   fontSize: '0.75rem'
                 }}
               >
-                {(hudState.settings?.keybindings?.interact || 'e').toUpperCase()}
+                {InputDeviceManager.getPromptLabel('interact', hudState.settings?.keybindings)}
               </div>
               <span style={{ fontSize: '0.88rem', fontWeight: 700, color: '#FFFFFF', letterSpacing: '0.02em' }}>
-                {interactionPrompt.text}
+                {InputDeviceManager.formatPromptText(interactionPrompt.text)}
               </span>
             </div>
           </div>
@@ -570,7 +594,7 @@ export default function GameHUD({ onPause = () => {}, isMobile = false }) {
             </p>
           </div>
 
-          {/* Chrono Ability Hotbar (Desktop & Tablet) */}
+          {/* Chrono Ability Hotbar (Desktop, Tablet & Gamepad) */}
           <div
             className="glass-panel hide-mobile"
             style={{
@@ -583,10 +607,16 @@ export default function GameHUD({ onPause = () => {}, isMobile = false }) {
               borderRadius: 'var(--radius-lg)'
             }}
           >
+            {inputSnap.activeDevice === INPUT_DEVICES.GAMEPAD && (
+              <span style={{ fontSize: '0.62rem', fontWeight: 800, color: 'var(--color-gold)', paddingRight: '2px' }}>
+                {InputDeviceManager.getPromptLabel('prevAbility')}/{InputDeviceManager.getPromptLabel('nextAbility')}
+              </span>
+            )}
             {Object.values(CHRONO_ABILITIES).map((ability) => {
               const isUnlocked = (abilityState.unlocked || []).includes(ability.id);
               const cd = abilityState.cooldowns?.[ability.id] || 0;
               const hasEnergy = player.chronoEnergy >= ability.energyCost;
+              const isSelectedGp = inputSnap.activeDevice === INPUT_DEVICES.GAMEPAD && hudState.selectedAbilityId === ability.id;
 
               return (
                 <button
@@ -603,7 +633,9 @@ export default function GameHUD({ onPause = () => {}, isMobile = false }) {
                         ? 'rgba(15, 23, 42, 0.7)'
                         : 'rgba(22, 30, 53, 0.85)'
                       : 'rgba(10, 15, 29, 0.5)',
-                    border: isUnlocked
+                    border: isSelectedGp
+                      ? '2px solid var(--color-gold)'
+                      : isUnlocked
                       ? cd > 0
                         ? '1px solid rgba(255,255,255,0.1)'
                         : `1px solid ${ability.color}`
@@ -664,7 +696,7 @@ export default function GameHUD({ onPause = () => {}, isMobile = false }) {
                       color: isUnlocked ? '#FFFFFF' : 'rgba(255,255,255,0.4)'
                     }}
                   >
-                    {ability.key}
+                    {isSelectedGp ? InputDeviceManager.getPromptLabel('activateAbility') : (inputSnap.activeDevice === INPUT_DEVICES.GAMEPAD && ability.id === 'chrono_dash' ? InputDeviceManager.getPromptLabel('dodge') : ability.key)}
                   </span>
 
                   {/* Energy badge */}

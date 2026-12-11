@@ -42,6 +42,9 @@ class AnalyticsController extends Controller
         'PACKAGE_VIEWED',
         'BUYER_DEMO_STARTED',
         'BUYER_DEMO_COMPLETED',
+        'INPUT_DEVICE_ACTIVE',
+        'CONTROLLER_CONNECTED',
+        'CONTROLLER_CONNECTION_FAILED',
     ];
 
     public function record(Request $request): JsonResponse

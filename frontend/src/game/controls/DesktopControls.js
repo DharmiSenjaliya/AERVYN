@@ -7,6 +7,8 @@ import GameState from '../engine/GameState';
 import InteractionSystem from '../systems/InteractionSystem';
 import AudioSystem from '../systems/AudioSystem';
 import ChronoAbilityManager from '../abilities/ChronoAbilityManager';
+import InputDeviceManager, { INPUT_DEVICES } from './InputDeviceManager';
+import GamepadManager from './GamepadManager';
 
 class DesktopControlsManager {
   constructor() {
@@ -89,7 +91,9 @@ class DesktopControlsManager {
       return;
     }
 
-    // Start ambient background on first keystroke
+    // Start ambient background on first keystroke & switch active input indicator
+    InputDeviceManager.setActiveDevice(INPUT_DEVICES.KEYBOARD);
+    GamepadManager.reportTelemetry('INPUT_DEVICE_ACTIVE', 'keyboard_mouse');
     AudioSystem.startAmbience();
 
     // Only capture while actively playing or paused

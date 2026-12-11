@@ -150,6 +150,41 @@ class AdminAnalyticsController extends Controller
             $buyerByStatus = BuyerInquiry::select('status', DB::raw('count(*) as count'))->groupBy('status')->pluck('count', 'status')->toArray();
             $demoSessionsTotal = BuyerDemoSession::count() + CommercialDemoTelemetry::where('milestone_step', 1)->count();
 
+            $inputEvents = TelemetryEvent::whereBetween('created_at', [$startDate, $endDate])
+                ->whereIn('event_name', ['INPUT_DEVICE_ACTIVE', 'CONTROLLER_CONNECTED', 'CONTROLLER_CONNECTION_FAILED'])
+                ->get(['event_name', 'metadata']);
+
+            $inputCounts = [
+                'keyboard_mouse' => 0,
+                'gamepad' => 0,
+                'touchscreen' => 0,
+                'controller_connected' => 0,
+                'controller_failures' => 0,
+                'layouts' => [
+                    'xbox' => 0,
+                    'playstation' => 0,
+                    'nintendo' => 0,
+                    'generic' => 0,
+                ],
+            ];
+            foreach ($inputEvents as $ev) {
+                $meta = is_array($ev->metadata) ? $ev->metadata : [];
+                if ($ev->event_name === 'INPUT_DEVICE_ACTIVE') {
+                    $dt = $meta['device_type'] ?? 'keyboard_mouse';
+                    if (isset($inputCounts[$dt])) {
+                        $inputCounts[$dt]++;
+                    }
+                    if ($dt === 'gamepad') {
+                        $fam = $meta['layout_family'] ?? 'generic';
+                        $inputCounts['layouts'][isset($inputCounts['layouts'][$fam]) ? $fam : 'generic']++;
+                    }
+                } elseif ($ev->event_name === 'CONTROLLER_CONNECTED') {
+                    $inputCounts['controller_connected']++;
+                } elseif ($ev->event_name === 'CONTROLLER_CONNECTION_FAILED') {
+                    $inputCounts['controller_failures']++;
+                }
+            }
+
             $alertsPayload = AnalyticsService::evaluateAlerts();
 
             return [
@@ -204,6 +239,7 @@ class AdminAnalyticsController extends Controller
                 ],
                 'top_items' => $topItems,
                 'dropoffs' => $dropoffs,
+                'input_devices' => $inputCounts,
             ];
         }, AnalyticsService::CACHE_TTL_SECONDS, $bypassCache);
 

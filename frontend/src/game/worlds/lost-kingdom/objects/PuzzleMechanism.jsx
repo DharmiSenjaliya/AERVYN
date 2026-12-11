@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import GameState from '../../../engine/GameState';
 import InteractionSystem from '../../../systems/InteractionSystem';
@@ -48,6 +48,7 @@ export default function PuzzleMechanism({ position = [0, 0, -24] }) {
           });
           // Advance mission to Step 9: Activate Time Portal
           GameState.advanceStep(9);
+          window.dispatchEvent(new CustomEvent('aervyn:puzzle-solved', { detail: { puzzleId: 'puzzle_console' } }));
           InteractionSystem.unregister('puzzle_console');
         }
       }

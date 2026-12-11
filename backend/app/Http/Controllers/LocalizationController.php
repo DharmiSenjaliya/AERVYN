@@ -228,6 +228,7 @@ class LocalizationController extends Controller
             'accessibility_preferences.voiceVolume' => ['sometimes', 'numeric', 'min:0', 'max:100'],
             'accessibility_preferences.uiVolume' => ['sometimes', 'numeric', 'min:0', 'max:100'],
             'accessibility_preferences.keybindings' => ['sometimes', 'array'],
+            'accessibility_preferences.gamepad' => ['sometimes', 'array'],
         ]);
 
         if (isset($validated['preferred_locale'])) {
