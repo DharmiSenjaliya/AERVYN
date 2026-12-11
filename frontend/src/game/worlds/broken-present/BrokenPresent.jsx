@@ -1,4 +1,3 @@
-import React from 'react';
 import DestroyedCity from './environment/DestroyedCity';
 import UndergroundLab from './environment/UndergroundLab';
 import TimeAnomalyZone from './environment/TimeAnomalyZone';
@@ -15,6 +14,9 @@ import SecurityDrone from './hazards/SecurityDrone';
 import TemporalAnomalyField from './hazards/TemporalAnomalyField';
 import CheckpointStone from '../lost-kingdom/objects/CheckpointStone';
 import EncounterManager from '../../enemies/EncounterManager';
+import SanctumBossEntity from '../../enemies/SanctumBossEntity';
+import TemporalObject from '../../puzzles/TemporalObject';
+import TemporalBridgeVault from '../../puzzles/TemporalBridgeVault';
 import TemporalHazardField from '../../hazards/TemporalHazardField';
 import NPCEntity from '../../npcs/NPCEntity';
 import StoryTrigger from '../../story/StoryTrigger';
@@ -109,8 +111,44 @@ export default function BrokenPresent() {
       {/* 8. Mission 5: Phase Alignment Environmental Puzzle */}
       <PhaseAlignmentPuzzle position={[0, 0, -28]} />
 
-      {/* 9. Dynamic Hazard Field */}
+      {/* 9. Dynamic Hazard Field & Time-Shifted Quantum Conduit Vault */}
       <TemporalHazardField position={[6, 0, -6]} radius={3.2} />
+      <TemporalObject
+        puzzleKey="w2_reactor_conduit"
+        position={[8.5, 0, -6]}
+        title="Quantum Conduit Synchronizer"
+        initialState="present"
+        targetState="future"
+      />
+      <TemporalBridgeVault
+        puzzleKey="w2_reactor_conduit"
+        restoreState="future"
+        position={[11.5, 0, -6]}
+        direction={1}
+        title="Damaged Overpass Span"
+      />
+      <CollectiblePickup
+        id="col_w2_conduit_core"
+        category="secret_artifact"
+        name="Zero-Point Conduit Shard"
+        position={[16.2, 1.1, -6]}
+        xpReward={140}
+      />
+
+      {/* 9b. World 2 Boss Encounter: Omega Sentinel MK-II */}
+      <SanctumBossEntity
+        bossId="w2_omega_boss"
+        title="OMEGA SENTINEL MK-II"
+        subtitle="Sub-Level Reactor Guardian"
+        worldId="world_2"
+        position={[0, 0, -32]}
+        maxHealth={240}
+        xpReward={500}
+        rewardAbilityId="time_freeze"
+        activationRadius={9.5}
+        theme="quantum"
+        unlockCondition={(s) => !!s.objects?.phasePuzzleSolved}
+      />
 
       {/* 10. Mission 6: Central Time Core Reactor */}
       <CentralTimeCore position={[0, 4.5, -36]} />

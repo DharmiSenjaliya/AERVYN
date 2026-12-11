@@ -57,7 +57,7 @@ export default function RegisterPage() {
         optional_analytics_consent: optionalAnalytics,
         marketing_consent: marketingConsent
       });
-      navigate('/player/dashboard');
+      navigate('/play');
     } catch (err) {
       console.error(err);
       setError(err.response?.data?.message || 'Registration failed. Please check your details.');

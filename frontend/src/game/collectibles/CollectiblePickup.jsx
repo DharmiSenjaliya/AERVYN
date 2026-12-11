@@ -1,9 +1,8 @@
-import React, { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
-import * as THREE from 'three';
 import GameState from '../engine/GameState';
 import SideMissionManager from '../systems/SideMissionManager';
-import AudioSystem from '../systems/AudioSystem';
+import InteractionSystem from '../systems/InteractionSystem';
 
 /**
  * Procedural 3D Collectible Pickup Component
@@ -19,18 +18,11 @@ export default function CollectiblePickup({
 }) {
   const meshRef = useRef();
   const ringRef = useRef();
-  const [isCollected, setIsCollected] = useState(false);
-  const [inRange, setInRange] = useState(false);
-
-  useEffect(() => {
-    // Check if already in collected IDs set
-    if (SideMissionManager.collectedIds?.has(id)) {
-      setIsCollected(true);
-    }
-  }, [id]);
+  const [isCollected, setIsCollected] = useState(() => Boolean(SideMissionManager.collectedIds?.has(id)));
 
   useFrame((state, delta) => {
     if (isCollected || !meshRef.current) return;
+    if (GameState.getState().currentScene !== 'playing') return;
 
     // Smooth floating bob and axial rotation
     const t = state.clock.getElapsedTime();
@@ -40,32 +32,28 @@ export default function CollectiblePickup({
       ringRef.current.rotation.x += delta * 0.8;
       ringRef.current.rotation.z += delta * 1.2;
     }
-
-    // Distance check to player position
-    const playerPos = GameState.getState().player.position;
-    if (playerPos) {
-      const dx = position[0] - playerPos[0];
-      const dy = position[1] - playerPos[1];
-      const dz = position[2] - playerPos[2];
-      const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      setInRange(dist < 2.6);
-    }
   });
 
-  // Handle [E] keypress to collect
+  // Register unified InteractionSystem handler (supports Keyboard [E], Gamepad X/Square, & Mobile Touch)
   useEffect(() => {
-    if (!inRange || isCollected) return;
+    if (isCollected) {
+      InteractionSystem.unregister(`collect_${id}`);
+      return undefined;
+    }
 
-    const handleKeyDown = (e) => {
-      if ((e.key === 'e' || e.key === 'E') && !e.ctrlKey && !e.metaKey) {
+    InteractionSystem.register(`collect_${id}`, {
+      position,
+      radius: 2.6,
+      promptText: `Collect ${name} [E]`,
+      onInteract: () => {
         setIsCollected(true);
-        SideMissionManager.collectItem(id);
+        SideMissionManager.collectItem(id, xpReward, name);
+        InteractionSystem.unregister(`collect_${id}`);
       }
-    };
+    });
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [inRange, isCollected, id]);
+    return () => InteractionSystem.unregister(`collect_${id}`);
+  }, [isCollected, id, position, name, xpReward]);
 
   if (isCollected) return null;
 
@@ -128,14 +116,6 @@ export default function CollectiblePickup({
         {/* Point Light Glow */}
         <pointLight color={mainColor} intensity={1.5} distance={4.5} />
       </group>
-
-      {/* Proximity Interaction Prompt */}
-      {inRange && (
-        <mesh position={[0, position[1] + 0.75, 0]}>
-          <planeGeometry args={[1.4, 0.4]} />
-          <meshBasicMaterial color="#0A192F" transparent opacity={0.85} depthTest={false} />
-        </mesh>
-      )}
     </group>
   );
 }

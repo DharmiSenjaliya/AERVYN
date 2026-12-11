@@ -154,6 +154,7 @@ export default function EnemyEntity({
   // AI & Locomotion Frame Loop
   useFrame((state, delta) => {
     if (!enemyRef.current || isDead) return;
+    if (GameState.getState().currentScene !== 'playing') return;
 
     const time = state.clock.elapsedTime;
     const playerPos = GameState.state.player.position || [0, 0, 0];

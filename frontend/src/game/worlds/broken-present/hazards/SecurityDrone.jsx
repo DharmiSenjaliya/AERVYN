@@ -1,6 +1,5 @@
-import React, { useRef } from 'react';
+import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import * as THREE from 'three';
 import GameState from '../../../engine/GameState';
 import AudioSystem from '../../../systems/AudioSystem';
 
@@ -17,8 +16,9 @@ export default function SecurityDrone({
   const droneRef = useRef();
   const lastDamageTime = useRef(0);
 
-  useFrame((state, delta) => {
+  useFrame((state) => {
     if (!droneRef.current) return;
+    if (GameState.getState().currentScene !== 'playing') return;
 
     // Linear ping-pong patrol between startPos and endPos
     const t = (Math.sin(state.clock.elapsedTime * speed) + 1) / 2; // 0 to 1

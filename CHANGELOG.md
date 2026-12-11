@@ -5,6 +5,17 @@ All notable changes to the *AERVYN: ECHOES OF TIME* codebase are documented here
 
 ---
 
+## [3D Gameplay Master Transformation — Temporal Mechanics & Sanctum Bosses] — 2026-12-11 (Prompt 47)
+**Baseline:** `1.1.2` Commercial Core + `1.2.0-framework` Expansion Architecture
+
+### Implemented
+- **Real Time Manipulation Geometry & Vault Traversal (`TemporalBridgeVault.jsx`, `TemporalObject.jsx`, `LostKingdom.jsx`, `BrokenPresent.jsx`):** Wired timeline dial states (`present -> past -> future`) to real 3D world state and `CollisionSystem` chasm blockers. Shifting World 1's `Ancient Timeline Dial` to `PAST` physically raises shattered bridge slabs to unlock the hidden Sunstone Aegis Vault (`col_w1_temporal_vault`); shifting World 2's `Quantum Conduit Synchronizer` to `FUTURE` bridges the shattered overpass span to `col_w2_conduit_core`.
+- **Functional Sanctum Boss Encounters (`SanctumBossEntity.jsx`):** Added multi-pattern playable boss fights for World 1 (`Aethelgard Warden — Keeper of the Lost Seal`, unlocking `temporal_slow` + `+350 XP`) and World 2 (`Omega Sentinel MK-II — Sub-Level Reactor Guardian`, unlocking `time_freeze` + `+500 XP`) alongside existing World 3 (`ChronarchBoss`), featuring ground telegraph rings, radial shockwave slams, cleave attacks, overload vulnerability windows, Time Slow / Time Freeze synergy, haptic feedback, and backend `/api/game/combat/encounter-complete` + `/api/game/ability/unlock` persistence.
+- **Physics, Pause Simulation & Input Integration (`DestroyedCity.jsx`, `CollectiblePickup.jsx`, `SideMissionManager.js`, `PlayerCharacter.jsx`, `ThirdPersonCamera.jsx`, `EnemyEntity.jsx`, `ChronarchBoss.jsx`, `SecurityDrone.jsx`, `TemporalHazardField.jsx`, `TemporalAnomalyField.jsx`, `EncounterManager.jsx`):** Cleared World 2 north gate wall collider so `TimelineGateway` (`z = -42`) is reachable; unified collectible pickups onto `InteractionSystem` (`Keyboard [E]`, `Gamepad X/Square`, `Mobile Touch Interact`) with guest/offline fallback; added `currentScene === 'playing'` simulation pause guards across player, camera, enemies, bosses, drones, and hazards; routed player Login & Registration directly into `/play` with `Continue as Guest` support (`LoginPage.jsx`, `RegisterPage.jsx`).
+- **Verification (`gameplay_e2e_test.mjs`, `controller_sim_test.mjs`):** Deterministic `CollisionSystem` tests plus Chrome CDP live gameplay verification across Login -> Guest -> World 1 WebGL -> WASD move -> Jump -> Combat -> Pause/Resume -> Mobile viewport -> Simulated Gamepad suite.
+
+---
+
 ## [Gamepad, Controller & Console-Style Gameplay] — 2026-12-05 (Prompt 44)
 **Baseline:** `1.1.2` Commercial Core + `1.2.0-framework` Expansion Architecture
 

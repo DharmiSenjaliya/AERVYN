@@ -1,4 +1,3 @@
-import React from 'react';
 import CastleRuins from './environment/CastleRuins';
 import ForestTerrain from './environment/ForestTerrain';
 import TimePortal from './environment/TimePortal';
@@ -11,7 +10,9 @@ import AncientDoor from './objects/AncientDoor';
 import PuzzleMechanism from './objects/PuzzleMechanism';
 import CheckpointStone from './objects/CheckpointStone';
 import EncounterManager from '../../enemies/EncounterManager';
+import SanctumBossEntity from '../../enemies/SanctumBossEntity';
 import TemporalObject from '../../puzzles/TemporalObject';
+import TemporalBridgeVault from '../../puzzles/TemporalBridgeVault';
 import NPCEntity from '../../npcs/NPCEntity';
 import StoryTrigger from '../../story/StoryTrigger';
 import CollectiblePickup from '../../collectibles/CollectiblePickup';
@@ -94,17 +95,46 @@ export default function LostKingdom() {
         ]}
       />
 
-      {/* 6. Temporal Puzzle Object */}
+      {/* 6. Real Time Manipulation: Ancient Timeline Dial & Collapsible Sanctum Bridge */}
       <TemporalObject
         puzzleKey="w1_past_dial"
-        position={[-7, 0, -7]}
+        position={[-9.5, 0, -4]}
         title="Ancient Timeline Dial"
         initialState="present"
         targetState="past"
       />
+      <TemporalBridgeVault
+        puzzleKey="w1_past_dial"
+        restoreState="past"
+        position={[-11.5, 0, -4]}
+        direction={-1}
+        title="Shattered Courtyard Bridge"
+      />
+      <CollectiblePickup
+        id="col_w1_temporal_vault"
+        category="ancient_relic"
+        name="Temporal Relic: Sunstone Aegis"
+        position={[-16.2, 1.1, -4]}
+        xpReward={120}
+      />
 
       {/* 7. Step 7: Ancient Stone Gate */}
       <AncientDoor position={[0, 0, -18]} />
+
+      {/* 7b. World 1 Sanctum Boss Encounter: Aethelgard Warden */}
+      <SanctumBossEntity
+        bossId="w1_warden_boss"
+        title="AETHELGARD WARDEN"
+        subtitle="Keeper of the Lost Seal"
+        worldId="world_1"
+        position={[0, 0, -21]}
+        maxHealth={180}
+        xpReward={350}
+        rewardAbilityId="temporal_slow"
+        activationRadius={9.5}
+        theme="gold"
+        unlockCondition={(s) => !!s.objects?.doorUnlocked}
+      />
 
       {/* 8. Step 8: Chrono Alignment Mechanism Puzzle */}
       <PuzzleMechanism position={[0, 0, -24]} />

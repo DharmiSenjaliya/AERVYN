@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import GameState from '../../../engine/GameState';
@@ -16,6 +16,7 @@ export default function TemporalAnomalyField({
   const lastDamageTime = useRef(0);
 
   useFrame((state, delta) => {
+    if (GameState.getState().currentScene !== 'playing') return;
     if (meshRef.current) {
       meshRef.current.rotation.z += delta * 1.2;
     }

@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import GameState from '../engine/GameState';
@@ -16,7 +16,6 @@ export default function TemporalHazardField({
   pulseInterval = 4.0
 }) {
   const meshRef = useRef();
-  const warningRingRef = useRef();
 
   const [phase, setPhase] = useState('dormant'); // dormant -> warning -> active
   const timerRef = useRef(0);
@@ -58,6 +57,7 @@ export default function TemporalHazardField({
   }, [position]);
 
   useFrame((state, delta) => {
+    if (GameState.getState().currentScene !== 'playing') return;
     if (isFrozenRef.current) return;
 
     const timeScale = isSlowedRef.current ? 0.35 : 1.0;
@@ -92,7 +92,6 @@ export default function TemporalHazardField({
   });
 
   const color = phase === 'active' ? '#EF4444' : phase === 'warning' ? '#F5B942' : '#7047FF';
-  const emissiveIntensity = phase === 'active' ? 3.5 : phase === 'warning' ? 2.0 : 0.8;
 
   return (
     <group position={position}>

@@ -38,6 +38,7 @@ export default function EncounterManager({
 
   // Proximity activation loop
   useFrame(() => {
+    if (GameState.getState().currentScene !== 'playing') return;
     if (isCompleted || isActive || hasTriggeredRef.current) return;
 
     const playerPos = GameState.state.player.position || [0, 0, 0];

@@ -1,6 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import * as THREE from 'three';
 import GameState from '../engine/GameState';
 import AudioSystem from '../systems/AudioSystem';
 import InteractionSystem from '../systems/InteractionSystem';
@@ -23,54 +22,48 @@ export default function TemporalObject({
     GameState.getState().puzzleStates?.[puzzleKey] || initialState
   );
   const [isSolved, setIsSolved] = useState(currentState === targetState);
-  const [isPlayerNear, setIsPlayerNear] = useState(false);
 
   const gearRef = useRef();
   const ringRef = useRef();
 
-  const cycleState = () => {
-    const states = ['present', 'past', 'future'];
-    const nextIdx = (states.indexOf(currentState) + 1) % states.length;
-    const nextState = states[nextIdx];
-
-    setCurrentState(nextState);
-    GameState.setPuzzleState(puzzleKey, nextState);
-    AudioSystem.playPuzzleDial?.();
-
-    const solved = nextState === targetState;
-    if (solved && !isSolved) {
-      setIsSolved(true);
-      AudioSystem.playPortalActivate?.();
-      CombatManager.spawnDamageFloater(
-        [position[0], position[1] + 2.0, position[2]],
-        'TIMELINE ALIGNED',
-        '#F5B942'
-      );
-      if (onSolved) onSolved();
-    }
-  };
-
-  // Register with InteractionSystem
+  // Register cleanly with InteractionSystem object config (supports Keyboard [E], Gamepad X/Square, & Touch Interact)
   useEffect(() => {
-    const handleShift = () => {
-      const pPos = GameState.state.player.position || [0, 0, 0];
-      const dist = Math.hypot(pPos[0] - position[0], pPos[2] - position[2]);
+    const shiftFn = () => {
+      const states = ['present', 'past', 'future'];
+      const nextIdx = (states.indexOf(currentState) + 1) % states.length;
+      const nextState = states[nextIdx];
 
-      if (dist <= 3.2) {
-        cycleState();
+      setCurrentState(nextState);
+      GameState.setPuzzleState(puzzleKey, nextState);
+      AudioSystem.playPuzzleDial?.();
+
+      const solved = nextState === targetState;
+      if (solved && !isSolved) {
+        setIsSolved(true);
+        AudioSystem.playPortalActivate?.();
+        CombatManager.spawnDamageFloater(
+          [position[0], position[1] + 2.0, position[2]],
+          'TIMELINE ALIGNED',
+          '#F5B942'
+        );
+        if (onSolved) onSolved();
       }
     };
 
-    InteractionSystem.register(puzzleKey, position, 3.2, `[E] Shift ${title}`);
-    window.addEventListener('aervyn:player-interact', handleShift);
+    InteractionSystem.register(puzzleKey, {
+      position,
+      radius: 3.2,
+      promptText: `Shift ${title} [${currentState.toUpperCase()}] [E]`,
+      onInteract: shiftFn
+    });
 
     return () => {
       InteractionSystem.unregister(puzzleKey);
-      window.removeEventListener('aervyn:player-interact', handleShift);
     };
-  }, [currentState, puzzleKey, position, title, isSolved]);
+  }, [currentState, puzzleKey, position, title, isSolved, targetState, onSolved]);
 
   useFrame((state, delta) => {
+    if (GameState.getState().currentScene !== 'playing') return;
     if (gearRef.current) {
       const speed = currentState === 'future' ? 2.5 : currentState === 'past' ? 1.0 : 0.2;
       gearRef.current.rotation.y += delta * speed;

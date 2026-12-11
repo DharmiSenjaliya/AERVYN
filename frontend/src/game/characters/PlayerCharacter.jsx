@@ -90,6 +90,7 @@ export default function PlayerCharacter({ playerRef, mobileInput = null }) {
 
   useFrame((state, delta) => {
     if (!playerRef.current) return;
+    if (GameState.getState().currentScene !== 'playing') return;
 
     // 1. Gather movement input (blend keyboard/mouse, active gamepad analog stick, and mobile joystick)
     const desktopInput = DesktopControls.getMovementVector();

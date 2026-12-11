@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import * as THREE from 'three';
 import CollisionSystem from '../../../systems/CollisionSystem';
 
@@ -14,8 +14,8 @@ export default function DestroyedCity() {
     // Register World 2 collision boundaries into CollisionSystem
     CollisionSystem.clear();
 
-    // City Perimeter Bounds
-    CollisionSystem.registerBoxCollider('city_wall_north', -30, 30, -42, -40);
+    // City Perimeter Bounds (North wall positioned behind TimelineGateway at z=-42)
+    CollisionSystem.registerBoxCollider('city_wall_north', -30, 30, -48, -46);
     CollisionSystem.registerBoxCollider('city_wall_south', -30, 30, 22, 24);
     CollisionSystem.registerBoxCollider('city_wall_west', -30, -28, -42, 24);
     CollisionSystem.registerBoxCollider('city_wall_east', 28, 30, -42, 24);

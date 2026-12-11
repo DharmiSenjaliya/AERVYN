@@ -32,8 +32,13 @@ export default function LoginPage() {
     playClick();
 
     try {
-      await login(email, password);
-      navigate('/player/dashboard');
+      const userData = await login(email, password);
+      const adminRoles = ['super_admin', 'admin', 'game_manager', 'support_manager', 'analyst', 'commercial_manager'];
+      if (adminRoles.includes(userData?.role) || userData?.is_admin) {
+        navigate('/admin/dashboard');
+      } else {
+        navigate('/play');
+      }
     } catch (err) {
       console.error(err);
       setError(err.response?.data?.message || 'Authentication failed. Please verify your credentials.');
@@ -126,9 +131,24 @@ export default function LoginPage() {
               icon={LogIn}
               style={{ marginTop: '0.75rem' }}
             >
-              {t('auth.enterTimeline', 'Enter Timeline')}
+              {t('auth.enterGame', 'Enter the Game')}
             </Button>
           </form>
+
+          <div style={{ marginTop: '0.85rem' }}>
+            <Button
+              type="button"
+              variant="secondary"
+              fullWidth
+              size="sm"
+              onClick={() => {
+                playClick();
+                navigate('/play');
+              }}
+            >
+              Continue as Guest (Local Save)
+            </Button>
+          </div>
 
           <div
             style={{

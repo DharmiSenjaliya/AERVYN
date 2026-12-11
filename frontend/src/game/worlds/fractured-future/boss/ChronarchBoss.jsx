@@ -118,6 +118,7 @@ export default function ChronarchBoss({ playerRef }) {
 
   useFrame((state, delta) => {
     if (!bossState.active || !bossGroupRef.current) return;
+    if (GameState.getState().currentScene !== 'playing') return;
 
     // Reset stale defeat flags when re-entering via Replay Boss Trial
     if (bossState.health > 0 && isDyingRef.current) {

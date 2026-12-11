@@ -33,7 +33,9 @@ class SideMissionManagerSystem {
       if (cached) {
         this.collectedIds = new Set(JSON.parse(cached));
       }
-    } catch {}
+    } catch {
+      // ignore storage quota errors
+    }
   }
 
   subscribe(callback) {
@@ -168,7 +170,9 @@ class SideMissionManagerSystem {
         this.collectedIds = new Set(collected);
         try {
           localStorage.setItem(`aervyn_collected_items_cache_slot_${slot}`, JSON.stringify(collected));
-        } catch {}
+        } catch {
+          // ignore
+        }
         this.notify();
         return res.data;
       }
@@ -178,7 +182,7 @@ class SideMissionManagerSystem {
     return { collectibles: this.collectibles };
   }
 
-  async collectItem(collectibleId) {
+  async collectItem(collectibleId, fallbackXp = 35, fallbackName = 'Temporal Relic') {
     if (this.collectedIds.has(collectibleId)) return { already_collected: true };
 
     const slot = GameState.getState().saveSlot || 1;
@@ -192,21 +196,38 @@ class SideMissionManagerSystem {
         showGameNotification({
           type: item?.category === 'memory_fragment' ? 'story' : 'checkpoint',
           title: 'COLLECTIBLE DISCOVERED',
-          message: `${item?.name || 'Artifact'} (+${res.data.xp_awarded} XP)`,
+          message: `${item?.name || fallbackName} (+${res.data.xp_awarded} XP)`,
           duration: 3500
         });
 
-        // Update slot-scoped local cache
         try {
           localStorage.setItem(`aervyn_collected_items_cache_slot_${slot}`, JSON.stringify(Array.from(this.collectedIds)));
-        } catch {}
+        } catch {
+          // ignore
+        }
 
         this.notify();
         this.fetchWorldCompletion();
         return res.data;
       }
-    } catch (err) {
-      console.warn('Pickup failed:', err);
+    } catch {
+      // Offline / Guest / Custom World Vault fallback so pickup always rewards gameplay safely
+      this.collectedIds.add(collectibleId);
+      GameState.addExperience(fallbackXp);
+      AudioSystem.playUISuccess?.();
+      showGameNotification({
+        type: 'checkpoint',
+        title: 'ARTIFACT DISCOVERED',
+        message: `${fallbackName} (+${fallbackXp} XP)`,
+        duration: 3200
+      });
+      try {
+        localStorage.setItem(`aervyn_collected_items_cache_slot_${slot}`, JSON.stringify(Array.from(this.collectedIds)));
+      } catch {
+        // ignore
+      }
+      this.notify();
+      return { success: true, offline: true };
     }
   }
 
@@ -316,7 +337,7 @@ class SideMissionManagerSystem {
     try {
       const res = await api.get('/game/ng-plus/status');
       return res.data;
-    } catch (err) {
+    } catch {
       return { is_eligible: false };
     }
   }

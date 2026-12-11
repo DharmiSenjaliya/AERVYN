@@ -65,6 +65,7 @@ export default function ThirdPersonCamera({ targetRef }) {
     }
 
     if (!targetRef.current) return;
+    if (GameState.getState().currentScene !== 'playing') return;
 
     // 1. Consume desktop mouse and right-stick gamepad camera deltas smoothly
     const mouseDelta = DesktopControls.consumeMouseDelta();
