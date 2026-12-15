@@ -1,7 +1,9 @@
 /**
- * AERVYN: Echoes of Time - Multi-Channel Audio Mixer
- * Provides 7 independent Web Audio gain busses (MASTER, MUSIC, AMBIENT, SFX, VOICE, UI, CINEMATIC)
- * with dynamic ducking, time dilation filters, smooth volume ramps, and mobile autoplay unlocking.
+ * AERVYN: Echoes of Time - Multi-Channel Web Audio Mixer
+ * Architectural Note: Uses native browser Web Audio API (instead of native-only FMOD/Wwise binaries)
+ * for zero-dependency cross-platform latency across Desktop, Android, and iOS browsers.
+ * Provides 7 independent gain busses (MASTER, MUSIC, AMBIENT, SFX, VOICE, UI, CINEMATIC),
+ * polyphony voice limiting, tab-visibility suspend/resume, smooth gain ramps, and autoplay unlock.
  */
 
 class AudioMixerSystem {
@@ -21,12 +23,15 @@ class AudioMixerSystem {
     this.unlocked = false;
     this.timeFilterNode = null;
     this.duckedChannels = new Map();
+    this.activeVoiceCount = 0;
+    this.maxPolyphony = 20;
+    this.visibilityBound = false;
 
-    // Load initial volumes from localStorage safely
     this.loadPersistedSettings();
   }
 
   loadPersistedSettings() {
+    if (typeof localStorage === 'undefined') return;
     try {
       const stored = localStorage.getItem('aervyn_game_settings_v2');
       if (stored) {
@@ -41,7 +46,9 @@ class AudioMixerSystem {
         if (parsed.cinematicVolume !== undefined) this.volumes.cinematic = parsed.cinematicVolume / 100;
         if (parsed.muted !== undefined) this.isMuted = Boolean(parsed.muted);
       }
-    } catch {}
+    } catch {
+      // ignore storage errors
+    }
   }
 
   getContext() {
@@ -51,6 +58,7 @@ class AudioMixerSystem {
         this.ctx = new AudioCtx();
         this.setupBusses();
         this.setupAutoplayUnlock();
+        this.setupVisibilityLifecycle();
       }
     }
 
@@ -59,6 +67,44 @@ class AudioMixerSystem {
     }
 
     return this.ctx;
+  }
+
+  setupVisibilityLifecycle() {
+    if (this.visibilityBound || typeof document === 'undefined') return;
+    this.visibilityBound = true;
+    document.addEventListener('visibilitychange', () => {
+      if (!this.ctx) return;
+      if (document.hidden && this.ctx.state === 'running') {
+        this.ctx.suspend().catch(() => {});
+      } else if (!document.hidden && this.ctx.state === 'suspended' && this.unlocked) {
+        this.ctx.resume().catch(() => {});
+      }
+    });
+  }
+
+  canSpawnVoice() {
+    return this.activeVoiceCount < this.maxPolyphony;
+  }
+
+  trackVoice(durationSec = 0.25) {
+    this.activeVoiceCount += 1;
+    setTimeout(() => {
+      this.activeVoiceCount = Math.max(0, this.activeVoiceCount - 1);
+    }, Math.max(40, Math.round(durationSec * 1000) + 20));
+  }
+
+  suspend() {
+    if (this.ctx && this.ctx.state === 'running') {
+      return this.ctx.suspend().catch(() => {});
+    }
+    return Promise.resolve();
+  }
+
+  resume() {
+    if (this.ctx && this.ctx.state === 'suspended') {
+      return this.ctx.resume().catch(() => {});
+    }
+    return Promise.resolve();
   }
 
   setupBusses() {
@@ -100,11 +146,13 @@ class AudioMixerSystem {
         this.unlocked = true;
       }
 
+      window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('click', unlock);
       window.removeEventListener('keydown', unlock);
       window.removeEventListener('touchstart', unlock);
     };
 
+    window.addEventListener('pointerdown', unlock, { once: true, passive: true });
     window.addEventListener('click', unlock, { once: true, passive: true });
     window.addEventListener('keydown', unlock, { once: true, passive: true });
     window.addEventListener('touchstart', unlock, { once: true, passive: true });

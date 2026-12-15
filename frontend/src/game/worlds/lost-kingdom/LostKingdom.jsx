@@ -1,13 +1,19 @@
 import CastleRuins from './environment/CastleRuins';
 import ForestTerrain from './environment/ForestTerrain';
+import ForestVegetation from './environment/ForestVegetation';
+import UndergroundRuins from './environment/UndergroundRuins';
+import WorldEpochZone from './environment/WorldEpochZone';
 import TimePortal from './environment/TimePortal';
 import AncientEnvironmentDetails from '../../environment/AncientEnvironmentDetails';
 import WaterStream from '../../environment/WaterStream';
 import Waterfall from '../../environment/Waterfall';
+import SpatialAudioSource from '../../audio/SpatialAudioSource';
 import ChronoKeystone from './objects/ChronoKeystone';
 import EnergyFragment from './objects/EnergyFragment';
 import AncientDoor from './objects/AncientDoor';
 import PuzzleMechanism from './objects/PuzzleMechanism';
+import SymbolSequencePuzzle from '../../puzzles/SymbolSequencePuzzle';
+import HiddenTempleDoor from '../../puzzles/HiddenTempleDoor';
 import CheckpointStone from './objects/CheckpointStone';
 import EncounterManager from '../../enemies/EncounterManager';
 import SanctumBossEntity from '../../enemies/SanctumBossEntity';
@@ -17,6 +23,9 @@ import NPCEntity from '../../npcs/NPCEntity';
 import StoryTrigger from '../../story/StoryTrigger';
 import CollectiblePickup from '../../collectibles/CollectiblePickup';
 import SecretDiscoveryTrigger from '../../environment/SecretDiscoveryTrigger';
+import TutorialBeacon3D from './objects/TutorialBeacon3D';
+import DestinationMarker3D from './objects/DestinationMarker3D';
+import PressurePlateMechanism from './objects/PressurePlateMechanism';
 
 /**
  * World 1: The Lost Kingdom - Full 3D Environment Assembler
@@ -26,14 +35,26 @@ import SecretDiscoveryTrigger from '../../environment/SecretDiscoveryTrigger';
 export default function LostKingdom() {
   return (
     <group>
-      {/* 1. Static Architecture & Terrain */}
+      {/* 1. Static Architecture, Terrain & Subterranean Underground Ruins */}
       <CastleRuins />
       <ForestTerrain />
+      <ForestVegetation />
+      <UndergroundRuins />
+      <WorldEpochZone />
       <AncientEnvironmentDetails />
+      <TutorialBeacon3D />
+      <DestinationMarker3D />
 
       {/* East Cliffside Waterfall & Flowing River Stream */}
       <Waterfall position={[14, 8, -6]} height={10} width={3.2} color="#38BDF8" />
       <WaterStream position={[14, 0, 4]} width={3.6} length={20} flowSpeed={0.9} />
+
+      {/* 3D Positional Spatial Environmental Audio Emitters */}
+      <SpatialAudioSource position={[-18, 3.5, 16]} maxDistance={24} type="birds" baseVolume={0.08} />
+      <SpatialAudioSource position={[17, 3.5, 16]} maxDistance={24} type="birds" baseVolume={0.08} />
+      <SpatialAudioSource position={[0, 4.0, -6]} maxDistance={26} type="wind_ruins" baseVolume={0.1} />
+      <SpatialAudioSource position={[0, 1.5, -24]} maxDistance={16} type="mechanism" baseVolume={0.11} />
+      <SpatialAudioSource position={[38, -1.0, -16]} maxDistance={16} type="crypt_crystal" baseVolume={0.12} />
 
       {/* 2. Step 3 & 4: Chrono Keystone Pedestal & First Echo Story Trigger */}
       <ChronoKeystone position={[0, 0, 0]} />
@@ -52,18 +73,18 @@ export default function LostKingdom() {
       />
 
       {/* 4. Steps 5 & 6: Three Temporal Energy Fragments */}
-      {/* Fragment 1: West Colonnade Ruins */}
+      {/* Fragment 1: West Colonnade Ruins (beyond Challenge C: Fallen Stone Obstacle) */}
       <EnergyFragment
         id="fragment_antiquity"
         name="Fragment of Antiquity"
-        position={[-8, 1.2, 3]}
+        position={[-12, 1.2, 3]}
       />
 
-      {/* Fragment 2: East Cliff Overlook */}
+      {/* Fragment 2: East Cliff Sanctuary (atop Challenge B: Ancient Mountain Path slopes) */}
       <EnergyFragment
         id="fragment_resonance"
         name="Fragment of Resonance"
-        position={[9, 1.2, -3]}
+        position={[17, 4.1, -6]}
       />
 
       {/* Fragment 3: Deep Ruins Archway */}
@@ -73,7 +94,12 @@ export default function LostKingdom() {
         position={[-4, 1.2, -12]}
       />
 
-      {/* 4. Checkpoint Obelisk */}
+      {/* 4. Checkpoint Obelisks (Bridge Landing + Courtyard Nexus) */}
+      <CheckpointStone
+        id="courtyard_bridge_landing"
+        name="Courtyard Bridge Landing"
+        position={[0, 0, 9.5]}
+      />
       <CheckpointStone
         id="courtyard_midpoint"
         name="Courtyard Nexus"
@@ -90,10 +116,33 @@ export default function LostKingdom() {
         xpReward={150}
         enemies={[
           { id: 'w1_guard_1', type: 'temporal_guardian', position: [-4.5, 0, -11] },
-          { id: 'w1_guard_2', type: 'temporal_guardian', position: [-1.5, 0, -11] },
+          { id: 'w1_skirmish_1', type: 'chrono_skirmisher', position: [-1.5, 0, -11] },
           { id: 'w1_sentinel_1', type: 'ruined_sentinel', position: [-3.0, 0, -13] }
         ]}
       />
+
+      {/* 5b. Underground Ruins Skirmisher Ambush + Subterranean Checkpoint */}
+      <CheckpointStone
+        id="underground_crypt_entry"
+        name="Underground Crypt Landing"
+        position={[35.5, -2.8, -11.5]}
+      />
+      <EncounterManager
+        encounterId="w1_underground_ambush"
+        worldId="lost_kingdom"
+        encounterTitle="Crypt Shadow Ambush"
+        triggerPosition={[38.0, -2.8, -15.5]}
+        triggerRadius={7.5}
+        xpReward={180}
+        enemies={[
+          { id: 'w1_crypt_skirm_1', type: 'chrono_skirmisher', position: [36.2, -2.8, -14.2] },
+          { id: 'w1_crypt_skirm_2', type: 'chrono_skirmisher', position: [39.8, -2.8, -17.5] }
+        ]}
+      />
+
+      {/* 5c. Puzzle 1 (Courtyard Ancient Symbol Sequence) & Puzzle 3 (Hidden Temple Door) */}
+      <SymbolSequencePuzzle />
+      <HiddenTempleDoor />
 
       {/* 6. Real Time Manipulation: Ancient Timeline Dial & Collapsible Sanctum Bridge */}
       <TemporalObject
@@ -118,7 +167,8 @@ export default function LostKingdom() {
         xpReward={120}
       />
 
-      {/* 7. Step 7: Ancient Stone Gate */}
+      {/* 7. Step 7: Challenge D (Ancient Pressure Plate) & Ancient Stone Gateway */}
+      <PressurePlateMechanism position={[0, 0, -14.8]} />
       <AncientDoor position={[0, 0, -18]} />
 
       {/* 7b. World 1 Sanctum Boss Encounter: Aethelgard Warden */}
@@ -175,7 +225,7 @@ export default function LostKingdom() {
         id="col_w1_mem_01"
         category="memory_fragment"
         name="Memory Fragment: Coronation Echo"
-        position={[0, 1.0, 8]}
+        position={[1.8, 1.0, 7.6]}
         xpReward={50}
       />
       <CollectiblePickup

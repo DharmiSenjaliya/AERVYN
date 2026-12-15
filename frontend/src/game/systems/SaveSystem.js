@@ -11,6 +11,10 @@ class SaveSystemManager {
   constructor() {
     this.autoSaveInterval = null;
     this.heartbeatInterval = null;
+    this.retryTimeout = null;
+    this.retryAttempt = 0;
+    this.isFlushing = false;
+    this.inFlightSavePromise = null;
     this.lastSavedTimestamp = Date.now();
     this.lastRevisions = {};
     this.activeSlot = (() => {
@@ -23,23 +27,78 @@ class SaveSystemManager {
       }
     })();
 
-    // Listen to network status & browser tab lifecycle for safe auto-sync
+    // Listen to network status & browser tab lifecycle for safe auto-sync (cleanup prior HMR listeners)
+    if (typeof window !== 'undefined' && typeof window.__aervynSaveSystemCleanup === 'function') {
+      window.__aervynSaveSystemCleanup();
+    }
+
+    const handleOnline = () => {
+      this.flushOfflineQueue();
+    };
+    const handleVisibility = () => {
+      if (document.hidden && GameState.getState().currentScene === 'playing') {
+        this.saveProgress();
+      }
+    };
+
     if (typeof window !== 'undefined') {
-      window.addEventListener('online', () => {
-        this.flushOfflineQueue();
-      });
+      window.addEventListener('online', handleOnline);
     }
     if (typeof document !== 'undefined') {
-      document.addEventListener('visibilitychange', () => {
-        if (document.hidden && GameState.getState().currentScene === 'playing') {
-          this.saveProgress();
+      document.addEventListener('visibilitychange', handleVisibility);
+    }
+
+    if (typeof window !== 'undefined') {
+      window.__aervynSaveSystemCleanup = () => {
+        this.stopAutoSave();
+        window.removeEventListener('online', handleOnline);
+        if (typeof document !== 'undefined') {
+          document.removeEventListener('visibilitychange', handleVisibility);
         }
-      });
+      };
+    }
+  }
+
+  hasAuthToken() {
+    try {
+      return Boolean(localStorage.getItem('aervyn_token'));
+    } catch {
+      return false;
     }
   }
 
   getRevisionKey(slot, worldId) {
     return `${slot}_${worldId || 'world_1'}`;
+  }
+
+  clearRetryTimer() {
+    if (this.retryTimeout) {
+      clearTimeout(this.retryTimeout);
+      this.retryTimeout = null;
+    }
+  }
+
+  scheduleRetry() {
+    if (typeof window === 'undefined' || !this.hasAuthToken()) return;
+    this.clearRetryTimer();
+    const backoffSeconds = [4, 8, 15, 25];
+    const delaySec = backoffSeconds[Math.min(this.retryAttempt, backoffSeconds.length - 1)];
+    this.retryAttempt = Math.min(this.retryAttempt + 1, backoffSeconds.length);
+
+    this.notifySaveStatus('save_failed_retrying', {
+      cloud: false,
+      saveRetrySeconds: delaySec,
+      saveErrorMessage: `SAVE FAILED — Retrying in ${delaySec}s...`
+    });
+
+    this.retryTimeout = setTimeout(() => {
+      this.retryTimeout = null;
+      if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+        this.flushOfflineQueue();
+      } else {
+        this.scheduleRetry();
+      }
+    }, delaySec * 1000);
   }
 
   async trackEvent(eventName, metadata = {}) {
@@ -66,7 +125,9 @@ class SaveSystemManager {
     this.activeSlot = s;
     try {
       localStorage.setItem('aervyn_active_save_slot', s.toString());
-    } catch {}
+    } catch {
+      /* ignore */
+    }
     GameState.setSaveSlot(s);
     return s;
   }
@@ -87,6 +148,37 @@ class SaveSystemManager {
   async loadProgress(worldId = null, slot = null) {
     const targetSlot = slot ? this.setSlot(slot) : this.activeSlot;
     const activeWorld = worldId || GameState.getState().worldId || 'world_1';
+
+    const applyLocalCache = (statusMode = 'offline_delayed', msg = 'Loaded from local cache') => {
+      const cached =
+        localStorage.getItem(`aervyn_game_save_slot_${targetSlot}_${activeWorld}`) ||
+        localStorage.getItem(`aervyn_game_save_${activeWorld}`);
+
+      if (cached) {
+        try {
+          const parsed = JSON.parse(cached);
+          GameState.setState({
+            ...parsed,
+            saveSlot: targetSlot
+          });
+          this.notifySaveStatus(statusMode, { cloud: false, saveErrorMessage: msg });
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('aervyn:progress-loaded', { detail: { progress: parsed, cloud: false } }));
+          }
+          return { status: statusMode === 'local_guest' ? 'local' : 'offline', progress: parsed };
+        } catch (e) {
+          console.error('Failed to parse cached save data:', e);
+        }
+      }
+      if (statusMode === 'local_guest') {
+        this.notifySaveStatus('local_guest', { cloud: false, saveErrorMessage: 'Guest Mode (Local Save)' });
+      }
+      return null;
+    };
+
+    if (!this.hasAuthToken()) {
+      return applyLocalCache('local_guest', 'Guest Mode (Local Save)');
+    }
 
     try {
       const res = await api.get(`/game/state?world=${activeWorld}&slot=${targetSlot}`);
@@ -143,143 +235,169 @@ class SaveSystemManager {
 
         const rev = Number(res.data.save_revision || p.save_revision || 1);
         this.lastRevisions[this.getRevisionKey(targetSlot, p.world_id || activeWorld)] = rev;
-        this.notifySaveStatus('saved', { cloud: true });
+        this.notifySaveStatus('saved', { cloud: true, saveErrorMessage: '' });
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('aervyn:progress-loaded', { detail: { progress: p, cloud: true } }));
+        }
         return res.data;
       }
     } catch (err) {
       console.warn(`Cloud save sync unavailable for Slot ${targetSlot}. Loading local backup:`, err.message);
-
-      // Local storage fallback for this slot & world
-      const cached =
-        localStorage.getItem(`aervyn_game_save_slot_${targetSlot}_${activeWorld}`) ||
-        localStorage.getItem(`aervyn_game_save_${activeWorld}`);
-
-      if (cached) {
-        try {
-          const parsed = JSON.parse(cached);
-          GameState.setState({
-            ...parsed,
-            saveSlot: targetSlot
-          });
-          this.notifySaveStatus('offline_delayed', { cloud: false, message: 'Loaded from local cache' });
-          return { status: 'offline', progress: parsed };
-        } catch (e) {
-          console.error('Failed to parse cached save data:', e);
-        }
-      }
+      return applyLocalCache('offline_delayed', 'Loaded from local cache');
     }
   }
 
-  // Persist current state to Laravel backend or offline queue
+  // Persist current state to Laravel backend or offline queue (single-flight lock prevents revision races)
   async saveProgress(customPayload = null) {
-    const state = GameState.getState();
-    const elapsedSeconds = Math.max(0, Math.round((Date.now() - this.lastSavedTimestamp) / 1000));
-    this.lastSavedTimestamp = Date.now();
-    const slot = this.activeSlot;
-
-    this.notifySaveStatus('saving');
-
-    const payload = customPayload || {
-      world_id: state.worldId,
-      save_slot: slot,
-      current_step: state.mission.currentStep,
-      completed_objectives: state.mission.completedObjectives,
-      inventory: state.inventory.items,
-      checkpoint_id: state.checkpoint.id,
-      checkpoint_position: {
-        x: state.player.position[0],
-        y: state.player.position[1],
-        z: state.player.position[2]
-      },
-      playtime_increment: elapsedSeconds,
-      ending_selected: state.endingSelected,
-      story_journal: state.storyJournal,
-      campaign_completed: state.campaignCompleted,
-      unlocked_abilities: state.unlockedAbilities || ['time_pulse', 'chrono_dash'],
-      combat_stats: state.combatStats || { enemiesDefeated: 0, encountersCleared: 0, damageDealt: 0 },
-      puzzle_states: state.puzzleStates || {},
-      defeated_encounters: state.defeatedEncounters || [],
-      active_chapter: state.activeChapter || 'PROLOGUE',
-      story_flags: state.storyFlags || [],
-      unlocked_lore: state.unlockedLore || [],
-      dialogue_state: state.dialogueState || {},
-      character_relationships: state.characterRelationships || {}
-    };
-
-    // Always backup locally to slot-specific key and active world key
-    const localSnapshot = {
-      mission: state.mission,
-      inventory: state.inventory,
-      checkpoint: state.checkpoint,
-      playtimeSeconds: (state.playtimeSeconds || 0) + elapsedSeconds,
-      endingSelected: state.endingSelected,
-      campaignCompleted: state.campaignCompleted,
-      storyJournal: state.storyJournal,
-      savedAt: new Date().toISOString()
-    };
-
-    try {
-      localStorage.setItem(`aervyn_game_save_slot_${slot}_${state.worldId}`, JSON.stringify(localSnapshot));
-      localStorage.setItem(`aervyn_game_save_${state.worldId}`, JSON.stringify(localSnapshot));
-    } catch (storageErr) {
-      console.warn('LocalStorage quota warning:', storageErr);
+    if (this.inFlightSavePromise && !customPayload) {
+      return this.inFlightSavePromise;
     }
 
-    const revKey = this.getRevisionKey(slot, state.worldId);
-    if (!customPayload && this.lastRevisions[revKey]) {
-      payload.expected_revision = this.lastRevisions[revKey];
-    }
+    const runSave = async () => {
+      const state = GameState.getState();
+      const rawElapsed = Math.max(0, Math.round((Date.now() - this.lastSavedTimestamp) / 1000));
+      const elapsedSeconds = Math.min(3600, rawElapsed);
+      this.lastSavedTimestamp = Date.now();
+      const slot = this.activeSlot;
 
-    try {
-      const res = await api.post('/game/save', payload);
-      if (res.data?.save_revision) {
-        this.lastRevisions[revKey] = Number(res.data.save_revision);
+      this.notifySaveStatus('saving', { saveErrorMessage: '' });
+
+      const payload = customPayload || {
+        world_id: state.worldId,
+        save_slot: slot,
+        current_step: state.mission.currentStep,
+        completed_objectives: state.mission.completedObjectives,
+        inventory: state.inventory.items,
+        checkpoint_id: state.checkpoint.id,
+        checkpoint_position: {
+          x: state.player.position[0],
+          y: state.player.position[1],
+          z: state.player.position[2]
+        },
+        playtime_increment: elapsedSeconds,
+        ending_selected: state.endingSelected,
+        story_journal: state.storyJournal,
+        campaign_completed: state.campaignCompleted,
+        unlocked_abilities: state.unlockedAbilities || ['time_pulse', 'chrono_dash'],
+        combat_stats: state.combatStats || { enemiesDefeated: 0, encountersCleared: 0, damageDealt: 0 },
+        puzzle_states: state.puzzleStates || {},
+        defeated_encounters: state.defeatedEncounters || [],
+        active_chapter: state.activeChapter || 'PROLOGUE',
+        story_flags: state.storyFlags || [],
+        unlocked_lore: state.unlockedLore || [],
+        dialogue_state: state.dialogueState || {},
+        character_relationships: state.characterRelationships || {}
+      };
+
+      // Always backup locally to slot-specific key and active world key
+      const localSnapshot = {
+        mission: state.mission,
+        inventory: state.inventory,
+        checkpoint: state.checkpoint,
+        player: state.player,
+        playtimeSeconds: (state.playtimeSeconds || 0) + elapsedSeconds,
+        endingSelected: state.endingSelected,
+        campaignCompleted: state.campaignCompleted,
+        storyJournal: state.storyJournal,
+        storyFlags: state.storyFlags || [],
+        puzzleStates: state.puzzleStates || {},
+        unlockedAbilities: state.unlockedAbilities || ['time_pulse', 'chrono_dash'],
+        savedAt: new Date().toISOString()
+      };
+
+      try {
+        localStorage.setItem(`aervyn_game_save_slot_${slot}_${state.worldId}`, JSON.stringify(localSnapshot));
+        localStorage.setItem(`aervyn_game_save_${state.worldId}`, JSON.stringify(localSnapshot));
+      } catch (storageErr) {
+        console.warn('LocalStorage quota warning:', storageErr);
       }
-      this.notifySaveStatus('saved', { cloud: true });
-      return res.data;
-    } catch (err) {
-      const statusCode = err?.response?.status;
-      if (statusCode === 409) {
-        const serverRev = Number(err?.response?.data?.server_revision || 1);
-        this.lastRevisions[revKey] = serverRev;
-        this.notifySaveStatus('save_conflict', {
+
+      // Guest / unauthenticated mode: persist cleanly to local storage without spamming 401 server saves
+      if (!this.hasAuthToken()) {
+        this.clearRetryTimer();
+        this.notifySaveStatus('local_guest', {
           cloud: false,
-          message: err?.response?.data?.message || 'Cloud conflict detected; server revision synced.'
+          saveRetrySeconds: 0,
+          saveErrorMessage: 'Saved Locally (Guest)'
         });
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(
-            new CustomEvent('aervyn:notify', {
-              detail: {
-                type: 'warning',
-                title: 'SAVE REVISION SYNCED',
-                message: 'Newer cloud session state detected. Synchronized revision cleanly.',
-                duration: 4000
-              }
-            })
-          );
+        return { status: 'local', cloud: false, slot };
+      }
+
+      const revKey = this.getRevisionKey(slot, state.worldId);
+      if (!customPayload && this.lastRevisions[revKey]) {
+        payload.expected_revision = this.lastRevisions[revKey];
+      }
+
+      try {
+        const res = await api.post('/game/save', payload);
+        if (res.data?.save_revision) {
+          this.lastRevisions[revKey] = Number(res.data.save_revision);
         }
-        return { status: 'conflict', server_revision: serverRev, message: err?.response?.data?.message };
-      }
+        this.clearRetryTimer();
+        this.retryAttempt = 0;
+        this.removeOfflineQueueEntry(slot, payload.world_id);
+        this.notifySaveStatus('saved', { cloud: true, saveRetrySeconds: 0, saveErrorMessage: '' });
+        return res.data;
+      } catch (err) {
+        const statusCode = err?.response?.status;
+        if (statusCode === 409) {
+          const serverRev = Number(err?.response?.data?.server_revision || 1);
+          this.lastRevisions[revKey] = serverRev;
+          this.clearRetryTimer();
+          this.notifySaveStatus('save_conflict', {
+            cloud: false,
+            saveErrorMessage: err?.response?.data?.message || 'Cloud conflict detected; server revision synced.'
+          });
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(
+              new CustomEvent('aervyn:notify', {
+                detail: {
+                  type: 'warning',
+                  title: 'SAVE REVISION SYNCED',
+                  message: 'Newer cloud session state detected. Synchronized revision cleanly.',
+                  duration: 4000
+                }
+              })
+            );
+          }
+          return { status: 'conflict', server_revision: serverRev, message: err?.response?.data?.message };
+        }
 
-      const isClientRejection = statusCode && statusCode >= 400 && statusCode < 500;
-      if (isClientRejection) {
-        this.notifySaveStatus('save_failed', {
-          cloud: false,
-          message: err?.response?.data?.message || 'Save rejected by server.'
-        });
-        this.trackEvent('SAVE_FAILED', { status_code: statusCode });
-        return { status: 'error', message: err?.response?.data?.message || 'SAVE FAILED' };
-      }
+        const isClientRejection = statusCode && statusCode >= 400 && statusCode < 500;
+        if (isClientRejection) {
+          this.clearRetryTimer();
+          const apiErrors = err?.response?.data?.errors;
+          const firstFieldError = apiErrors ? Object.values(apiErrors).flat()[0] : null;
+          const errMessage =
+            statusCode === 401
+              ? 'Session expired — Please sign in to save to cloud.'
+              : firstFieldError || err?.response?.data?.message || 'Save rejected by server.';
+          this.notifySaveStatus('save_failed', {
+            cloud: false,
+            saveRetrySeconds: 0,
+            saveErrorMessage: errMessage
+          });
+          this.trackEvent('SAVE_FAILED', { status_code: statusCode });
+          return { status: 'error', message: errMessage };
+        }
 
-      console.warn('Backend save failed; queued into offline retry sync pool:', err.message);
-      this.enqueueOfflineSave(payload);
-      this.trackEvent('SAVE_FAILED', { status_code: 0, reason: 'network' });
-      this.notifySaveStatus('save_failed_retrying', {
-        cloud: false,
-        message: 'SAVE FAILED — Retrying...'
-      });
-      return { status: 'retrying', payload };
+        console.warn('Backend save failed; queued into offline retry sync pool:', err.message);
+        this.enqueueOfflineSave(payload);
+        this.trackEvent('SAVE_FAILED', { status_code: statusCode || 0, reason: 'network' });
+        this.scheduleRetry();
+        return { status: 'retrying', payload };
+      }
+    };
+
+    const promise = runSave().finally(() => {
+      if (this.inFlightSavePromise === promise) {
+        this.inFlightSavePromise = null;
+      }
+    });
+    if (!customPayload) {
+      this.inFlightSavePromise = promise;
     }
+    return promise;
   }
 
   // Save specific checkpoint reached
@@ -288,6 +406,23 @@ class SaveSystemManager {
     const slot = this.activeSlot;
     const worldId = GameState.getState().worldId || 'world_1';
 
+    if (!this.hasAuthToken()) {
+      this.saveProgress();
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('aervyn:notify', {
+            detail: {
+              type: 'checkpoint',
+              title: 'CHECKPOINT SAVED (LOCAL)',
+              message: `${name || 'Chrono Node'} [Slot ${slot}]`,
+              duration: 2800
+            }
+          })
+        );
+      }
+      return;
+    }
+
     try {
       await api.post('/game/checkpoint', {
         world_id: worldId,
@@ -295,7 +430,7 @@ class SaveSystemManager {
         checkpoint_id: checkpointId,
         position: { x: position[0], y: position[1], z: position[2] }
       });
-      this.notifySaveStatus('saved', { cloud: true });
+      this.notifySaveStatus('saved', { cloud: true, saveErrorMessage: '' });
 
       if (typeof window !== 'undefined') {
         window.dispatchEvent(
@@ -309,7 +444,7 @@ class SaveSystemManager {
           })
         );
       }
-    } catch (err) {
+    } catch {
       this.notifySaveStatus('offline_delayed', { cloud: false });
 
       if (typeof window !== 'undefined') {
@@ -383,7 +518,7 @@ class SaveSystemManager {
   // Send periodic session telemetry / heartbeat
   async sendHeartbeat() {
     const state = GameState.getState();
-    if (state.currentScene !== 'playing') return;
+    if (state.currentScene !== 'playing' || !this.hasAuthToken()) return;
 
     try {
       await api.post('/game/session/heartbeat', {
@@ -397,13 +532,49 @@ class SaveSystemManager {
     }
   }
 
-  // Queue save for offline auto-sync
-  enqueueOfflineSave(payload) {
+  getOfflineQueue() {
     try {
       const rawQueue = localStorage.getItem('aervyn_offline_sync_queue');
-      const queue = rawQueue ? JSON.parse(rawQueue) : [];
-      queue.push({ payload, queuedAt: Date.now() });
-      localStorage.setItem('aervyn_offline_sync_queue', JSON.stringify(queue.slice(-10))); // keep max 10
+      const parsed = rawQueue ? JSON.parse(rawQueue) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  removeOfflineQueueEntry(slot, worldId) {
+    try {
+      const queue = this.getOfflineQueue().filter(
+        (item) => !(item?.payload?.save_slot === slot && item?.payload?.world_id === worldId)
+      );
+      if (queue.length === 0) {
+        localStorage.removeItem('aervyn_offline_sync_queue');
+      } else {
+        localStorage.setItem('aervyn_offline_sync_queue', JSON.stringify(queue));
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  // Queue coalesced latest save per slot & world for offline auto-sync
+  enqueueOfflineSave(payload) {
+    try {
+      const queue = this.getOfflineQueue();
+      const idx = queue.findIndex(
+        (item) => item?.payload?.save_slot === payload.save_slot && item?.payload?.world_id === payload.world_id
+      );
+      if (idx >= 0) {
+        const prevInc = Number(queue[idx]?.payload?.playtime_increment || 0);
+        const nextInc = Math.min(3600, prevInc + Number(payload.playtime_increment || 0));
+        queue[idx] = {
+          payload: { ...payload, playtime_increment: nextInc },
+          queuedAt: Date.now()
+        };
+      } else {
+        queue.push({ payload, queuedAt: Date.now() });
+      }
+      localStorage.setItem('aervyn_offline_sync_queue', JSON.stringify(queue.slice(-8)));
     } catch (e) {
       console.warn('Failed to enqueue offline save:', e);
     }
@@ -411,36 +582,100 @@ class SaveSystemManager {
 
   // Auto-flush queued offline saves once connection is restored
   async flushOfflineQueue() {
-    try {
-      const rawQueue = localStorage.getItem('aervyn_offline_sync_queue');
-      if (!rawQueue) return;
-      const queue = JSON.parse(rawQueue);
-      if (!Array.isArray(queue) || queue.length === 0) return;
+    if (this.isFlushing || !this.hasAuthToken()) return;
+    const queue = this.getOfflineQueue();
+    if (queue.length === 0) return;
 
-      console.info(`[SaveSystem] Flushing ${queue.length} offline saves to cloud...`);
+    this.isFlushing = true;
+    const remaining = [];
+    let syncedAny = false;
+    let fatalAuth = false;
+
+    try {
       for (const item of queue) {
-        if (item?.payload) {
-          await api.post('/game/save', item.payload);
+        if (!item?.payload) continue;
+        const slot = item.payload.save_slot || this.activeSlot;
+        const worldId = item.payload.world_id || 'world_1';
+        const revKey = this.getRevisionKey(slot, worldId);
+        const sendPayload = {
+          ...item.payload,
+          expected_revision: this.lastRevisions[revKey] || item.payload.expected_revision
+        };
+        try {
+          const res = await api.post('/game/save', sendPayload);
+          if (res.data?.save_revision) {
+            this.lastRevisions[revKey] = Number(res.data.save_revision);
+          }
+          syncedAny = true;
+        } catch (err) {
+          const code = err?.response?.status;
+          if (code === 409) {
+            const serverRev = Number(err?.response?.data?.server_revision || 1);
+            this.lastRevisions[revKey] = serverRev;
+            try {
+              const retryRes = await api.post('/game/save', { ...sendPayload, expected_revision: serverRev });
+              if (retryRes.data?.save_revision) {
+                this.lastRevisions[revKey] = Number(retryRes.data.save_revision);
+              }
+              syncedAny = true;
+              continue;
+            } catch {
+              remaining.push(item);
+            }
+          } else if (code === 401) {
+            fatalAuth = true;
+            remaining.push(item);
+          } else if (code && code >= 400 && code < 500) {
+            // Drop malformed rejected payload so it never loops endlessly
+            continue;
+          } else {
+            remaining.push(item);
+          }
         }
       }
 
-      localStorage.removeItem('aervyn_offline_sync_queue');
-      this.notifySaveStatus('saved', { cloud: true, message: 'All offline saves synchronized!' });
-
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(
-          new CustomEvent('aervyn:notify', {
-            detail: {
-              type: 'save',
-              title: 'CLOUD SYNC COMPLETE',
-              message: 'Offline saves synchronized successfully with server.',
-              duration: 3500
-            }
-          })
-        );
+      try {
+        if (remaining.length === 0) {
+          localStorage.removeItem('aervyn_offline_sync_queue');
+        } else {
+          localStorage.setItem('aervyn_offline_sync_queue', JSON.stringify(remaining));
+        }
+      } catch {
+        // ignore storage errors
       }
-    } catch (e) {
-      console.warn('Could not flush offline queue yet:', e.message);
+
+      if (fatalAuth) {
+        this.clearRetryTimer();
+        this.notifySaveStatus('save_failed', {
+          cloud: false,
+          saveRetrySeconds: 0,
+          saveErrorMessage: 'Session expired — Please sign in to sync queued saves.'
+        });
+      } else if (remaining.length === 0 && syncedAny) {
+        this.clearRetryTimer();
+        this.retryAttempt = 0;
+        this.notifySaveStatus('saved', {
+          cloud: true,
+          saveRetrySeconds: 0,
+          saveErrorMessage: ''
+        });
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(
+            new CustomEvent('aervyn:notify', {
+              detail: {
+                type: 'save',
+                title: 'CLOUD SYNC COMPLETE',
+                message: 'Buffered saves synchronized successfully with server.',
+                duration: 3200
+              }
+            })
+          );
+        }
+      } else if (remaining.length > 0) {
+        this.scheduleRetry();
+      }
+    } finally {
+      this.isFlushing = false;
     }
   }
 
@@ -449,7 +684,7 @@ class SaveSystemManager {
     try {
       const res = await api.get('/game/session/recover');
       return res.data;
-    } catch (e) {
+    } catch {
       return { status: 'error', has_recoverable_session: false };
     }
   }
@@ -495,7 +730,9 @@ class SaveSystemManager {
       localStorage.removeItem(`aervyn_game_save_slot_${slot}_world_2`);
       localStorage.removeItem(`aervyn_game_save_slot_${slot}_world_3`);
       localStorage.removeItem(`aervyn_game_save_slot_${slot}_world_final`);
-    } catch {}
+    } catch {
+      /* ignore */
+    }
 
     const res = await api.delete(`/game/slots/${slot}`);
     return res.data;
@@ -516,6 +753,7 @@ class SaveSystemManager {
   }
 
   stopAutoSave() {
+    this.clearRetryTimer();
     if (this.autoSaveInterval) {
       clearInterval(this.autoSaveInterval);
       this.autoSaveInterval = null;

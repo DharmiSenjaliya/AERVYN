@@ -1,7 +1,13 @@
-import React, { useRef, useMemo } from 'react';
+import { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import useGraphicsSettings from '../engine/useGraphicsSettings';
+import GameState from '../engine/GameState';
+
+const seeded = (seed) => {
+  const x = Math.sin(seed * 19.31 + 41.7) * 43758.5453;
+  return x - Math.floor(x);
+};
 
 /**
  * AERVYN: Echoes of Time - Unified Weather Engine
@@ -37,26 +43,25 @@ export default function WeatherSystem({
     const colorB = isStorm ? new THREE.Color('#00D9FF') : new THREE.Color('#E2E8F0');
 
     for (let i = 0; i < particleCount; i++) {
-      pos[i * 3] = (Math.random() - 0.5) * areaSize;
-      pos[i * 3 + 1] = Math.random() * height;
-      pos[i * 3 + 2] = (Math.random() - 0.5) * areaSize;
+      pos[i * 3] = (seeded(i * 7 + 1) - 0.5) * areaSize;
+      pos[i * 3 + 1] = seeded(i * 7 + 2) * height;
+      pos[i * 3 + 2] = (seeded(i * 7 + 3) - 0.5) * areaSize;
 
       if (isRain) {
-        vel[i * 3] = -0.5; // Wind angle
-        vel[i * 3 + 1] = -14.0 - Math.random() * 6.0; // Falling speed
+        vel[i * 3] = -0.5;
+        vel[i * 3 + 1] = -14.0 - seeded(i * 7 + 4) * 6.0;
         vel[i * 3 + 2] = 0.2;
       } else if (isStorm) {
-        vel[i * 3] = (Math.random() - 0.5) * 8.0;
-        vel[i * 3 + 1] = -10.0 - Math.random() * 8.0;
-        vel[i * 3 + 2] = (Math.random() - 0.5) * 8.0;
+        vel[i * 3] = (seeded(i * 7 + 4) - 0.5) * 8.0;
+        vel[i * 3 + 1] = -10.0 - seeded(i * 7 + 5) * 8.0;
+        vel[i * 3 + 2] = (seeded(i * 7 + 6) - 0.5) * 8.0;
       } else {
-        // Floating gentle dust / mist
-        vel[i * 3] = (Math.random() - 0.5) * 0.4;
-        vel[i * 3 + 1] = (Math.random() - 0.5) * 0.25;
-        vel[i * 3 + 2] = (Math.random() - 0.5) * 0.4;
+        vel[i * 3] = (seeded(i * 7 + 4) - 0.5) * 0.4;
+        vel[i * 3 + 1] = (seeded(i * 7 + 5) - 0.5) * 0.25;
+        vel[i * 3 + 2] = (seeded(i * 7 + 6) - 0.5) * 0.4;
       }
 
-      const lerped = colorA.clone().lerp(colorB, Math.random());
+      const lerped = colorA.clone().lerp(colorB, seeded(i * 7 + 7));
       col[i * 3] = lerped.r;
       col[i * 3 + 1] = lerped.g;
       col[i * 3 + 2] = lerped.b;
@@ -67,6 +72,7 @@ export default function WeatherSystem({
 
   useFrame((_, delta) => {
     if (!pointsRef.current) return;
+    if (GameState.getState().currentScene !== 'playing') return;
 
     const posArray = pointsRef.current.geometry.attributes.position.array;
     const isFalling = type === 'rain' || type === 'temporal_storm';

@@ -20,9 +20,11 @@ import ControlsModal from './ControlsModal';
 import ControllerSettingsPanel from './ControllerSettingsPanel';
 import GameState from '../engine/GameState';
 import AudioSystem from '../systems/AudioSystem';
+import AudioSettings from '../audio/AudioSettings';
 import SaveSystem from '../systems/SaveSystem';
 import GraphicsQualityManager from '../engine/GraphicsQualityManager';
 import GamepadManager, { DEFAULT_GAMEPAD_CONFIG } from '../controls/GamepadManager';
+import TutorialManager from '../systems/TutorialManager';
 import { APP_VERSION, APP_ENV } from '../../config/appConfig';
 import { useI18n } from '../../context/I18nContext';
 import { DEFAULT_KEYBINDINGS } from '../../i18n/accessibilitySync';
@@ -59,9 +61,14 @@ export default function GameSettings({ onClose = () => {} }) {
       // 2. Graphics
       graphicsQuality: 'high', // 'low' | 'medium' | 'high' | 'ultra'
       shadowsEnabled: true,
+      shadowQuality: 'high', // 'low' | 'medium' | 'high' | 'ultra'
+      antialiasEnabled: true,
+      pixelRatio: 'auto',
+      effectsQuality: 'high', // 'low' | 'medium' | 'high' | 'ultra'
+      viewDistance: 'far', // 'near' | 'standard' | 'far' | 'ultra'
+      textureQuality: 'high', // 'standard' | 'high'
       bloomEffects: true,
       targetFps: '60',
-      pixelRatio: '1.0',
 
       // 3. Audio
       masterVolume: 80,
@@ -130,18 +137,26 @@ export default function GameSettings({ onClose = () => {} }) {
       // ignore storage quota errors
     }
 
-    // Apply audio volumes across all busses
-    AudioSystem.setMuted?.(settings.muted);
-    AudioSystem.setMasterVolume?.(settings.muted ? 0 : settings.masterVolume / 100);
-    AudioSystem.setSfxVolume?.(settings.muted ? 0 : settings.sfxVolume / 100);
-    AudioSystem.setMusicVolume?.(settings.muted ? 0 : settings.musicVolume / 100);
-    AudioSystem.setAmbientVolume?.(settings.muted ? 0 : settings.ambienceVolume / 100);
-    AudioSystem.setVoiceVolume?.(settings.muted ? 0 : settings.voiceVolume / 100);
-    AudioSystem.setUIVolume?.(settings.muted ? 0 : settings.uiVolume / 100);
+    // Apply audio volumes across all busses via AudioSettings
+    AudioSettings.update({
+      masterVolume: settings.masterVolume,
+      sfxVolume: settings.sfxVolume,
+      musicVolume: settings.musicVolume,
+      ambientVolume: settings.ambienceVolume,
+      voiceVolume: settings.voiceVolume,
+      uiVolume: settings.uiVolume,
+      muted: settings.muted
+    }, false);
 
-    // Apply to GraphicsQualityManager & GameState (without remounting 3D Canvas)
+    // Apply to GraphicsQualityManager & GameState (with live rendering updates)
     GraphicsQualityManager.setQuality(settings.graphicsQuality, {
       shadowsEnabled: settings.shadowsEnabled,
+      shadowQuality: settings.shadowQuality,
+      antialiasEnabled: settings.antialiasEnabled,
+      pixelRatio: settings.pixelRatio,
+      effectsQuality: settings.effectsQuality,
+      viewDistance: settings.viewDistance,
+      textureQuality: settings.textureQuality,
       bloomEffects: settings.bloomEffects,
       targetFps: settings.targetFps,
       reducedMotion: settings.reducedMotion
@@ -150,6 +165,13 @@ export default function GameSettings({ onClose = () => {} }) {
       settings: {
         ...GameState.getState().settings,
         graphicsQuality: settings.graphicsQuality,
+        shadowsEnabled: settings.shadowsEnabled,
+        shadowQuality: settings.shadowQuality,
+        antialiasEnabled: settings.antialiasEnabled,
+        pixelRatio: settings.pixelRatio,
+        effectsQuality: settings.effectsQuality,
+        viewDistance: settings.viewDistance,
+        textureQuality: settings.textureQuality,
         mouseSensitivity: settings.mouseSensitivity,
         mobileSensitivity: settings.mobileSensitivity,
         invertY: settings.invertY,
@@ -218,6 +240,12 @@ export default function GameSettings({ onClose = () => {} }) {
       cameraShake: true,
       graphicsQuality: 'high',
       shadowsEnabled: true,
+      shadowQuality: 'high',
+      antialiasEnabled: true,
+      pixelRatio: 'auto',
+      effectsQuality: 'high',
+      viewDistance: 'far',
+      textureQuality: 'high',
       bloomEffects: true,
       targetFps: '60',
       masterVolume: 80,
@@ -405,6 +433,38 @@ export default function GameSettings({ onClose = () => {} }) {
                 style={{ width: '18px', height: '18px', accentColor: 'var(--color-cyan)', cursor: 'pointer' }}
               />
             </div>
+
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '0.75rem',
+                padding: '0.75rem 0.9rem',
+                borderRadius: 'var(--radius-xs)',
+                background: 'rgba(0, 217, 255, 0.06)',
+                border: '1px solid rgba(0, 217, 255, 0.3)'
+              }}
+            >
+              <div>
+                <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF' }}>Beginner Interactive Tutorial</div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>
+                  Replay step-by-step World 1 controls guide without resetting your progress
+                </div>
+              </div>
+              <Button
+                variant="cyan"
+                size="sm"
+                icon={RotateCcw}
+                onClick={() => {
+                  AudioSystem.playInteract?.();
+                  TutorialManager.replayTutorial();
+                  onClose();
+                }}
+              >
+                Replay Tutorial
+              </Button>
+            </div>
           </>
         )}
 
@@ -435,6 +495,12 @@ export default function GameSettings({ onClose = () => {} }) {
                         ...settings,
                         graphicsQuality: q,
                         shadowsEnabled: q !== 'low',
+                        shadowQuality: q,
+                        antialiasEnabled: q !== 'low',
+                        pixelRatio: 'auto',
+                        effectsQuality: q,
+                        viewDistance: q === 'low' ? 'near' : q === 'medium' ? 'standard' : q === 'ultra' ? 'ultra' : 'far',
+                        textureQuality: q === 'low' ? 'standard' : 'high',
                         bloomEffects: q !== 'low'
                       })}
                       style={{
@@ -470,6 +536,141 @@ export default function GameSettings({ onClose = () => {} }) {
                 onChange={(e) => setSettings({ ...settings, shadowsEnabled: e.target.checked })}
                 style={{ width: '18px', height: '18px', accentColor: 'var(--color-cyan)', cursor: 'pointer' }}
               />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF' }}>Shadow Resolution</div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>Directional shadow map precision (512px to 4096px)</div>
+              </div>
+              <select
+                value={settings.shadowQuality}
+                disabled={!settings.shadowsEnabled}
+                onChange={(e) => setSettings({ ...settings, shadowQuality: e.target.value })}
+                style={{
+                  background: 'rgba(15, 23, 42, 0.9)',
+                  border: '1px solid var(--border-subtle)',
+                  color: '#FFFFFF',
+                  padding: '0.35rem 0.65rem',
+                  borderRadius: '4px',
+                  fontSize: '0.78rem',
+                  opacity: settings.shadowsEnabled ? 1 : 0.45
+                }}
+              >
+                <option value="low">Low (512px)</option>
+                <option value="medium">Medium (1024px)</option>
+                <option value="high">High (2048px)</option>
+                <option value="ultra" disabled={!GraphicsQualityManager.getCapabilities().ultraSupported}>Ultra (4096px)</option>
+              </select>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF' }}>Render Resolution (DPR)</div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>Internal 3D pixel scaling ratio</div>
+              </div>
+              <select
+                value={settings.pixelRatio}
+                onChange={(e) => setSettings({ ...settings, pixelRatio: e.target.value })}
+                style={{
+                  background: 'rgba(15, 23, 42, 0.9)',
+                  border: '1px solid var(--border-subtle)',
+                  color: '#FFFFFF',
+                  padding: '0.35rem 0.65rem',
+                  borderRadius: '4px',
+                  fontSize: '0.78rem'
+                }}
+              >
+                <option value="auto">Auto (Preset Adaptive)</option>
+                <option value="0.75">0.75x (Mobile Performance)</option>
+                <option value="1.0">1.0x (Native Crisp)</option>
+                <option value="1.25">1.25x (Supersampled)</option>
+                <option value="1.5">1.5x (High Clarity)</option>
+                <option value="2.0">2.0x (Retina Ultra)</option>
+              </select>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF' }}>Anti-Aliasing (MSAA)</div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>Smooth geometric edges on stone architecture & character</div>
+              </div>
+              <input
+                type="checkbox"
+                checked={settings.antialiasEnabled}
+                onChange={(e) => setSettings({ ...settings, antialiasEnabled: e.target.checked })}
+                style={{ width: '18px', height: '18px', accentColor: 'var(--color-cyan)', cursor: 'pointer' }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF' }}>Effects & Vegetation Quality</div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>Instanced grass/leaves density, dust VFX & water ripples</div>
+              </div>
+              <select
+                value={settings.effectsQuality}
+                onChange={(e) => setSettings({ ...settings, effectsQuality: e.target.value })}
+                style={{
+                  background: 'rgba(15, 23, 42, 0.9)',
+                  border: '1px solid var(--border-subtle)',
+                  color: '#FFFFFF',
+                  padding: '0.35rem 0.65rem',
+                  borderRadius: '4px',
+                  fontSize: '0.78rem'
+                }}
+              >
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+                <option value="ultra">Ultra</option>
+              </select>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF' }}>View Distance</div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>Camera clip range and atmospheric horizon fog</div>
+              </div>
+              <select
+                value={settings.viewDistance}
+                onChange={(e) => setSettings({ ...settings, viewDistance: e.target.value })}
+                style={{
+                  background: 'rgba(15, 23, 42, 0.9)',
+                  border: '1px solid var(--border-subtle)',
+                  color: '#FFFFFF',
+                  padding: '0.35rem 0.65rem',
+                  borderRadius: '4px',
+                  fontSize: '0.78rem'
+                }}
+              >
+                <option value="near">Near</option>
+                <option value="standard">Standard</option>
+                <option value="far">Far</option>
+                <option value="ultra">Ultra</option>
+              </select>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF' }}>PBR Texture Resolution</div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>Surface normal/roughness map detail & anisotropic filtering</div>
+              </div>
+              <select
+                value={settings.textureQuality}
+                onChange={(e) => setSettings({ ...settings, textureQuality: e.target.value })}
+                style={{
+                  background: 'rgba(15, 23, 42, 0.9)',
+                  border: '1px solid var(--border-subtle)',
+                  color: '#FFFFFF',
+                  padding: '0.35rem 0.65rem',
+                  borderRadius: '4px',
+                  fontSize: '0.78rem'
+                }}
+              >
+                <option value="standard">Standard (256px)</option>
+                <option value="high">High (512px + 8x/16x AF)</option>
+              </select>
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

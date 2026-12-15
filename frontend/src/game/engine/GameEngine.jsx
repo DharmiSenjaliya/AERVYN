@@ -1,7 +1,10 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
 import GameState from './GameState';
 import DesktopControls from '../controls/DesktopControls';
-import MobileControls from '../controls/MobileControls';
+import GameControls from '../controls/GameControls';
+import Modal from '../../components/common/Modal';
+import GameSettings from '../ui/GameSettings';
+import '../styles/GameOverlay.css';
 const LostKingdomScene = lazy(() => import('../scenes/LostKingdomScene'));
 const BrokenPresentScene = lazy(() => import('../scenes/BrokenPresentScene'));
 const FracturedFutureScene = lazy(() => import('../scenes/FracturedFutureScene'));
@@ -26,9 +29,15 @@ import NewGamePlusModal from '../ui/NewGamePlusModal';
 import TemporalScreenEffects from '../vfx/TemporalScreenEffects';
 import NotificationSystem from '../ui/NotificationSystem';
 import AudioSystem from '../systems/AudioSystem';
+import AudioEventManager from '../audio/AudioEventManager';
+import AudioSettings from '../audio/AudioSettings';
 import SaveSystem from '../systems/SaveSystem';
 import StoryManager from '../story/StoryManager';
 import SideMissionManager from '../systems/SideMissionManager';
+import TutorialManager from '../systems/TutorialManager';
+import TutorialOverlay from '../ui/TutorialOverlay';
+import GameErrorBoundary from './GameErrorBoundary';
+import GameDebugOverlay from '../debug/GameDebugOverlay';
 
 /**
  * AERVYN 3D Game Engine - Multi-World Scene & State Orchestrator
@@ -48,17 +57,37 @@ export default function GameEngine() {
   const [showWorldCompletion, setShowWorldCompletion] = useState(false);
   const [showReplayMenu, setShowReplayMenu] = useState(false);
   const [showNGPlusModal, setShowNGPlusModal] = useState(false);
+  const [showInGameSettings, setShowInGameSettings] = useState(false);
   const [campaignEndingActive, setCampaignEndingActive] = useState(false);
   const campaignEndingRef = React.useRef(false);
+  const resumeAfterSettingsRef = React.useRef(false);
 
   useEffect(() => {
     campaignEndingRef.current = campaignEndingActive;
   }, [campaignEndingActive]);
 
   useEffect(() => {
-    // 0. Initialize Managers
+    if (currentScene === 'playing' && !showIntro && worldId === 'world_1') {
+      TutorialManager.startIfEligible();
+    }
+    if (currentScene === 'paused') {
+      TutorialManager.trackSceneChange('paused');
+      DesktopControls.exitPointerLock();
+      AudioSystem.stopMusic(0.2);
+      AudioSystem.stopAmbience(0.2);
+    } else if (currentScene === 'playing' && !showIntro) {
+      AudioEventManager.syncMusicAndAmbienceFromState(GameState.getState());
+    } else {
+      DesktopControls.exitPointerLock();
+    }
+  }, [currentScene, showIntro, worldId]);
+
+  useEffect(() => {
+    // 0. Initialize Managers & Audio Event Bridge
     StoryManager.init();
     SideMissionManager.init();
+    AudioSettings.applyToMixer();
+    AudioEventManager.init();
 
     // 1. Detect touch device / viewport width
     const checkMobile = () => {
@@ -163,6 +192,7 @@ export default function GameEngine() {
       document.removeEventListener('visibilitychange', handleVisibilityPause);
       DesktopControls.destroy();
       SaveSystem.stopAutoSave();
+      AudioEventManager.destroy();
       AudioSystem.stopMusic(0.3);
       AudioSystem.stopAmbience(0.3);
       unsub();
@@ -196,13 +226,16 @@ export default function GameEngine() {
 
   return (
     <div
-      style={{
-        position: 'relative',
-        width: '100vw',
-        height: '100vh',
-        backgroundColor: '#080B18',
-        overflow: 'hidden',
-        userSelect: 'none'
+      className="aervyn-game-root"
+      onMouseDown={(e) => {
+        if (currentScene === 'playing' && !showIntro && !e.target.closest('button')) {
+          TutorialManager.recordFocusActivated();
+        }
+      }}
+      onTouchStart={(e) => {
+        if (currentScene === 'playing' && !showIntro && !e.target.closest('button')) {
+          TutorialManager.recordFocusActivated();
+        }
       }}
     >
       {/* Red Edge Damage Flash Indicator when player takes damage from hazards */}
@@ -236,20 +269,25 @@ export default function GameEngine() {
       {/* 2. SCENE: Active Gameplay (World 1 or World 2) */}
       {(currentScene === 'playing' || currentScene === 'paused' || currentScene === 'victory' || currentScene === 'gameover') && (
         <>
-          {/* Active World 3D Canvas Scene (On-Demand Streamed World Chunk) */}
-          <Suspense fallback={null}>
-            {worldId === 'timeless_city' ? (
-              <TimelessCityScenePlaceholder onExit={() => GameState.setScene('menu')} />
-            ) : worldId === 'world_final' ? (
-              <LastTimelineScene mobileInput={mobileInput} />
-            ) : worldId === 'world_3' ? (
-              <FracturedFutureScene mobileInput={mobileInput} />
-            ) : worldId === 'world_2' ? (
-              <BrokenPresentScene mobileInput={mobileInput} />
-            ) : (
-              <LostKingdomScene mobileInput={mobileInput} />
-            )}
-          </Suspense>
+          {/* Active World 3D Canvas Scene Wrapped in Production-Safe Error Recovery Boundary */}
+          <GameErrorBoundary
+            scope={`GameEngine:${worldId}`}
+            onRecover={() => GameState.setScene('playing')}
+          >
+            <Suspense fallback={null}>
+              {worldId === 'timeless_city' ? (
+                <TimelessCityScenePlaceholder onExit={() => GameState.setScene('menu')} />
+              ) : worldId === 'world_final' ? (
+                <LastTimelineScene mobileInput={mobileInput} />
+              ) : worldId === 'world_3' ? (
+                <FracturedFutureScene mobileInput={mobileInput} />
+              ) : worldId === 'world_2' ? (
+                <BrokenPresentScene mobileInput={mobileInput} />
+              ) : (
+                <LostKingdomScene mobileInput={mobileInput} />
+              )}
+            </Suspense>
+          </GameErrorBoundary>
 
           {/* Cinematic Introduction Cutscene Overlay (when starting New Game) */}
           {showIntro && currentScene === 'playing' && (
@@ -302,25 +340,33 @@ export default function GameEngine() {
             <>
               <GameHUD
                 onPause={() => GameState.setScene('paused')}
+                onOpenSettings={() => {
+                  resumeAfterSettingsRef.current = currentScene === 'playing';
+                  if (currentScene === 'playing') {
+                    GameState.setScene('paused');
+                  }
+                  setShowInGameSettings(true);
+                }}
                 isMobile={isMobile}
               />
+              {currentScene === 'playing' && <TutorialOverlay isMobile={isMobile} />}
               <SideMissionTracker isMobile={isMobile} />
             </>
           )}
 
           {/* Mobile On-Screen Touch Controls (shown on touch/mobile displays) */}
-          {isMobile && currentScene === 'playing' && !showIntro && (
-            <MobileControls
-              onMobileMove={handleMobileMove}
-              onMobileStop={handleMobileStop}
-              onJump={handleMobileJump}
-              onSprintToggle={handleMobileSprintToggle}
-              isSprinting={mobileInput.sprint}
-            />
-          )}
+          <GameControls
+            isMobile={isMobile}
+            isPlaying={currentScene === 'playing' && !showIntro}
+            mobileInput={mobileInput}
+            onMobileMove={handleMobileMove}
+            onMobileStop={handleMobileStop}
+            onJump={handleMobileJump}
+            onSprintToggle={handleMobileSprintToggle}
+          />
 
-          {/* Pause Menu Modal Overlay */}
-          {currentScene === 'paused' && (
+          {/* Pause Menu Modal Overlay (hidden while in-game settings modal is open directly from HUD) */}
+          {currentScene === 'paused' && !showInGameSettings && (
             <PauseMenu
               onResume={() => GameState.setScene('playing')}
               onExitToMenu={() => {
@@ -330,6 +376,30 @@ export default function GameEngine() {
               }}
             />
           )}
+
+          {/* Direct HUD Settings Modal */}
+          <Modal
+            isOpen={showInGameSettings}
+            onClose={() => {
+              setShowInGameSettings(false);
+              if (resumeAfterSettingsRef.current) {
+                resumeAfterSettingsRef.current = false;
+                GameState.setScene('playing');
+              }
+            }}
+            title="GAME SETTINGS"
+            size="lg"
+          >
+            <GameSettings
+              onClose={() => {
+                setShowInGameSettings(false);
+                if (resumeAfterSettingsRef.current) {
+                  resumeAfterSettingsRef.current = false;
+                  GameState.setScene('playing');
+                }
+              }}
+            />
+          </Modal>
 
           {/* Victory Modal Overlay */}
           {currentScene === 'victory' && (
@@ -351,9 +421,11 @@ export default function GameEngine() {
                     ...GameState.getState().player,
                     position: [...cp.position],
                     health: 100,
+                    stamina: 100,
                     chronoEnergy: 100
                   }
                 });
+                window.dispatchEvent(new CustomEvent('aervyn:respawn-player'));
               }}
               onExit={() => {
                 setShowIntro(false);
@@ -395,6 +467,9 @@ export default function GameEngine() {
 
       {/* Global In-Game HUD Notifications */}
       <NotificationSystem />
+
+      {/* Development-Only Performance, Physics & Graphics Profiler ([F3] / [F4]) */}
+      {import.meta.env.DEV && <GameDebugOverlay />}
     </div>
   );
 }

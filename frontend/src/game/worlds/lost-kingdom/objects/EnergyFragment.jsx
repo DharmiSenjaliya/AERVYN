@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import GameState from '../../../engine/GameState';
 import InteractionSystem from '../../../systems/InteractionSystem';
@@ -14,13 +14,12 @@ export default function EnergyFragment({
   position = [-8, 1.2, 3]
 }) {
   const meshRef = useRef();
-  const [collected, setCollected] = useState(false);
+  const [collected, setCollected] = useState(() =>
+    GameState.getState().inventory.items.some((i) => i.id === id)
+  );
 
   useEffect(() => {
-    // Check if already collected in GameState
-    const isAlreadyCollected = GameState.getState().inventory.items.some((i) => i.id === id);
-    if (isAlreadyCollected) {
-      setCollected(true);
+    if (GameState.getState().inventory.items.some((i) => i.id === id)) {
       return;
     }
 
@@ -33,6 +32,13 @@ export default function EnergyFragment({
         GameState.collectFragment(id, name);
         setCollected(true);
         InteractionSystem.unregister(id);
+        if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+          window.dispatchEvent(
+            new CustomEvent('aervyn:vfx-artifact', {
+              detail: { position, color: '#00D9FF' }
+            })
+          );
+        }
       }
     });
 
@@ -40,6 +46,7 @@ export default function EnergyFragment({
   }, [id, name, position]);
 
   useFrame((state, delta) => {
+    if (GameState.getState().currentScene !== 'playing') return;
     if (meshRef.current && !collected) {
       meshRef.current.rotation.y += delta * 2.0;
       meshRef.current.rotation.x += delta * 1.0;

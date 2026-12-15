@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect, useCallback } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { ENEMY_TYPES } from './EnemyDefinitions';
@@ -33,6 +33,7 @@ export default function EnemyEntity({
   // Refs synced immediately to prevent StrictMode or simultaneous-hit double kills
   const currentHpRef = useRef(config.maxHealth);
   const isDeadRef = useRef(false);
+  const armorBrokenRef = useRef((config.armorMitigation || 0) <= 0);
 
   // AI Timers & Modifiers
   const cooldownRef = useRef(0);
@@ -45,11 +46,26 @@ export default function EnemyEntity({
   const patrolTargetRef = useRef(new THREE.Vector3(...initialPosition));
   const patrolWaitRef = useRef(0);
 
-  // Apply Damage with Stagger and Floater
-  const applyDamage = (amount, knockback = 2.0) => {
+  // Apply Damage with Armor Mitigation, Heavy Armor Break, Stagger and Floater
+  const applyDamage = useCallback((rawAmount, knockback = 2.0, breaksArmor = false) => {
     if (isDeadRef.current) return;
 
-    const next = Math.max(0, currentHpRef.current - amount);
+    let effectiveDamage = rawAmount;
+    if (!armorBrokenRef.current && (config.armorMitigation || 0) > 0) {
+      if (breaksArmor) {
+        armorBrokenRef.current = true;
+        effectiveDamage = Math.round(rawAmount * 1.25);
+        CombatManager.spawnDamageFloater(
+          [currentPosRef.current.x, currentPosRef.current.y + 2.3, currentPosRef.current.z],
+          'ARMOR SHATTERED!',
+          '#F5B942'
+        );
+      } else {
+        effectiveDamage = Math.max(4, Math.round(rawAmount * (1 - config.armorMitigation)));
+      }
+    }
+
+    const next = Math.max(0, currentHpRef.current - effectiveDamage);
     currentHpRef.current = next;
     setCurrentHp(next);
 
@@ -61,8 +77,8 @@ export default function EnemyEntity({
     AudioSystem.playEnemyHurt();
     CombatManager.spawnDamageFloater(
       [currentPosRef.current.x, currentPosRef.current.y + 1.8, currentPosRef.current.z],
-      amount,
-      amount > 25 ? '#F5B942' : '#00D9FF'
+      effectiveDamage,
+      breaksArmor || effectiveDamage > 28 ? '#F5B942' : '#00D9FF'
     );
 
     // Knockback away from player
@@ -73,24 +89,25 @@ export default function EnemyEntity({
     currentPosRef.current.x += (dirX / len) * knockback * 0.4;
     currentPosRef.current.z += (dirZ / len) * knockback * 0.4;
 
-    // Stagger
-    staggerTimerRef.current = 0.45;
+    // Stagger (extended on Heavy Armor Break)
+    staggerTimerRef.current = breaksArmor ? 0.85 : 0.45;
     setAiState('stagger');
 
     if (next <= 0) {
       isDeadRef.current = true;
       setIsDead(true);
       setAiState('dead');
+      AudioSystem.playEnemyDefeat?.();
       GameState.recordEnemyDefeated(1);
       setTimeout(() => {
         if (onDefeated) onDefeated(id);
       }, 600);
     }
-  };
+  }, [config.armorMitigation, id, onDefeated]);
 
   // Subscribe to Combat and Ability Events
   useEffect(() => {
-    // 1. Player Primary Chrono Strike Hit Check
+    // 1. Player Basic & Heavy Chrono Strike Hit Check
     const handlePlayerAttack = (e) => {
       if (isDead || !enemyRef.current) return;
       const attack = e.detail;
@@ -98,7 +115,7 @@ export default function EnemyEntity({
       const dist = enemyPos.distanceTo(new THREE.Vector3(...attack.position));
 
       if (dist <= (attack.range || 3.4)) {
-        applyDamage(attack.damage || 22, attack.knockback || 2.5);
+        applyDamage(attack.damage || 22, attack.knockback || 2.5, Boolean(attack.breaksArmor));
       }
     };
 
@@ -149,7 +166,7 @@ export default function EnemyEntity({
       window.removeEventListener('aervyn:ability-temporal-slow', handleTemporalSlow);
       window.removeEventListener('aervyn:ability-time-freeze', handleTimeFreeze);
     };
-  }, [isDead]);
+  }, [isDead, applyDamage]);
 
   // AI & Locomotion Frame Loop
   useFrame((state, delta) => {
@@ -206,12 +223,11 @@ export default function EnemyEntity({
       return;
     }
 
-    // 2. Proximity Combat Triggers
+    // 2. Proximity Combat Triggers (agile skirmishers lunge quickly with shorter windup)
     if (distToPlayer <= config.attackRadius) {
       if (cooldownRef.current <= 0) {
-        // Start telegraph warning
         setIsTelegraphing(true);
-        telegraphTimerRef.current = 0.42;
+        telegraphTimerRef.current = config.meshType === 'agile_skirmisher' ? 0.26 : 0.42;
         setAiState('telegraph');
         AudioSystem.playEnemyAttack();
       } else {

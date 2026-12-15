@@ -1,11 +1,36 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { useThree } from '@react-three/fiber';
-import * as THREE from 'three';
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
 import useGraphicsSettings from './useGraphicsSettings';
-import GraphicsQualityManager from './GraphicsQualityManager';
 import Logo from '../../components/common/Logo';
 import Button from '../../components/common/Button';
+import { disposePBRTextureCache } from '../materials/PBRTextureGenerator';
+
+function applyCameraAndTextureQuality(camera, scene, gl, cameraFar, anisotropy) {
+  if (camera) {
+    camera.far = cameraFar || 140;
+    camera.updateProjectionMatrix();
+  }
+
+  const maxAniso = Math.min(
+    anisotropy || 4,
+    gl?.capabilities?.getMaxAnisotropy ? gl.capabilities.getMaxAnisotropy() : 4
+  );
+
+  scene?.traverse((obj) => {
+    if (obj.isMesh && obj.material) {
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      mats.forEach((mat) => {
+        ['map', 'normalMap', 'roughnessMap', 'aoMap', 'metalnessMap', 'emissiveMap'].forEach((slot) => {
+          if (mat[slot] && mat[slot].isTexture) {
+            mat[slot].anisotropy = maxAniso;
+            mat[slot].needsUpdate = true;
+          }
+        });
+      });
+    }
+  });
+}
 
 /**
  * Inside-Canvas Three.js Resource Lifecycle, Anisotropy, & Memory Disposal Controller
@@ -19,29 +44,7 @@ export function SceneLifecycleController({ onContextLost = null }) {
 
   // Apply draw distance & texture anisotropy when graphics profile updates
   useEffect(() => {
-    if (camera) {
-      camera.far = graphics.cameraFar || 140;
-      camera.updateProjectionMatrix();
-    }
-
-    const maxAniso = Math.min(
-      graphics.anisotropy || 4,
-      gl?.capabilities?.getMaxAnisotropy ? gl.capabilities.getMaxAnisotropy() : 4
-    );
-
-    scene?.traverse((obj) => {
-      if (obj.isMesh && obj.material) {
-        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-        mats.forEach((mat) => {
-          ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap'].forEach((slot) => {
-            if (mat[slot] && mat[slot].isTexture) {
-              mat[slot].anisotropy = maxAniso;
-              mat[slot].needsUpdate = true;
-            }
-          });
-        });
-      }
-    });
+    applyCameraAndTextureQuality(camera, scene, gl, graphics.cameraFar, graphics.anisotropy);
   }, [scene, gl, camera, graphics.anisotropy, graphics.cameraFar]);
 
   // Handle WebGL context lost / restored events & dispose scene GPU buffers on unmount
@@ -84,6 +87,7 @@ export function SceneLifecycleController({ onContextLost = null }) {
           }
         });
       }
+      disposePBRTextureCache();
     };
   }, [scene, gl, onContextLost]);
 
@@ -145,8 +149,4 @@ export function WebGLFallback({
       </div>
     </div>
   );
-}
-
-export function isWebGLAvailable() {
-  return GraphicsQualityManager.getCapabilities().webglSupported;
 }

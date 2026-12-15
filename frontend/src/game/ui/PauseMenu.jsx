@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   Play,
   Save,
@@ -12,8 +12,7 @@ import {
   CheckCircle2,
   Loader2,
   Sparkles,
-  Globe,
-  Compass
+  Globe
 } from 'lucide-react';
 import Logo from '../../components/common/Logo';
 import Button from '../../components/common/Button';
@@ -52,6 +51,9 @@ export default function PauseMenu({ onResume = () => {}, onExitToMenu = () => {}
       } else if (res?.status === 'retrying') {
         setSaveStatus('retrying');
         setSaveMessage('SAVE FAILED — Retrying Local Backup');
+      } else if (res?.status === 'local') {
+        setSaveStatus('saved');
+        setSaveMessage(`Saved Locally to Slot ${activeSlot} (Guest)`);
       } else {
         setSaveStatus('saved');
         setSaveMessage(`Saved to Slot ${activeSlot} (Cloud)`);
@@ -160,13 +162,13 @@ export default function PauseMenu({ onResume = () => {}, onExitToMenu = () => {}
             onClick={handleManualSave}
             disabled={saveStatus === 'saving'}
             style={{
-              borderColor:
+              border:
                 saveStatus === 'saved'
-                  ? 'var(--color-green)'
+                  ? '1px solid var(--color-green)'
                   : saveStatus === 'error'
-                  ? 'var(--color-danger)'
+                  ? '1px solid var(--color-danger)'
                   : saveStatus === 'retrying'
-                  ? '#F5B942'
+                  ? '1px solid #F5B942'
                   : undefined,
               color:
                 saveStatus === 'saved'
@@ -238,7 +240,7 @@ export default function PauseMenu({ onResume = () => {}, onExitToMenu = () => {}
             Replay Protocols & Trials [R]
           </Button>
 
-          {/* Controls Modal Trigger */}
+          {/* Controls / Help Modal Trigger */}
           <Button
             variant="secondary"
             fullWidth
@@ -249,7 +251,7 @@ export default function PauseMenu({ onResume = () => {}, onExitToMenu = () => {}
               setModalMode('controls');
             }}
           >
-            {t('menu.controls', 'Game Controls & Bindings')}
+            {t('menu.controlsHelp', 'Controls & Gameplay Help')}
           </Button>
 
           {/* Game Settings */}
@@ -321,10 +323,14 @@ export default function PauseMenu({ onResume = () => {}, onExitToMenu = () => {}
         <GameSettings onClose={() => setModalMode(null)} />
       </Modal>
 
-      {/* Controls Modal */}
+      {/* Controls & Help Modal */}
       <ControlsModal
         isOpen={modalMode === 'controls'}
         onClose={() => setModalMode(null)}
+        onReplayTutorial={() => {
+          setModalMode(null);
+          onResume();
+        }}
       />
 
       {/* Safe Quit Confirmation Modal */}

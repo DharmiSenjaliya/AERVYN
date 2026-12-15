@@ -1,5 +1,7 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
+import { RigidBody } from '@react-three/rapier';
 import useGraphicsSettings from '../engine/useGraphicsSettings';
+import { usePBRMaterialProps } from '../materials/PBRMaterialLibrary';
 
 /**
  * AERVYN: Echoes of Time - World 1 Environment Details
@@ -8,6 +10,9 @@ import useGraphicsSettings from '../engine/useGraphicsSettings';
  */
 export default function AncientEnvironmentDetails() {
   const graphics = useGraphicsSettings();
+  const mossyMat = usePBRMaterialProps('mossyStone', [1, 1]);
+  const stoneMat = usePBRMaterialProps('ancientStone', [1, 1]);
+  const metalMat = usePBRMaterialProps('weatheredMetal', [1, 1]);
 
   // Deterministic scatter locations for stones and broken ruins
   const stoneClusters = useMemo(() => [
@@ -35,46 +40,48 @@ export default function AncientEnvironmentDetails() {
 
   return (
     <group>
-      {/* 1. Mossy Stone Clusters */}
+      {/* 1. Mossy Stone Clusters (Physical Rock Colliders) */}
       {stoneClusters.map((stone, idx) => (
-        <group key={`stone-${idx}`} position={stone.pos} rotation={stone.rot} scale={stone.scale}>
-          <mesh castShadow receiveShadow>
-            <dodecahedronGeometry args={[1, 0]} />
-            <meshStandardMaterial
-              color="#2D3748"
-              roughness={0.92}
-              metalness={0.1}
-            />
-          </mesh>
-          {/* Mossy Green Top Accent */}
-          <mesh position={[0, 0.4, 0]} scale={[0.85, 0.3, 0.85]}>
-            <sphereGeometry args={[0.9, 8, 8]} />
-            <meshStandardMaterial
-              color="#22543D"
-              roughness={0.98}
-              metalness={0.05}
-            />
-          </mesh>
-        </group>
+        <RigidBody
+          key={`stone-${idx}`}
+          type="fixed"
+          colliders="cuboid"
+          position={stone.pos}
+          rotation={stone.rot}
+        >
+          <group scale={stone.scale}>
+            <mesh castShadow receiveShadow>
+              <dodecahedronGeometry args={[1, 0]} />
+              <meshStandardMaterial {...mossyMat} color="#7c7d72" roughness={0.9} metalness={0.08} />
+            </mesh>
+            <mesh position={[0, 0.4, 0]} scale={[0.85, 0.3, 0.85]}>
+              <sphereGeometry args={[0.9, 8, 8]} />
+              <meshStandardMaterial {...mossyMat} color="#4d7c4f" roughness={0.95} metalness={0.04} />
+            </mesh>
+          </group>
+        </RigidBody>
       ))}
 
-      {/* 2. Fallen Classical Columns */}
+      {/* 2. Fallen Classical Columns (Physical Ruin Obstacles) */}
       {fallenColumns.map((col, idx) => (
-        <group key={`column-${idx}`} position={col.pos} rotation={col.rot}>
-          <mesh castShadow receiveShadow>
-            <cylinderGeometry args={[col.rad, col.rad * 1.05, col.len, 12]} />
-            <meshStandardMaterial
-              color="#3A3F51"
-              roughness={0.88}
-              metalness={0.15}
-            />
-          </mesh>
-          {/* Cracked Fractured Capital Block */}
-          <mesh position={[0, col.len / 2 + 0.2, 0]} castShadow>
-            <boxGeometry args={[col.rad * 2.4, 0.4, col.rad * 2.4]} />
-            <meshStandardMaterial color="#2B3042" roughness={0.9} />
-          </mesh>
-        </group>
+        <RigidBody
+          key={`column-${idx}`}
+          type="fixed"
+          colliders="cuboid"
+          position={col.pos}
+          rotation={col.rot}
+        >
+          <group>
+            <mesh castShadow receiveShadow>
+              <cylinderGeometry args={[col.rad, col.rad * 1.05, col.len, 12]} />
+              <meshStandardMaterial {...mossyMat} color="#9e9788" roughness={0.86} metalness={0.1} />
+            </mesh>
+            <mesh position={[0, col.len / 2 + 0.2, 0]} castShadow>
+              <boxGeometry args={[col.rad * 2.4, 0.4, col.rad * 2.4]} />
+              <meshStandardMaterial {...stoneMat} color="#aba293" roughness={0.88} />
+            </mesh>
+          </group>
+        </RigidBody>
       ))}
 
       {/* 3. Ancient Runic Flagstones with Subtle Gold Inlay */}
@@ -82,7 +89,7 @@ export default function AncientEnvironmentDetails() {
         <group key={`paver-${idx}`} position={paver.pos}>
           <mesh receiveShadow>
             <boxGeometry args={paver.scale} />
-            <meshStandardMaterial color="#1E2333" roughness={0.85} />
+            <meshStandardMaterial {...stoneMat} color="#7e796d" roughness={0.84} />
           </mesh>
           {/* Subtle Golden Runic Center Inlay */}
           <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -90,41 +97,39 @@ export default function AncientEnvironmentDetails() {
             <meshBasicMaterial
               color="#F5B942"
               transparent={true}
-              opacity={0.35}
+              opacity={0.42}
             />
           </mesh>
         </group>
       ))}
 
-      {/* 4. Ceremonial Braziers with Ambient Heat Light */}
+      {/* 4. Ceremonial Braziers with Physical Pedestal Colliders */}
       {[[-4, 0, -2], [4, 0, -2], [-4, 0, -14], [4, 0, -14]].map((pos, idx) => (
-        <group key={`brazier-${idx}`} position={pos}>
-          {/* Stone Pedestal */}
-          <mesh position={[0, 0.6, 0]} castShadow>
-            <cylinderGeometry args={[0.3, 0.45, 1.2, 8]} />
-            <meshStandardMaterial color="#222736" roughness={0.9} />
-          </mesh>
-          {/* Bronze Basin */}
-          <mesh position={[0, 1.25, 0]} castShadow>
-            <cylinderGeometry args={[0.6, 0.35, 0.35, 12]} />
-            <meshStandardMaterial color="#854D0E" roughness={0.6} metalness={0.8} />
-          </mesh>
-          {/* Emissive Flame Core */}
-          <mesh position={[0, 1.5, 0]}>
-            <octahedronGeometry args={[0.22, 0]} />
-            <meshBasicMaterial color="#F59E0B" />
-          </mesh>
-          {/* Local Warm Point Light on High/Medium */}
-          {graphics.shadows && (
-            <pointLight
-              position={[0, 1.6, 0]}
-              color="#F59E0B"
-              intensity={0.6}
-              distance={6}
-              decay={2}
-            />
-          )}
-        </group>
+        <RigidBody key={`brazier-${idx}`} type="fixed" colliders="cuboid" position={pos}>
+          <group>
+            <mesh position={[0, 0.6, 0]} castShadow receiveShadow>
+              <cylinderGeometry args={[0.3, 0.45, 1.2, 8]} />
+              <meshStandardMaterial {...stoneMat} color="#827c70" roughness={0.88} />
+            </mesh>
+            <mesh position={[0, 1.25, 0]} castShadow>
+              <cylinderGeometry args={[0.6, 0.35, 0.35, 12]} />
+              <meshStandardMaterial {...metalMat} color="#a16207" roughness={0.5} metalness={0.82} />
+            </mesh>
+            <mesh position={[0, 1.5, 0]}>
+              <octahedronGeometry args={[0.22, 0]} />
+              <meshBasicMaterial color="#F59E0B" />
+            </mesh>
+            {graphics.shadows && (
+              <pointLight
+                position={[0, 1.6, 0]}
+                color="#F59E0B"
+                intensity={0.6}
+                distance={6}
+                decay={2}
+              />
+            )}
+          </group>
+        </RigidBody>
       ))}
     </group>
   );

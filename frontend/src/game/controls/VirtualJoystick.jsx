@@ -1,23 +1,31 @@
-import React, { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect } from 'react';
 
 /**
  * Mobile Virtual Joystick
- * Smooth touch vector calculation for 360-degree locomotion
+ * Multi-touch aware (tracks touch.identifier) with passive:false scroll lock
+ * for smooth two-handed 360-degree analog locomotion.
  */
 export default function VirtualJoystick({ onMove = () => {}, onStop = () => {} }) {
   const containerRef = useRef(null);
+  const activeTouchIdRef = useRef(null);
   const [knobPos, setKnobPos] = useState({ x: 0, y: 0 });
   const [touching, setTouching] = useState(false);
-  const radius = 45; // Max radius in pixels
+  const radius = 45;
 
-  const handleTouchStart = (e) => {
-    setTouching(true);
-    handleTouchMove(e);
-  };
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const preventScroll = (ev) => {
+      ev.preventDefault();
+    };
+    el.addEventListener('touchmove', preventScroll, { passive: false });
+    return () => {
+      el.removeEventListener('touchmove', preventScroll);
+    };
+  }, []);
 
-  const handleTouchMove = (e) => {
-    if (!containerRef.current) return;
-    const touch = e.touches[0];
+  const updateFromTouch = (touch) => {
+    if (!containerRef.current || !touch) return;
     const rect = containerRef.current.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
     const centerY = rect.top + rect.height / 2;
@@ -31,18 +39,41 @@ export default function VirtualJoystick({ onMove = () => {}, onStop = () => {} }
     const clampedY = Math.sin(angle) * distance;
 
     setKnobPos({ x: clampedX, y: clampedY });
-
-    // Normalized vector (-1 to 1)
     onMove({
       x: clampedX / radius,
-      y: -clampedY / radius // invert Y so up is positive forward
+      y: -clampedY / radius
     });
   };
 
-  const handleTouchEnd = () => {
-    setTouching(false);
-    setKnobPos({ x: 0, y: 0 });
-    onStop();
+  const handleTouchStart = (e) => {
+    e.stopPropagation();
+    const touch = e.changedTouches?.[0];
+    if (!touch) return;
+    activeTouchIdRef.current = touch.identifier;
+    setTouching(true);
+    updateFromTouch(touch);
+  };
+
+  const handleTouchMove = (e) => {
+    e.stopPropagation();
+    if (activeTouchIdRef.current === null) return;
+    const touch = Array.from(e.touches).find((t) => t.identifier === activeTouchIdRef.current);
+    if (touch) {
+      updateFromTouch(touch);
+    }
+  };
+
+  const handleTouchEnd = (e) => {
+    e.stopPropagation();
+    const endedMatch = Array.from(e.changedTouches || []).some(
+      (t) => t.identifier === activeTouchIdRef.current
+    );
+    if (endedMatch || e.touches.length === 0) {
+      activeTouchIdRef.current = null;
+      setTouching(false);
+      setKnobPos({ x: 0, y: 0 });
+      onStop();
+    }
   };
 
   return (
@@ -52,13 +83,15 @@ export default function VirtualJoystick({ onMove = () => {}, onStop = () => {} }
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchEnd}
+      role="application"
+      aria-label="Movement Virtual Joystick"
       style={{
-        width: '120px',
-        height: '120px',
+        width: '116px',
+        height: '116px',
         borderRadius: '50%',
         backgroundColor: 'rgba(22, 30, 53, 0.65)',
         backdropFilter: 'blur(8px)',
-        border: '2px solid rgba(0, 217, 255, 0.4)',
+        border: '2px solid rgba(0, 217, 255, 0.45)',
         boxShadow: '0 0 15px rgba(0, 217, 255, 0.25)',
         position: 'relative',
         display: 'flex',
@@ -83,8 +116,8 @@ export default function VirtualJoystick({ onMove = () => {}, onStop = () => {} }
       {/* Moving Thumb Knob */}
       <div
         style={{
-          width: '52px',
-          height: '52px',
+          width: '50px',
+          height: '50px',
           borderRadius: '50%',
           background: 'linear-gradient(135deg, #00D9FF 0%, #168CFF 100%)',
           boxShadow: '0 0 12px rgba(0, 217, 255, 0.6)',

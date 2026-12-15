@@ -2,7 +2,9 @@ import { useState } from 'react';
 import {
   Monitor,
   Smartphone,
-  Gamepad2
+  Gamepad2,
+  HelpCircle,
+  RotateCcw
 } from 'lucide-react';
 import Modal from '../../components/common/Modal';
 import Button from '../../components/common/Button';
@@ -10,6 +12,8 @@ import Badge from '../../components/common/Badge';
 import GameState from '../engine/GameState';
 import InputDeviceManager from '../controls/InputDeviceManager';
 import GamepadManager, { STANDARD_BUTTON_NAMES } from '../controls/GamepadManager';
+import TutorialManager from '../systems/TutorialManager';
+import AudioSystem from '../systems/AudioSystem';
 import { useI18n } from '../../context/I18nContext';
 
 function formatKeyLabel(keyVal) {
@@ -23,7 +27,7 @@ function formatKeyLabel(keyVal) {
  * AERVYN: Echoes of Time - Game Controls & Keybindings Modal
  * Comprehensive layout for Desktop (Keyboard/Mouse) and Mobile (Touch/Virtual Joystick).
  */
-export default function ControlsModal({ isOpen, onClose = () => {} }) {
+export default function ControlsModal({ isOpen, onClose = () => {}, onReplayTutorial = null }) {
   const { t } = useI18n();
   const [platformTab, setPlatformTab] = useState('desktop'); // 'desktop' | 'controller' | 'mobile'
   const binds = GameState.getState()?.settings?.keybindings || {};
@@ -78,10 +82,44 @@ export default function ControlsModal({ isOpen, onClose = () => {} }) {
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="GAME CONTROLS & BINDINGS"
+      title="CONTROLS & GAMEPLAY HELP"
       size="lg"
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        {/* Quick Adventure Help Strip */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '0.75rem',
+            padding: '0.75rem 1rem',
+            borderRadius: 'var(--radius-xs)',
+            background: 'rgba(0, 217, 255, 0.08)',
+            border: '1px solid rgba(0, 217, 255, 0.35)'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flex: 1, minWidth: '220px' }}>
+            <HelpCircle size={18} color="#00D9FF" style={{ flexShrink: 0 }} />
+            <div style={{ fontSize: '0.76rem', color: '#E2E8F0', lineHeight: 1.4 }}>
+              <strong>Quick Tip:</strong> Follow glowing beacons in World 1, press <strong>E</strong> (or tap <strong>ACT</strong>) near glowing artifacts/pedestals, and press <strong>ESC</strong> to pause or save.
+            </div>
+          </div>
+          <Button
+            variant="cyan"
+            size="sm"
+            icon={RotateCcw}
+            onClick={() => {
+              AudioSystem.playInteract?.();
+              TutorialManager.replayTutorial();
+              onReplayTutorial?.();
+              onClose();
+            }}
+          >
+            Replay Tutorial
+          </Button>
+        </div>
         {/* Platform Selector Tabs */}
         <div
           style={{

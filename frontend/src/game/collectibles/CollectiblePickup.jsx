@@ -18,11 +18,32 @@ export default function CollectiblePickup({
 }) {
   const meshRef = useRef();
   const ringRef = useRef();
+  const burstRef = useRef();
+  const collectingProgressRef = useRef(0);
   const [isCollected, setIsCollected] = useState(() => Boolean(SideMissionManager.collectedIds?.has(id)));
+  const [isCollecting, setIsCollecting] = useState(false);
 
   useFrame((state, delta) => {
     if (isCollected || !meshRef.current) return;
     if (GameState.getState().currentScene !== 'playing') return;
+
+    if (isCollecting) {
+      collectingProgressRef.current += delta * 2.2;
+      const p = collectingProgressRef.current;
+      meshRef.current.position.y = position[1] + p * 1.4;
+      meshRef.current.rotation.y += delta * 12;
+      const scale = Math.max(0.01, 1 - p * 0.7);
+      meshRef.current.scale.set(scale, scale, scale);
+      if (burstRef.current) {
+        const ringScale = 1 + p * 3.2;
+        burstRef.current.scale.set(ringScale, ringScale, ringScale);
+        burstRef.current.material.opacity = Math.max(0, 0.85 - p);
+      }
+      if (p >= 1) {
+        setIsCollected(true);
+      }
+      return;
+    }
 
     // Smooth floating bob and axial rotation
     const t = state.clock.getElapsedTime();
@@ -36,24 +57,25 @@ export default function CollectiblePickup({
 
   // Register unified InteractionSystem handler (supports Keyboard [E], Gamepad X/Square, & Mobile Touch)
   useEffect(() => {
-    if (isCollected) {
+    if (isCollected || isCollecting) {
       InteractionSystem.unregister(`collect_${id}`);
       return undefined;
     }
 
     InteractionSystem.register(`collect_${id}`, {
       position,
-      radius: 2.6,
-      promptText: `Collect ${name} [E]`,
+      radius: 2.3,
+      promptText: `Collect ${name}`,
       onInteract: () => {
-        setIsCollected(true);
+        collectingProgressRef.current = 0;
+        setIsCollecting(true);
         SideMissionManager.collectItem(id, xpReward, name);
         InteractionSystem.unregister(`collect_${id}`);
       }
     });
 
     return () => InteractionSystem.unregister(`collect_${id}`);
-  }, [isCollected, id, position, name, xpReward]);
+  }, [isCollected, isCollecting, id, position, name, xpReward]);
 
   if (isCollected) return null;
 
@@ -112,6 +134,14 @@ export default function CollectiblePickup({
           <torusGeometry args={[0.5, 0.02, 16, 32]} />
           <meshBasicMaterial color={mainColor} transparent opacity={0.65} />
         </mesh>
+
+        {/* Collection Burst Halo */}
+        {isCollecting && (
+          <mesh ref={burstRef} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[0.4, 0.65, 32]} />
+            <meshBasicMaterial color={mainColor} transparent opacity={0.85} />
+          </mesh>
+        )}
 
         {/* Point Light Glow */}
         <pointLight color={mainColor} intensity={1.5} distance={4.5} />

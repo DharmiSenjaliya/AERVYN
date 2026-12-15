@@ -75,7 +75,9 @@ class VoiceManagerSystem {
 
       osc.start();
       osc.stop(ctx.currentTime + 0.035);
-    } catch {}
+    } catch {
+      // ignore audio context unavailability
+    }
   }
 }
 

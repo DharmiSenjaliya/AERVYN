@@ -36,6 +36,89 @@ class SideMissionManagerSystem {
     } catch {
       // ignore storage quota errors
     }
+
+    // Seed built-in World 1 Side Missions so exploration & puzzles grant progression online or offline
+    if (this.sideMissions.length === 0) {
+      this.sideMissions = [
+        {
+          id: 'sm_w1_crypt_seal',
+          world_id: 'world_1',
+          title: 'Echoes Beneath the Stone',
+          description: 'Explore the East Underground Ruins, solve the Courtyard Symbol Sequence, and unseal the Hidden Temple Door.',
+          type: 'puzzle',
+          objectives: [
+            { label: 'Clear the Crypt Shadow Ambush', completed: false },
+            { label: 'Align the 3 Ancient Symbol Monoliths', completed: false },
+            { label: 'Open the Hidden Temple Door', completed: false }
+          ],
+          current_objective_index: 0,
+          status: 'active',
+          xp_reward: 200
+        },
+        {
+          id: 'sm_w1_epoch_relic',
+          world_id: 'world_1',
+          title: 'Memory of 1240 AD',
+          description: 'Use the Chrono Keystone [T] to shift into the Past Epoch and recover the intact Golden Skyway shard.',
+          type: 'exploration',
+          objectives: [
+            { label: 'Shift Timeline Epoch into 1240 AD Past', completed: false },
+            { label: 'Collect Golden Skyway Shard in 1240 AD', completed: false }
+          ],
+          current_objective_index: 0,
+          status: 'available',
+          xp_reward: 160
+        }
+      ];
+      this.activeSideMission = this.sideMissions[0];
+    }
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('aervyn:symbol-sequence-solved', () => this.completeLocalObjective('sm_w1_crypt_seal', 1));
+      window.addEventListener('aervyn:hidden-door-opened', () => this.completeLocalObjective('sm_w1_crypt_seal', 2));
+      window.addEventListener('aervyn:encounter-complete', (e) => {
+        if (e.detail?.encounterId === 'w1_underground_ambush') {
+          this.completeLocalObjective('sm_w1_crypt_seal', 0);
+        }
+      });
+      window.addEventListener('aervyn:epoch-changed', (e) => {
+        if (e.detail?.epoch === 'past') {
+          this.completeLocalObjective('sm_w1_epoch_relic', 0);
+        }
+      });
+      window.addEventListener('aervyn:artifact-collected', (e) => {
+        if (e.detail?.id === 'col_w1_past_skyway_shard') {
+          this.completeLocalObjective('sm_w1_epoch_relic', 1);
+        }
+      });
+    }
+  }
+
+  completeLocalObjective(missionId, objectiveIndex) {
+    const mission = this.sideMissions.find((m) => m.id === missionId);
+    if (!mission || mission.status === 'completed') return null;
+
+    if (Array.isArray(mission.objectives) && mission.objectives[objectiveIndex]) {
+      mission.objectives[objectiveIndex] = { ...mission.objectives[objectiveIndex], completed: true };
+      const allDone = mission.objectives.every((obj) => obj.completed);
+      mission.current_objective_index = mission.objectives.filter((obj) => obj.completed).length;
+      if (allDone) {
+        mission.status = 'completed';
+        GameState.addExperience(mission.xp_reward || 150);
+        AudioSystem.playUISuccess?.();
+        showGameNotification({
+          type: 'achievement',
+          title: 'SIDE MISSION COMPLETED',
+          message: `${mission.title} (+${mission.xp_reward || 150} XP)`,
+          duration: 4200
+        });
+      } else {
+        mission.status = 'active';
+      }
+      this.activeSideMission = this.sideMissions.find((m) => m.status === 'active') || this.sideMissions[0];
+      this.notify();
+    }
+    return mission;
   }
 
   subscribe(callback) {
@@ -65,6 +148,7 @@ class SideMissionManagerSystem {
   // --- 1. SIDE MISSIONS ---
 
   async fetchSideMissions(worldId = null) {
+    if (!localStorage.getItem('aervyn_token')) return this.sideMissions;
     const activeWorld = worldId || GameState.getState().worldId || 'world_1';
     const slot = GameState.getState().saveSlot || 1;
 
@@ -159,6 +243,7 @@ class SideMissionManagerSystem {
   // --- 2. COLLECTIBLES ---
 
   async fetchCollectibles(worldId = null) {
+    if (!localStorage.getItem('aervyn_token')) return { collectibles: this.collectibles };
     const activeWorld = worldId || GameState.getState().worldId || 'world_1';
     const slot = GameState.getState().saveSlot || 1;
 
@@ -186,13 +271,45 @@ class SideMissionManagerSystem {
     if (this.collectedIds.has(collectibleId)) return { already_collected: true };
 
     const slot = GameState.getState().saveSlot || 1;
+    const markCollectedLocally = (itemName, xpAmount, isCloud = false) => {
+      this.collectedIds.add(collectibleId);
+      try {
+        localStorage.setItem(`aervyn_collected_items_cache_slot_${slot}`, JSON.stringify(Array.from(this.collectedIds)));
+      } catch {
+        // ignore
+      }
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('aervyn:artifact-collected', {
+            detail: { id: collectibleId, name: itemName, xp: xpAmount, cloud: isCloud }
+          })
+        );
+      }
+    };
+
+    if (!localStorage.getItem('aervyn_token')) {
+      markCollectedLocally(fallbackName, fallbackXp, false);
+      GameState.addExperience(fallbackXp);
+      AudioSystem.playCollect?.();
+      AudioSystem.playUISuccess?.();
+      showGameNotification({
+        type: 'checkpoint',
+        title: 'ARTIFACT DISCOVERED',
+        message: `${fallbackName} (+${fallbackXp} Local XP)`,
+        duration: 3200
+      });
+      this.notify();
+      return { success: true, local: true };
+    }
+
     try {
       const res = await api.post(`/game/collectibles/${collectibleId}/collect`, { slot });
       if (res.data?.success) {
-        this.collectedIds.add(collectibleId);
+        const item = res.data.collectible;
+        markCollectedLocally(item?.name || fallbackName, res.data.xp_awarded ?? fallbackXp, true);
+        AudioSystem.playCollect?.();
         AudioSystem.playUISuccess?.();
 
-        const item = res.data.collectible;
         showGameNotification({
           type: item?.category === 'memory_fragment' ? 'story' : 'checkpoint',
           title: 'COLLECTIBLE DISCOVERED',
@@ -200,20 +317,15 @@ class SideMissionManagerSystem {
           duration: 3500
         });
 
-        try {
-          localStorage.setItem(`aervyn_collected_items_cache_slot_${slot}`, JSON.stringify(Array.from(this.collectedIds)));
-        } catch {
-          // ignore
-        }
-
         this.notify();
         this.fetchWorldCompletion();
         return res.data;
       }
     } catch {
-      // Offline / Guest / Custom World Vault fallback so pickup always rewards gameplay safely
-      this.collectedIds.add(collectibleId);
+      // Offline / Custom World Vault fallback so pickup always rewards gameplay safely
+      markCollectedLocally(fallbackName, fallbackXp, false);
       GameState.addExperience(fallbackXp);
+      AudioSystem.playCollect?.();
       AudioSystem.playUISuccess?.();
       showGameNotification({
         type: 'checkpoint',
@@ -221,11 +333,6 @@ class SideMissionManagerSystem {
         message: `${fallbackName} (+${fallbackXp} XP)`,
         duration: 3200
       });
-      try {
-        localStorage.setItem(`aervyn_collected_items_cache_slot_${slot}`, JSON.stringify(Array.from(this.collectedIds)));
-      } catch {
-        // ignore
-      }
       this.notify();
       return { success: true, offline: true };
     }

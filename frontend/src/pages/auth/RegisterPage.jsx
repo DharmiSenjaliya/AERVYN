@@ -59,8 +59,9 @@ export default function RegisterPage() {
       });
       navigate('/play');
     } catch (err) {
-      console.error(err);
-      setError(err.response?.data?.message || 'Registration failed. Please check your details.');
+      const apiErrors = err.response?.data?.errors;
+      const firstFieldError = apiErrors ? Object.values(apiErrors).flat()[0] : null;
+      setError(firstFieldError || err.response?.data?.message || err.userFriendlyMessage || 'Registration failed. Please check your details.');
     } finally {
       setLoading(false);
     }

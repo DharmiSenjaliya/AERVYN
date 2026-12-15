@@ -1,4 +1,4 @@
-import React, { useRef, useState, Suspense } from 'react';
+import { useRef, useState, Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Stars, PerspectiveCamera } from '@react-three/drei';
 import FracturedFuture from '../worlds/fractured-future/FracturedFuture';
@@ -6,7 +6,8 @@ import PlayerCharacter from '../characters/PlayerCharacter';
 import ThirdPersonCamera from '../camera/ThirdPersonCamera';
 import LoadingScreen from '../../components/common/LoadingScreen';
 import useGraphicsSettings from '../engine/useGraphicsSettings';
-import { SceneLifecycleController, WebGLFallback, isWebGLAvailable } from '../engine/ScenePerformanceHelper';
+import { SceneLifecycleController, WebGLFallback } from '../engine/ScenePerformanceHelper';
+import { isWebGLAvailable } from '../engine/GraphicsQualityManager';
 import WeatherSystem from '../environment/WeatherSystem';
 import LightShaft from '../environment/LightShaft';
 

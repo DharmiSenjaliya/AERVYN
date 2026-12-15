@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Play,
@@ -9,11 +9,8 @@ import {
   Sliders,
   Users,
   ArrowLeft,
-  Volume2,
-  VolumeX,
   Sparkles,
   BookOpen,
-  HelpCircle,
   Flame,
   Compass
 } from 'lucide-react';
@@ -36,7 +33,6 @@ export default function MainMenuScene({ onStartGame = () => {}, onContinueGame =
   const [modalOpen, setModalOpen] = useState(null); // 'worlds' | 'missions' | 'achievements' | 'settings' | 'credits'
   const [showJournal, setShowJournal] = useState(false);
   const [missionWorldTab, setMissionWorldTab] = useState('world_1');
-  const [muted, setMuted] = useState(false);
 
   const handleSelectWorld = (worldId) => {
     AudioSystem.playPortalActivate();
@@ -74,7 +70,8 @@ export default function MainMenuScene({ onStartGame = () => {}, onContinueGame =
         justifyContent: 'center',
         padding: '2rem',
         boxSizing: 'border-box',
-        overflow: 'hidden'
+        overflowX: 'hidden',
+        overflowY: 'auto'
       }}
     >
       {/* Background Animated Time Ring FX */}

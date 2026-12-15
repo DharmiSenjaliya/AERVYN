@@ -22,6 +22,9 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (!id.includes('node_modules')) return;
+          if (id.includes('@dimforge/rapier') || id.includes('@react-three/rapier')) {
+            return 'vendor-rapier';
+          }
           if (id.includes('three') || id.includes('@react-three')) {
             return 'vendor-three';
           }

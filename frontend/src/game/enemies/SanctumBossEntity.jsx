@@ -50,6 +50,9 @@ export default function SanctumBossEntity({
   const slowUntilRef = useRef(0);
   const freezeUntilRef = useRef(0);
   const posRef = useRef(new THREE.Vector3(...position));
+  const phaseRef = useRef(1);
+  const barrageTimerRef = useRef(0);
+  const barrageRingRef = useRef();
 
   const palette = theme === 'quantum'
     ? { hull: '#1E1B4B', accent: '#A855F7', danger: '#EF4444', vuln: '#00D9FF' }
@@ -65,7 +68,7 @@ export default function SanctumBossEntity({
     GameState.setBossVulnerable(false);
     GameState.recordDefeatedEncounter(bossId);
     GameState.addExperience(xpReward);
-    AudioSystem.playVictory?.();
+    AudioSystem.playBossDefeat?.();
     GamepadManager.vibrate({ duration: 280, weakMagnitude: 0.7, strongMagnitude: 0.85 });
 
     CombatManager.spawnDamageFloater(
@@ -116,13 +119,26 @@ export default function SanctumBossEntity({
 
     setHurtFlash(true);
     setTimeout(() => setHurtFlash(false), 140);
-    AudioSystem.playEnemyHurt?.();
+    AudioSystem.playBossHurt?.();
     GamepadManager.vibrate({ duration: 90, weakMagnitude: 0.4, strongMagnitude: 0.35 });
     CombatManager.spawnDamageFloater(
       [posRef.current.x, 2.5, posRef.current.z],
       vulnRef.current ? `${dmg}! CRIT` : `${dmg}`,
       vulnRef.current ? '#00D9FF' : palette.accent
     );
+
+    if (nextHp > 0 && nextHp <= maxHealth * 0.5 && phaseRef.current === 1) {
+      phaseRef.current = 2;
+      GameState.setState({
+        boss: { ...GameState.state.boss, phase: 2 }
+      });
+      CombatManager.spawnDamageFloater(
+        [posRef.current.x, 3.1, posRef.current.z],
+        'PHASE II: TEMPORAL FURY',
+        '#EF4444'
+      );
+      AudioSystem.playPortalActivate?.();
+    }
 
     if (nextHp <= 0) {
       handleDefeat();
@@ -202,7 +218,21 @@ export default function SanctumBossEntity({
     if (nowMs < freezeUntilRef.current) {
       return; // Time Frozen
     }
-    const pace = nowMs < slowUntilRef.current ? 0.35 : 1.0;
+    const phaseMult = phaseRef.current === 2 ? 1.28 : 1.0;
+    const pace = (nowMs < slowUntilRef.current ? 0.35 : 1.0) * phaseMult;
+
+    if (barrageTimerRef.current > 0 && barrageRingRef.current) {
+      barrageTimerRef.current += delta * 6.5;
+      const r = barrageTimerRef.current;
+      barrageRingRef.current.scale.set(r, r, 1);
+      if (Math.abs(dist - r) <= 0.85 && pPos[1] < 0.85) {
+        GameState.damagePlayer(16);
+      }
+      if (r >= 6.8) {
+        barrageTimerRef.current = 0;
+        barrageRingRef.current.scale.set(0.01, 0.01, 1);
+      }
+    }
 
     // Spin halo crest & face player
     if (haloRef.current) {
@@ -244,24 +274,28 @@ export default function SanctumBossEntity({
             GameState.damagePlayer(15);
           }
           AudioSystem.playEnemyAttack?.();
+        } else if (mode === 'barrage') {
+          barrageTimerRef.current = 0.5;
+          AudioSystem.playPortalActivate?.();
         }
 
         cycleCountRef.current += 1;
-        if (cycleCountRef.current % 2 === 0) {
+        if (cycleCountRef.current % 3 === 0) {
           // Enter Vulnerability Overload window
           vulnRef.current = true;
           setIsVulnerable(true);
           GameState.setBossVulnerable(true);
-          stateTimerRef.current = 3.0;
+          stateTimerRef.current = phaseRef.current === 2 ? 2.4 : 3.0;
         } else {
-          stateTimerRef.current = 1.7;
+          stateTimerRef.current = phaseRef.current === 2 ? 1.25 : 1.7;
         }
       } else {
-        // Initiate next telegraphed attack
-        const nextAttack = dist > 3.4 ? 'slam' : 'cleave';
+        // Cycle across 3 distinct boss attack patterns: slam, cleave, and temporal barrage wave
+        const patternIdx = cycleCountRef.current % 3;
+        const nextAttack = patternIdx === 2 ? 'barrage' : dist > 3.4 ? 'slam' : 'cleave';
         telegraphRef.current = nextAttack;
         setTelegraphMode(nextAttack);
-        stateTimerRef.current = nextAttack === 'slam' ? 0.95 : 0.6;
+        stateTimerRef.current = nextAttack === 'slam' ? 0.95 : nextAttack === 'barrage' ? 0.85 : 0.6;
       }
     }
 
@@ -297,10 +331,27 @@ export default function SanctumBossEntity({
       {/* Telegraph Warning Ring */}
       {telegraphMode && (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]}>
-          <ringGeometry args={[telegraphMode === 'slam' ? 4.3 : 2.8, telegraphMode === 'slam' ? 4.8 : 3.3, 32]} />
-          <meshBasicMaterial color={palette.danger} transparent opacity={0.62} side={THREE.DoubleSide} />
+          <ringGeometry
+            args={[
+              telegraphMode === 'barrage' ? 5.6 : telegraphMode === 'slam' ? 4.3 : 2.8,
+              telegraphMode === 'barrage' ? 6.2 : telegraphMode === 'slam' ? 4.8 : 3.3,
+              32
+            ]}
+          />
+          <meshBasicMaterial
+            color={telegraphMode === 'barrage' ? '#F5B942' : palette.danger}
+            transparent
+            opacity={0.62}
+            side={THREE.DoubleSide}
+          />
         </mesh>
       )}
+
+      {/* Expanding Temporal Barrage Shockwave Ring */}
+      <mesh ref={barrageRingRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.14, 0]} scale={[0.01, 0.01, 1]}>
+        <ringGeometry args={[0.82, 1.05, 36]} />
+        <meshBasicMaterial color="#F5B942" transparent opacity={0.85} side={THREE.DoubleSide} />
+      </mesh>
 
       {/* Boss Armored Hull */}
       <mesh position={[0, 1.55, 0]} castShadow>

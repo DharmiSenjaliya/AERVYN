@@ -13,26 +13,26 @@ class GameStateManager {
       world_1: {
         id: 'world_1',
         name: 'World 1: The Lost Kingdom',
-        spawn: [0, 0, 6],
-        checkpoint: { id: 'courtyard_start', name: 'Castle Courtyard Entrance', position: [0, 0, 6] },
+        spawn: [0, 0.3, 21.5],
+        checkpoint: { id: 'south_bridge_approach', name: 'Broken Bridge Approach', position: [0, 0.3, 21.5] },
         mission: {
           id: 'mission_1',
-          title: 'Awakening the Keystone',
+          title: 'The Forgotten Awakening',
           currentStep: 1,
           totalSteps: 10,
-          currentObjective: 'Step forward and explore the Ancient Castle Courtyard.',
+          currentObjective: 'Enter the ancient world and explore the Forgotten Courtyard.',
           completedObjectives: [],
           stepDescriptions: {
-            1: 'Welcome to Aervyn. Move with [W/A/S/D] or Joystick to begin.',
-            2: 'Learn character traversal: Sprint with [Shift] and Jump with [Space].',
-            3: 'Investigate the ancient pedestal at the center of the courtyard.',
-            4: 'Interact [E] with the Chrono Keystone on the pedestal.',
-            5: 'Search the ruins to collect 3 Temporal Energy Fragments (0/3).',
-            6: 'Collect the remaining Temporal Energy Fragments (Fragments Gathered).',
-            7: 'Approach the Ancient Stone Gate and channel fragments into the runic lock.',
-            8: 'Enter the Inner Chamber and align the Chrono Alignment Mechanism.',
-            9: 'Step to the Central Portal Dais and initiate Temporal Shift [E].',
-            10: 'Step into the Active Time Portal to restore Timeline 1!'
+            1: 'Enter the ancient world: Move with [W/A/S/D] or Joystick to explore the Forgotten Courtyard.',
+            2: 'Explore the surroundings: Sprint with [Shift] and Jump with [Space].',
+            3: 'Investigate the Ancient Pedestal at the heart of the stone ruins.',
+            4: 'Interact [E] with the Chrono Keystone on the ancient pedestal.',
+            5: 'Explore the ruins to collect 3 Temporal Energy Fragments (0/3).',
+            6: 'Collect the remaining Temporal Energy Fragments to unseal the gateway.',
+            7: 'Find the Ancient Stone Gateway and channel the fragments into the runic lock [E].',
+            8: 'Enter the Inner Sanctum and align the Chrono Alignment Mechanism [E].',
+            9: 'Reach the marked Time Portal Dais destination and awaken the gateway [E].',
+            10: 'Step into the marked Active Time Portal to complete The Forgotten Awakening!'
           }
         }
       },
@@ -117,6 +117,8 @@ class GameStateManager {
         rotation: 0,
         health: 100,
         maxHealth: 100,
+        stamina: 100,
+        maxStamina: 100,
         chronoEnergy: 100,
         maxChronoEnergy: 100,
         isGrounded: true,
@@ -204,9 +206,13 @@ class GameStateManager {
       checkpoint: { ...cfg.checkpoint },
       interactionPrompt: null,
       playtimeSeconds: 0,
+      sessionXp: 0,
+      tutorialCompleted: false,
       damageFlash: false,
       saveSlot: 1,
-      saveStatus: 'idle', // 'idle' | 'saving' | 'saved' | 'offline_delayed'
+      saveStatus: 'idle', // 'idle' | 'saving' | 'saved' | 'local_guest' | 'offline_delayed' | 'save_failed_retrying' | 'save_failed' | 'save_conflict'
+      saveErrorMessage: '',
+      saveRetrySeconds: 0,
       lastSavedTime: null,
 
       settings: (() => {
@@ -267,7 +273,9 @@ class GameStateManager {
               uiVolume: parsed.uiVolume !== undefined ? parsed.uiVolume / 100 : base.uiVolume
             };
           }
-        } catch {}
+        } catch {
+          /* ignore */
+        }
         return base;
       })()
     };
@@ -325,6 +333,18 @@ class GameStateManager {
     }
   }
 
+  // Add session/local XP safely for offline or reward notifications
+  addExperience(amount = 0) {
+    const delta = Math.max(0, Number(amount) || 0);
+    if (delta <= 0) return this.state.sessionXp || 0;
+    const next = (this.state.sessionXp || 0) + delta;
+    this.setState({ sessionXp: next });
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('aervyn:xp-gained', { detail: { amount: delta, total: next } }));
+    }
+    return next;
+  }
+
   // Add Chrono Energy
   addChronoEnergy(amount) {
     const current = this.state.player.chronoEnergy;
@@ -378,6 +398,8 @@ class GameStateManager {
     if (this.state.player.isBlocking) {
       finalAmount = Math.round(amount * 0.2); // 80% damage reduction while blocking!
       AudioSystem.playPlayerBlock?.();
+    } else if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('aervyn:player-damage', { detail: { amount: finalAmount } }));
     }
 
     const currentHealth = this.state.player.health;
@@ -695,6 +717,7 @@ class GameStateManager {
         ...this.state.player,
         position: [...cfg.spawn],
         health: 100,
+        stamina: 100,
         chronoEnergy: 100
       },
       mission: {

@@ -7,11 +7,15 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
+    "lint:game": "eslint src/game/debug src/game/audio src/game/puzzles src/game/materials src/game/assets src/game/math src/game/physics src/game/engine src/game/combat src/game/characters src/game/worlds/lost-kingdom/environment src/game/systems/EpochManager.js src/game/systems/SideMissionManager.js src/game/systems/CollisionSystem.js src/game/systems/AudioSystem.js tests",
+    "test:game": "node tests/run-game-checks.mjs",
+    "check": "npm run lint:game && npm run test:game && npm run build",
     "preview": "vite preview"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
+    "@react-three/rapier": "^2.2.0",
     "axios": "^1.21.1",
     "gsap": "^3.15.1",
     "lucide-react": "^1.80.0",

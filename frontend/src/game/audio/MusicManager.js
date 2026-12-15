@@ -1,10 +1,23 @@
 /**
  * AERVYN: Echoes of Time - Adaptive Music Engine
- * Multi-layer procedural synthesizer for continuous, non-repetitive musical scoring.
- * Dynamically adapts between EXPLORATION, MYSTERY, COMBAT, BOSS (Phases 1-3), VICTORY, and CINEMATICS.
+ * Multi-layer procedural synthesizer supporting 9 distinct game music states:
+ * MAIN_MENU, EXPLORATION, ANCIENT_TEMPLE, MYSTERY, COMBAT, BOSS (1-3), VICTORY, DEFEAT, TIME_TRAVEL
+ * with smooth linear gain crossfades and zero abrupt cuts.
  */
 
 import AudioMixer from './AudioMixer';
+
+export const MUSIC_STATES = [
+  'MAIN_MENU',
+  'EXPLORATION',
+  'ANCIENT_TEMPLE',
+  'MYSTERY',
+  'COMBAT',
+  'BOSS',
+  'VICTORY',
+  'DEFEAT',
+  'TIME_TRAVEL'
+];
 
 class MusicManagerSystem {
   constructor() {
@@ -15,17 +28,20 @@ class MusicManagerSystem {
     this.intervalId = null;
     this.chordStep = 0;
 
-    // AERVYN Modal Scale (D Dorian / Minor: D, E, F, G, A, B, C)
+    // AERVYN D Dorian Modal Voicings (Original procedural scoring)
     this.chords = [
-      [73.42, 110.0, 146.83, 220.0],   // D2, A2, D3, A3 (Root Mystery)
-      [65.41, 98.0, 130.81, 196.0],    // C2, G2, C3, G3 (Seventh Suspense)
-      [87.31, 130.81, 174.61, 261.63], // F2, C3, F3, C4 (Third Hope)
-      [98.0, 146.83, 196.0, 293.66],   // G2, D3, G3, D4 (Fourth Tension)
+      [73.42, 110.0, 146.83, 220.0],   // D2, A2, D3, A3
+      [65.41, 98.0, 130.81, 196.0],    // C2, G2, C3, G3
+      [87.31, 130.81, 174.61, 261.63], // F2, C3, F3, C4
+      [98.0, 146.83, 196.0, 293.66]    // G2, D3, G3, D4
     ];
   }
 
   start(initialState = 'EXPLORATION') {
-    if (this.isPlaying) return;
+    if (this.isPlaying) {
+      this.setState(initialState);
+      return;
+    }
     const ctx = this.mixer.getContext();
     if (!ctx) return;
 
@@ -33,25 +49,33 @@ class MusicManagerSystem {
     this.isPlaying = true;
 
     try {
-      // 1. Layer Gain Nodes
       const musicBus = this.mixer.getChannel('music');
       const padGain = ctx.createGain();
       const pulseGain = ctx.createGain();
       const bossGain = ctx.createGain();
+      const shimmerGain = ctx.createGain();
+
+      padGain.gain.setValueAtTime(0.001, ctx.currentTime);
+      pulseGain.gain.setValueAtTime(0.001, ctx.currentTime);
+      bossGain.gain.setValueAtTime(0.001, ctx.currentTime);
+      shimmerGain.gain.setValueAtTime(0.001, ctx.currentTime);
 
       padGain.connect(musicBus);
       pulseGain.connect(musicBus);
       bossGain.connect(musicBus);
+      shimmerGain.connect(musicBus);
 
-      // 2. Continuous Harmonic Drone Oscillators
       const osc1 = ctx.createOscillator();
       const osc2 = ctx.createOscillator();
+      const shimmerOsc = ctx.createOscillator();
       const filter = ctx.createBiquadFilter();
 
       osc1.type = 'sine';
       osc2.type = 'triangle';
+      shimmerOsc.type = 'sine';
       osc1.frequency.setValueAtTime(73.42, ctx.currentTime);
       osc2.frequency.setValueAtTime(110.0, ctx.currentTime);
+      shimmerOsc.frequency.setValueAtTime(293.66, ctx.currentTime);
 
       filter.type = 'lowpass';
       filter.frequency.setValueAtTime(550, ctx.currentTime);
@@ -59,60 +83,67 @@ class MusicManagerSystem {
       osc1.connect(filter);
       osc2.connect(filter);
       filter.connect(padGain);
+      shimmerOsc.connect(shimmerGain);
 
       osc1.start();
       osc2.start();
+      shimmerOsc.start();
 
-      this.nodes = { padGain, pulseGain, bossGain, osc1, osc2, filter };
-      this.applyStateGains(initialState, 0.1);
+      this.nodes = { padGain, pulseGain, bossGain, shimmerGain, osc1, osc2, shimmerOsc, filter };
+      this.applyStateGains(initialState, 0.8);
 
-      // 3. Adaptive Chord Progression Loop (every 6 seconds)
       this.intervalId = setInterval(() => {
         if (!this.isPlaying || !this.nodes || !ctx) return;
         this.chordStep = (this.chordStep + 1) % this.chords.length;
         const chord = this.chords[this.chordStep];
 
-        // Smoothly glide pad oscillators to new chord frequencies
-        this.nodes.osc1.frequency.exponentialRampToValueAtTime(chord[0], ctx.currentTime + 1.8);
-        this.nodes.osc2.frequency.exponentialRampToValueAtTime(chord[1], ctx.currentTime + 1.8);
+        const t = ctx.currentTime;
+        this.nodes.osc1.frequency.exponentialRampToValueAtTime(Math.max(20, chord[0]), t + 1.8);
+        this.nodes.osc2.frequency.exponentialRampToValueAtTime(Math.max(20, chord[1]), t + 1.8);
+        this.nodes.shimmerOsc.frequency.exponentialRampToValueAtTime(
+          Math.max(40, this.currentState === 'VICTORY' ? chord[3] * 1.5 : chord[3]),
+          t + 1.6
+        );
 
-        // In combat/boss states, trigger driving staccato pulses
         if (this.currentState.startsWith('COMBAT') || this.currentState.startsWith('BOSS')) {
           this.triggerPulse(chord[2]);
         }
-      }, 5500);
-
-    } catch {}
+      }, 4200);
+    } catch {
+      this.isPlaying = false;
+    }
   }
 
   triggerPulse(freq = 146.83) {
-    if (!this.nodes || !this.isPlaying) return;
+    if (!this.nodes || !this.isPlaying || !this.mixer.canSpawnVoice()) return;
     const ctx = this.mixer.getContext();
     if (!ctx) return;
 
     try {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
+      const now = ctx.currentTime;
 
       osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(freq, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(freq * 0.5, ctx.currentTime + 0.22);
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(25, freq * 0.5), now + 0.22);
 
       const isBoss = this.currentState.startsWith('BOSS');
-      const vol = isBoss ? 0.22 : 0.12;
-
-      gain.gain.setValueAtTime(vol, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
+      const vol = isBoss ? 0.2 : 0.12;
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
 
       osc.connect(gain);
       gain.connect(this.nodes.pulseGain);
-
-      osc.start();
-      osc.stop(ctx.currentTime + 0.22);
-    } catch {}
+      this.mixer.trackVoice(0.24);
+      osc.start(now);
+      osc.stop(now + 0.23);
+    } catch {
+      // ignore interrupted context
+    }
   }
 
-  setState(newState, crossfadeTime = 1.4) {
+  setState(newState, crossfadeTime = 1.2) {
     if (this.currentState === newState) return;
     this.currentState = newState;
     this.applyStateGains(newState, crossfadeTime);
@@ -124,81 +155,91 @@ class MusicManagerSystem {
     if (!ctx) return;
 
     const now = ctx.currentTime;
-    const { padGain, pulseGain, bossGain, filter } = this.nodes;
+    const { padGain, pulseGain, bossGain, shimmerGain, filter } = this.nodes;
 
-    padGain.gain.cancelScheduledValues(now);
-    pulseGain.gain.cancelScheduledValues(now);
-    bossGain.gain.cancelScheduledValues(now);
+    [padGain, pulseGain, bossGain, shimmerGain].forEach((g) => g?.gain.cancelScheduledValues(now));
     filter.frequency.cancelScheduledValues(now);
 
-    switch (state) {
-      case 'EXPLORATION':
-        padGain.gain.linearRampToValueAtTime(0.12, now + duration);
-        pulseGain.gain.linearRampToValueAtTime(0.0, now + duration);
-        bossGain.gain.linearRampToValueAtTime(0.0, now + duration);
-        filter.frequency.exponentialRampToValueAtTime(520, now + duration);
-        break;
+    let pad;
+    let pulse = 0.0;
+    let boss = 0.0;
+    let shimmer = 0.02;
+    let cutoff;
 
+    switch (state) {
+      case 'MAIN_MENU':
+        pad = 0.1;
+        shimmer = 0.045;
+        cutoff = 680;
+        break;
+      case 'ANCIENT_TEMPLE':
+        pad = 0.14;
+        shimmer = 0.03;
+        cutoff = 360;
+        break;
       case 'MYSTERY':
       case 'STORY':
-        padGain.gain.linearRampToValueAtTime(0.15, now + duration);
-        pulseGain.gain.linearRampToValueAtTime(0.0, now + duration);
-        bossGain.gain.linearRampToValueAtTime(0.0, now + duration);
-        filter.frequency.exponentialRampToValueAtTime(380, now + duration);
+        pad = 0.14;
+        shimmer = 0.05;
+        cutoff = 440;
         break;
-
+      case 'TIME_TRAVEL':
+        pad = 0.12;
+        shimmer = 0.09;
+        cutoff = 1350;
+        break;
       case 'COMBAT':
-        padGain.gain.linearRampToValueAtTime(0.08, now + duration);
-        pulseGain.gain.linearRampToValueAtTime(0.25, now + duration);
-        bossGain.gain.linearRampToValueAtTime(0.0, now + duration);
-        filter.frequency.exponentialRampToValueAtTime(950, now + duration);
+        pad = 0.08;
+        pulse = 0.24;
+        cutoff = 950;
         break;
-
-      case 'BOSS_PHASE_1':
       case 'BOSS':
-        padGain.gain.linearRampToValueAtTime(0.1, now + duration);
-        pulseGain.gain.linearRampToValueAtTime(0.28, now + duration);
-        bossGain.gain.linearRampToValueAtTime(0.15, now + duration);
-        filter.frequency.exponentialRampToValueAtTime(1200, now + duration);
+      case 'BOSS_PHASE_1':
+        pad = 0.1;
+        pulse = 0.28;
+        boss = 0.15;
+        cutoff = 1200;
         break;
-
       case 'BOSS_PHASE_2':
-        padGain.gain.linearRampToValueAtTime(0.12, now + duration);
-        pulseGain.gain.linearRampToValueAtTime(0.35, now + duration);
-        bossGain.gain.linearRampToValueAtTime(0.25, now + duration);
-        filter.frequency.exponentialRampToValueAtTime(1600, now + duration);
+        pad = 0.12;
+        pulse = 0.34;
+        boss = 0.24;
+        shimmer = 0.04;
+        cutoff = 1600;
         break;
-
       case 'BOSS_PHASE_3':
-        padGain.gain.linearRampToValueAtTime(0.14, now + duration);
-        pulseGain.gain.linearRampToValueAtTime(0.42, now + duration);
-        bossGain.gain.linearRampToValueAtTime(0.35, now + duration);
-        filter.frequency.exponentialRampToValueAtTime(2200, now + duration);
+        pad = 0.14;
+        pulse = 0.4;
+        boss = 0.32;
+        shimmer = 0.06;
+        cutoff = 2100;
         break;
-
       case 'VICTORY':
-        padGain.gain.linearRampToValueAtTime(0.18, now + duration);
-        pulseGain.gain.linearRampToValueAtTime(0.0, now + duration);
-        bossGain.gain.linearRampToValueAtTime(0.0, now + duration);
-        filter.frequency.exponentialRampToValueAtTime(1100, now + duration);
+        pad = 0.17;
+        shimmer = 0.08;
+        cutoff = 1150;
         break;
-
       case 'DEFEAT':
-        padGain.gain.linearRampToValueAtTime(0.05, now + duration);
-        pulseGain.gain.linearRampToValueAtTime(0.0, now + duration);
-        bossGain.gain.linearRampToValueAtTime(0.0, now + duration);
-        filter.frequency.exponentialRampToValueAtTime(240, now + duration);
+        pad = 0.06;
+        shimmer = 0.0;
+        cutoff = 240;
         break;
-
+      case 'EXPLORATION':
       default:
-        padGain.gain.linearRampToValueAtTime(0.12, now + duration);
-        pulseGain.gain.linearRampToValueAtTime(0.0, now + duration);
-        bossGain.gain.linearRampToValueAtTime(0.0, now + duration);
+        pad = 0.12;
+        shimmer = 0.025;
+        cutoff = 540;
         break;
     }
+
+    padGain.gain.linearRampToValueAtTime(pad, now + duration);
+    pulseGain.gain.linearRampToValueAtTime(pulse, now + duration);
+    bossGain.gain.linearRampToValueAtTime(boss, now + duration);
+    shimmerGain?.gain.linearRampToValueAtTime(shimmer, now + duration);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(80, cutoff), now + duration);
   }
 
-  stop(fadeDuration = 0.8) {
+  stop(fadeDuration = 0.6) {
     if (this.intervalId) {
       clearInterval(this.intervalId);
       this.intervalId = null;
@@ -215,7 +256,7 @@ class MusicManagerSystem {
         const ctx = this.mixer.getContext();
         if (ctx) {
           const now = ctx.currentTime;
-          [closingNodes.padGain, closingNodes.pulseGain, closingNodes.bossGain].forEach((g) => {
+          [closingNodes.padGain, closingNodes.pulseGain, closingNodes.bossGain, closingNodes.shimmerGain].forEach((g) => {
             if (g) {
               g.gain.cancelScheduledValues(now);
               g.gain.setValueAtTime(Math.max(0.001, g.gain.value || 0.01), now);
@@ -227,17 +268,24 @@ class MusicManagerSystem {
             try {
               closingNodes.osc1?.stop();
               closingNodes.osc2?.stop();
+              closingNodes.shimmerOsc?.stop();
               closingNodes.padGain?.disconnect();
               closingNodes.pulseGain?.disconnect();
               closingNodes.bossGain?.disconnect();
-            } catch {}
+              closingNodes.shimmerGain?.disconnect();
+            } catch {
+              // ignore cleanup errors
+            }
           }, fadeDuration * 1000 + 30);
         }
       } catch {
         try {
           closingNodes.osc1?.stop();
           closingNodes.osc2?.stop();
-        } catch {}
+          closingNodes.shimmerOsc?.stop();
+        } catch {
+          // ignore
+        }
       }
     }
   }

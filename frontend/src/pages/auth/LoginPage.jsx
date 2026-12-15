@@ -40,8 +40,9 @@ export default function LoginPage() {
         navigate('/play');
       }
     } catch (err) {
-      console.error(err);
-      setError(err.response?.data?.message || 'Authentication failed. Please verify your credentials.');
+      const apiErrors = err.response?.data?.errors;
+      const firstFieldError = apiErrors ? Object.values(apiErrors).flat()[0] : null;
+      setError(firstFieldError || err.response?.data?.message || err.userFriendlyMessage || 'Authentication failed. Please verify your credentials.');
     } finally {
       setLoading(false);
     }

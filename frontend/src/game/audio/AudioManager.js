@@ -35,6 +35,48 @@ class AudioManagerSystem {
   getCinematicVolume() { return this.mixer.getChannelVolume('cinematic'); }
   isMuted() { return this.mixer.isMuted; }
 
+  // Update 3D AudioListener position & orientation smoothly for directional spatial audio
+  setListenerTransform(position, forward = null, up = null) {
+    const ctx = this.mixer.ctx;
+    if (!ctx || !ctx.listener || !position) return;
+    try {
+      const l = ctx.listener;
+      const now = ctx.currentTime;
+      const px = position.x ?? position[0] ?? 0;
+      const py = position.y ?? position[1] ?? 0;
+      const pz = position.z ?? position[2] ?? 0;
+
+      if (l.positionX) {
+        l.positionX.setValueAtTime(px, now);
+        l.positionY.setValueAtTime(py, now);
+        l.positionZ.setValueAtTime(pz, now);
+      } else if (l.setPosition) {
+        l.setPosition(px, py, pz);
+      }
+
+      if (forward) {
+        const fx = forward.x ?? forward[0] ?? 0;
+        const fy = forward.y ?? forward[1] ?? 0;
+        const fz = forward.z ?? forward[2] ?? -1;
+        const ux = up?.x ?? up?.[0] ?? 0;
+        const uy = up?.y ?? up?.[1] ?? 1;
+        const uz = up?.z ?? up?.[2] ?? 0;
+        if (l.forwardX) {
+          l.forwardX.setValueAtTime(fx, now);
+          l.forwardY.setValueAtTime(fy, now);
+          l.forwardZ.setValueAtTime(fz, now);
+          l.upX.setValueAtTime(ux, now);
+          l.upY.setValueAtTime(uy, now);
+          l.upZ.setValueAtTime(uz, now);
+        } else if (l.setOrientation) {
+          l.setOrientation(fx, fy, fz, ux, uy, uz);
+        }
+      }
+    } catch {
+      // Ignore partial Web Audio listener implementations
+    }
+  }
+
   // Spatial Audio Distance Attenuation Helper
   calculateSpatialGain(sourcePos, listenerPos, maxDist = 25, rolloff = 1.8) {
     if (!sourcePos || !listenerPos) return 1.0;
@@ -73,7 +115,9 @@ class AudioManagerSystem {
 
       osc.start();
       osc.stop(ctx.currentTime + 0.035);
-    } catch {}
+    } catch {
+      // ignore audio context unavailability
+    }
   }
 
   playUIClick() {
@@ -97,7 +141,9 @@ class AudioManagerSystem {
 
       osc.start();
       osc.stop(ctx.currentTime + 0.05);
-    } catch {}
+    } catch {
+      // ignore audio context unavailability
+    }
   }
 
   playUIBack() {
@@ -121,7 +167,9 @@ class AudioManagerSystem {
 
       osc.start();
       osc.stop(ctx.currentTime + 0.07);
-    } catch {}
+    } catch {
+      // ignore audio context unavailability
+    }
   }
 
   playUISuccess() {
@@ -148,7 +196,9 @@ class AudioManagerSystem {
         osc.start(ctx.currentTime + idx * 0.04);
         osc.stop(ctx.currentTime + idx * 0.04 + 0.16);
       });
-    } catch {}
+    } catch {
+      // ignore audio context unavailability
+    }
   }
 
   playUIError() {
@@ -172,7 +222,9 @@ class AudioManagerSystem {
 
       osc.start();
       osc.stop(ctx.currentTime + 0.14);
-    } catch {}
+    } catch {
+      // ignore audio context unavailability
+    }
   }
 
   playCheckpointSaved() {
@@ -198,7 +250,9 @@ class AudioManagerSystem {
         osc.start(ctx.currentTime + idx * 0.05);
         osc.stop(ctx.currentTime + idx * 0.05 + 0.22);
       });
-    } catch {}
+    } catch {
+      // ignore audio context unavailability
+    }
   }
 
   // Complete Audio Cleanup across Scene / World Transitions

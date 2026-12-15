@@ -1,23 +1,25 @@
 /**
  * AERVYN: Echoes of Time - Global Graphics Quality & Render Performance Manager
- * Controls real WebGL parameters across LOW, MEDIUM, HIGH, and ULTRA presets:
- * shadow maps, particle density, water shaders, fog/draw distance, light shafts,
- * antialiasing, texture anisotropy, target framerate, and hardware capability detection.
+ * Controls real WebGL rendering parameters across LOW, MEDIUM, HIGH, and ULTRA presets
+ * plus granular user overrides:
+ * - Shadow Quality (off / low / medium / high / ultra)
+ * - Render Resolution (DPR scaling)
+ * - Anti-Aliasing (MSAA toggle)
+ * - Effects Quality (particles, water detail, foliage density, light shafts)
+ * - View Distance (camera far clip + atmospheric fog distance)
+ * - Texture Quality (256px vs 512px PBR maps + anisotropic filtering)
  */
 
 class GraphicsQualityManagerSystem {
   constructor() {
     this.subscribers = new Set();
-    this.isMobileDevice = typeof window !== 'undefined' && (
-      'ontouchstart' in window ||
-      navigator.maxTouchPoints > 0 ||
-      window.innerWidth <= 840
-    );
+    this.isMobileDevice =
+      typeof window !== 'undefined' &&
+      ('ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth <= 840);
 
     this.capabilities = this.detectHardwareCapabilities();
     this.overrides = this.loadSavedOverrides();
 
-    // Sensible initial preset based on detected hardware
     const savedPreset = this.loadSavedPreset();
     let initialPreset = savedPreset || (this.isMobileDevice ? 'medium' : 'high');
     if (initialPreset === 'ultra' && !this.capabilities.ultraSupported) {
@@ -62,11 +64,7 @@ class GraphicsQualityManagerSystem {
     const cores = navigator.hardwareConcurrency || 4;
     const memory = navigator.deviceMemory || 4;
     const ultraSupported = Boolean(
-      webglSupported &&
-      !this.isMobileDevice &&
-      cores >= 4 &&
-      memory >= 4 &&
-      maxTextureSize >= 4096
+      webglSupported && !this.isMobileDevice && cores >= 4 && memory >= 4 && maxTextureSize >= 4096
     );
 
     return {
@@ -94,6 +92,12 @@ class GraphicsQualityManagerSystem {
       const parsed = JSON.parse(stored);
       return {
         shadowsEnabled: typeof parsed.shadowsEnabled === 'boolean' ? parsed.shadowsEnabled : undefined,
+        shadowQuality: parsed.shadowQuality || undefined,
+        antialiasEnabled: typeof parsed.antialiasEnabled === 'boolean' ? parsed.antialiasEnabled : undefined,
+        pixelRatio: parsed.pixelRatio || undefined,
+        effectsQuality: parsed.effectsQuality || undefined,
+        viewDistance: parsed.viewDistance || undefined,
+        textureQuality: parsed.textureQuality || undefined,
         bloomEffects: typeof parsed.bloomEffects === 'boolean' ? parsed.bloomEffects : undefined,
         targetFps: parsed.targetFps || '60',
         reducedMotion: Boolean(parsed.reducedMotion)
@@ -113,15 +117,53 @@ class GraphicsQualityManagerSystem {
     const isHigh = preset === 'high';
     const isUltra = preset === 'ultra';
 
-    const baseShadows = !isLow;
-    const shadowsEnabled = typeof overrides.shadowsEnabled === 'boolean' ? overrides.shadowsEnabled : baseShadows;
-    const bloomEnabled = typeof overrides.bloomEffects === 'boolean' ? overrides.bloomEffects : !isLow;
-    const targetFps = overrides.targetFps || (this.isMobileDevice ? '30' : '60');
-    const reducedMotion = Boolean(overrides.reducedMotion);
+    const shadowsEnabled =
+      typeof overrides.shadowsEnabled === 'boolean' ? overrides.shadowsEnabled : !isLow;
+    const shadowTier = overrides.shadowQuality || preset;
+    const shadowMapSize =
+      shadowTier === 'low'
+        ? 512
+        : shadowTier === 'medium'
+        ? 1024
+        : shadowTier === 'ultra'
+        ? Math.min(4096, this.capabilities.maxTextureSize)
+        : 2048;
 
-    const drawDistanceMultiplier = isLow ? 0.72 : (isMed ? 0.9 : (isHigh ? 1.0 : 1.25));
-    const maxDpr = this.isMobileDevice ? 1.25 : 2.0;
-    const dpr = isLow ? 0.75 : (isMed ? 1.0 : (isHigh ? [1, Math.min(1.5, maxDpr)] : [1, maxDpr]));
+    const antialias =
+      typeof overrides.antialiasEnabled === 'boolean' ? overrides.antialiasEnabled : !isLow;
+
+    const maxDpr = this.isMobileDevice ? 1.35 : 2.0;
+    let dpr;
+    if (overrides.pixelRatio && overrides.pixelRatio !== 'auto') {
+      const numericRatio = Math.max(0.6, Math.min(2.0, Number(overrides.pixelRatio) || 1.0));
+      dpr = Math.min(numericRatio, maxDpr);
+    } else {
+      dpr = isLow ? 0.8 : isMed ? 1.0 : isHigh ? [1, Math.min(1.5, maxDpr)] : [1, maxDpr];
+    }
+
+    const viewTier = overrides.viewDistance || (isLow ? 'near' : isMed ? 'standard' : isUltra ? 'ultra' : 'far');
+    const drawDistanceMultiplier =
+      viewTier === 'near' ? 0.72 : viewTier === 'standard' ? 0.95 : viewTier === 'ultra' ? 1.45 : 1.18;
+
+    const fxTier = overrides.effectsQuality || (isLow ? 'low' : isMed ? 'medium' : 'high');
+    const reducedMotion = Boolean(overrides.reducedMotion);
+    const bloomEnabled = typeof overrides.bloomEffects === 'boolean' ? overrides.bloomEffects : !isLow;
+
+    const fxMultiplier = reducedMotion
+      ? 0.28
+      : fxTier === 'low'
+      ? 0.35
+      : fxTier === 'medium'
+      ? 0.7
+      : isUltra
+      ? 1.3
+      : 1.0;
+
+    const texTier = overrides.textureQuality || (isLow ? 'standard' : 'high');
+    const textureResolution = texTier === 'standard' ? 256 : 512;
+    const anisotropy = texTier === 'standard' ? (isLow ? 1 : 2) : isUltra ? 16 : 8;
+
+    const targetFps = overrides.targetFps || (this.isMobileDevice ? '30' : '60');
 
     return {
       quality: preset,
@@ -131,45 +173,51 @@ class GraphicsQualityManagerSystem {
 
       // Resolution & Canvas Rendering
       dpr,
-      antialias: !isLow,
+      pixelRatioSetting: overrides.pixelRatio || 'auto',
+      antialias,
       powerPreference: isLow ? 'default' : 'high-performance',
-      toneMappingExposure: isLow ? 1.05 : 1.15,
+      toneMappingExposure: isLow ? 1.02 : 1.08,
       targetFps,
 
       // Shadow Engine
       shadows: shadowsEnabled,
-      shadowMapSize: isLow ? 512 : (isMed ? 1024 : (isHigh ? 2048 : Math.min(4096, this.capabilities.maxTextureSize))),
-      shadowBias: -0.00015,
-      shadowFar: Math.round((isLow ? 50 : (isMed ? 75 : 100)) * drawDistanceMultiplier),
+      shadowQuality: shadowTier,
+      shadowMapSize,
+      shadowBias: -0.00025,
+      shadowNormalBias: 0.025,
+      shadowFar: Math.round(95 * drawDistanceMultiplier),
 
       // Draw Distance & Fog
+      viewDistance: viewTier,
       drawDistanceMultiplier,
-      cameraFar: Math.round(140 * drawDistanceMultiplier),
+      cameraFar: Math.round(160 * drawDistanceMultiplier),
       fogFarOffset: drawDistanceMultiplier,
 
-      // Particle & VFX Systems
-      particleDensity: reducedMotion ? 0.25 : (isLow ? 0.3 : (isMed ? 0.65 : (isHigh ? 1.0 : 1.35))),
-      weatherParticleCount: reducedMotion ? 30 : (isLow ? 40 : (isMed ? 120 : (isHigh ? 240 : 380))),
-      ambientDustCount: reducedMotion ? 30 : (isLow ? 50 : (isMed ? 120 : (isHigh ? 220 : 320))),
-      combatVfxDetail: isLow ? 'basic' : (isMed ? 'enhanced' : 'cinematic'),
-
-      // Environmental Fidelity
-      environmentDetail: isLow ? 0.45 : (isMed ? 0.75 : (isHigh ? 1.0 : 1.2)),
-      starCount: isLow ? 700 : (isMed ? 1600 : (isHigh ? 2800 : 4200)),
-      foliageAnimation: !isLow && !reducedMotion,
-      waterDetail: isLow ? 'simple' : (isMed ? 'animated' : 'full'),
-      waterDistortion: !isLow && !reducedMotion,
+      // Particle, Vegetation & Water Effects
+      effectsQuality: fxTier,
+      particleDensity: fxMultiplier,
+      weatherParticleCount: Math.round(200 * fxMultiplier),
+      ambientDustCount: Math.round(180 * fxMultiplier),
+      foliageDensity: fxTier === 'low' ? 0.35 : fxTier === 'medium' ? 0.65 : isUltra ? 1.25 : 1.0,
+      foliageAnimation: fxTier !== 'low' && !reducedMotion,
+      waterDetail: fxTier === 'low' ? 'simple' : fxTier === 'medium' ? 'animated' : 'full',
+      waterDistortion: fxTier !== 'low' && !reducedMotion,
+      combatVfxDetail: fxTier === 'low' ? 'basic' : fxTier === 'medium' ? 'enhanced' : 'cinematic',
 
       // Atmosphere, Fog & Lighting
-      fogQuality: isLow ? 'linear' : (isMed ? 'smooth' : 'volumetric'),
-      lightShafts: !isLow && bloomEnabled,
-      temporalAnomaliesFidelity: isLow ? 'low' : (isMed ? 'medium' : 'high'),
-      distortionShaders: !isLow && !reducedMotion,
+      environmentDetail: fxMultiplier,
+      starCount: Math.round(2400 * fxMultiplier),
+      fogQuality: isLow ? 'linear' : isMed ? 'smooth' : 'volumetric',
+      lightShafts: fxTier !== 'low' && bloomEnabled,
+      temporalAnomaliesFidelity: fxTier,
+      distortionShaders: fxTier !== 'low' && !reducedMotion,
       postProcessing: bloomEnabled,
-      bloomIntensity: !bloomEnabled ? 0 : (isLow ? 0 : (isMed ? 0.3 : (isHigh ? 0.55 : 0.75))),
+      bloomIntensity: !bloomEnabled ? 0 : isLow ? 0 : isMed ? 0.3 : isHigh ? 0.55 : 0.75,
 
       // Texture & Filtering
-      anisotropy: isLow ? 1 : (isMed ? 4 : (isHigh ? 8 : 16))
+      textureQuality: texTier,
+      textureResolution,
+      anisotropy
     };
   }
 
@@ -195,6 +243,8 @@ class GraphicsQualityManagerSystem {
 
     if (extraOverrides && typeof extraOverrides === 'object') {
       this.overrides = { ...this.overrides, ...extraOverrides };
+    } else if (extraOverrides === null) {
+      this.overrides = {};
     }
 
     this.currentPreset = preset;
@@ -207,11 +257,19 @@ class GraphicsQualityManagerSystem {
         const parsed = JSON.parse(existing);
         parsed.graphicsQuality = preset;
         parsed.shadowsEnabled = this.settings.shadows;
+        parsed.shadowQuality = this.settings.shadowQuality;
+        parsed.antialiasEnabled = this.settings.antialias;
+        parsed.pixelRatio = this.settings.pixelRatioSetting;
+        parsed.effectsQuality = this.settings.effectsQuality;
+        parsed.viewDistance = this.settings.viewDistance;
+        parsed.textureQuality = this.settings.textureQuality;
         parsed.bloomEffects = this.settings.postProcessing;
         parsed.targetFps = this.settings.targetFps;
         localStorage.setItem('aervyn_game_settings_v2', JSON.stringify(parsed));
       }
-    } catch {}
+    } catch {
+      // ignore storage errors
+    }
 
     this.notify();
     if (typeof window !== 'undefined') {
@@ -221,6 +279,8 @@ class GraphicsQualityManagerSystem {
         })
       );
     }
+
+    return this.getSettings();
   }
 
   applyOverrides(extraOverrides = {}) {
@@ -241,4 +301,7 @@ class GraphicsQualityManagerSystem {
 }
 
 export const GraphicsQualityManager = new GraphicsQualityManagerSystem();
+export function isWebGLAvailable() {
+  return GraphicsQualityManager.getCapabilities().webglSupported;
+}
 export default GraphicsQualityManager;

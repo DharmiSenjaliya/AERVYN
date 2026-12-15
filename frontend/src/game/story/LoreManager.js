@@ -223,6 +223,30 @@ export const LORE_CATEGORIES = {
         excerpt: 'The unanswered origin of the zero horizon matrix.',
         details: 'The architecture at the Zero Horizon predates all recorded history. Neither ancient scholars nor futuristic AI could determine who carved the synchronization dais.',
         unlockedByDefault: false
+      },
+      {
+        id: 'lore_symbol_covenant',
+        title: 'The Sun, Wave & Crown Covenant',
+        epoch: 'Antiquity — 1240 AD',
+        excerpt: 'Three sacred emblems binding Aervyn’s subterranean vaults.',
+        details: 'Solar Dawn awakens the Tidal Currents before the Sovereign Crown claims eternity. Initiates spoke the runes in order to unseal the deepest archive doors.',
+        unlockedByDefault: false
+      },
+      {
+        id: 'lore_underground_crypt',
+        title: 'The Subterranean Chronolith Vault',
+        epoch: 'Antiquity',
+        excerpt: 'Hidden chambers beneath the East Courtyard cliffs.',
+        details: 'When surface temples trembled during the Great Fracture, the Archivists sealed their primary Chronolith conduits beneath solid bedrock behind sliding runic stone slabs.',
+        unlockedByDefault: false
+      },
+      {
+        id: 'lore_epoch_shift',
+        title: 'Resonance of 1240 AD',
+        epoch: 'Temporal Shift',
+        excerpt: 'Using the Chrono Keystone to walk within an intact memory.',
+        details: 'By inverting the Keystone frequency, a bearer temporarily reconstructs intact causeways, ignited braziers, and forgotten inscriptions as they stood before the fall.',
+        unlockedByDefault: false
       }
     ]
   },
@@ -269,7 +293,9 @@ class LoreManagerSystem {
           save_slot: GameState.getState().saveSlot || 1,
           lore_id: entryId
         });
-      } catch {}
+      } catch {
+        // offline or guest session
+      }
     }
   }
 

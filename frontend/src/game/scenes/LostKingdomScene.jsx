@@ -1,103 +1,84 @@
-import React, { useRef, useState, Suspense } from 'react';
-import { Canvas } from '@react-three/fiber';
-import { Stars, PerspectiveCamera } from '@react-three/drei';
+import { useRef, useState, useEffect } from 'react';
+import { PerspectiveCamera } from '@react-three/drei';
+import GameCanvas from '../engine/GameCanvas';
+import PhysicsWorld from '../physics/PhysicsWorld';
+import GameEnvironment from '../environment/GameEnvironment';
+import GameLighting from '../environment/GameLighting';
+import GameWorld from '../worlds/GameWorld';
 import LostKingdom from '../worlds/lost-kingdom/LostKingdom';
 import PlayerCharacter from '../characters/PlayerCharacter';
 import ThirdPersonCamera from '../camera/ThirdPersonCamera';
-import LoadingScreen from '../../components/common/LoadingScreen';
-import useGraphicsSettings from '../engine/useGraphicsSettings';
-import { SceneLifecycleController, WebGLFallback, isWebGLAvailable } from '../engine/ScenePerformanceHelper';
-import LightShaft from '../environment/LightShaft';
-import WeatherSystem from '../environment/WeatherSystem';
+import GameplayVFX from '../vfx/GameplayVFX';
+
+const WORLD_1_LIGHT_SHAFTS = [
+  { position: [-8, 9, 3], rotation: [0.42, 0.15, -0.25], intensity: 0.22 },
+  { position: [9, 9, -4], rotation: [0.42, -0.22, 0.25], intensity: 0.22 }
+];
 
 /**
  * World 1: The Lost Kingdom 3D Canvas Scene
- * Enhanced with layered warm daylight, cool shadow fills,
- * volumetric sunlight shafts, atmospheric mist, GPU resource disposal, and graphics preset scaling.
+ * Modularly composes GameCanvas, GameEnvironment, GameLighting, GameWorld,
+ * PlayerCharacter, and ThirdPersonCamera.
  */
 export default function LostKingdomScene({ mobileInput = null }) {
   const playerRef = useRef();
-  const graphics = useGraphicsSettings();
-  const [contextLost, setContextLost] = useState(false);
+  const [fov, setFov] = useState(() => {
+    if (typeof window === 'undefined') return 55;
+    const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+    return aspect < 0.85 ? 64 : aspect < 1.2 ? 58 : 55;
+  });
 
-  if (!isWebGLAvailable() || contextLost) {
-    return (
-      <WebGLFallback
-        title={contextLost ? '3D Graphics Context Interrupted' : undefined}
-        onRetry={() => setContextLost(false)}
-      />
-    );
-  }
-
-  const fogFar = Math.round(70 * (graphics.fogFarOffset || 1));
+  useEffect(() => {
+    const updateFov = () => {
+      const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+      setFov(aspect < 0.85 ? 64 : aspect < 1.2 ? 58 : 55);
+    };
+    window.addEventListener('resize', updateFov);
+    return () => window.removeEventListener('resize', updateFov);
+  }, []);
 
   return (
-    <div style={{ width: '100%', height: '100%', position: 'relative' }}>
-      <Suspense fallback={<LoadingScreen worldId="world_1" message="Assembling The Lost Kingdom..." />}>
-        <Canvas
-          shadows={graphics.shadows}
-          dpr={graphics.dpr}
-          gl={{
-            antialias: graphics.antialias,
-            powerPreference: graphics.powerPreference,
-            toneMappingExposure: graphics.toneMappingExposure
-          }}
-          style={{ background: '#080B18' }}
-        >
-          <SceneLifecycleController onContextLost={() => setContextLost(true)} />
+    <GameCanvas worldId="world_1" loadingMessage="Assembling The Forgotten Kingdom...">
+      {/* Daylight Sky dome, Horizon Atmospheric Fog, IBL Reflections & Falling Mist/Leaves */}
+      <GameEnvironment
+        mode="daylight"
+        backgroundColor="#84ADD0"
+        fogNear={26}
+        baseFogFar={96}
+        weatherType="mist"
+        weatherIntensity={0.65}
+        weatherArea={72}
+        weatherHeight={18}
+      />
 
-          {/* Atmospheric Cinematic Environment */}
-          <color attach="background" args={['#080B18']} />
-          <fog attach="fog" args={['#080B18', 18, fogFar]} />
+      {/* Daylight Sun, Cool Sky Fill, Sanctum Indoor Lighting Contrast & Volumetric Shafts */}
+      <GameLighting
+        ambientIntensity={0.58}
+        sunPosition={[26, 38, 22]}
+        sunIntensity={2.2}
+        fillPosition={[-20, 22, -14]}
+        fillIntensity={0.55}
+        enableSanctumContrast={true}
+        shafts={WORLD_1_LIGHT_SHAFTS}
+      />
 
-          {/* Celestial Cosmic Sky */}
-          <Stars radius={90} depth={50} count={graphics.starCount} factor={4} saturation={0.6} fade speed={1.2} />
-
-          {/* 1. Primary Ambient Light (Soft Daylight Fill) */}
-          <ambientLight intensity={0.42} color="#94A3B8" />
-
-          {/* 2. Warm Key Sunlight Directional Light */}
-          <directionalLight
-            position={[22, 34, 16]}
-            intensity={1.35}
-            color="#FFF7ED"
-            castShadow={graphics.shadows}
-            shadow-mapSize-width={graphics.shadowMapSize}
-            shadow-mapSize-height={graphics.shadowMapSize}
-            shadow-camera-near={0.5}
-            shadow-camera-far={85}
-            shadow-camera-left={-32}
-            shadow-camera-right={32}
-            shadow-camera-top={32}
-            shadow-camera-bottom={-32}
-            shadow-bias={graphics.shadowBias}
-          />
-
-          {/* 3. Subtle Cool Fill Directional Light (Blue Shadows) */}
-          <directionalLight
-            position={[-18, 20, -12]}
-            intensity={0.4}
-            color="#38BDF8"
-          />
-
-          {/* 4. Sunlight Shafts / God-Rays through Castle Arches */}
-          <LightShaft position={[-8, 9, 3]} rotation={[0.42, 0.15, -0.25]} intensity={0.22} />
-          <LightShaft position={[9, 9, -4]} rotation={[0.42, -0.22, 0.25]} intensity={0.22} />
-
-          {/* 5. Atmospheric Forest Mist Weather */}
-          <WeatherSystem type="mist" intensity={0.8} areaSize={65} height={18} />
-
-          {/* Ancient Castle, Waterfall, River & Courtyard World Geometry */}
+      {/* Physics World (Rapier fixed 60Hz timestep, real gravity & colliders) */}
+      <PhysicsWorld gravity={[0, -24, 0]} timeStep={1 / 60}>
+        {/* Forgotten Kingdom Architecture, Challenges, Forest & Interactive Objects */}
+        <GameWorld worldId="world_1">
           <LostKingdom />
+        </GameWorld>
 
-          {/* Playable Protagonist Character */}
-          <PlayerCharacter playerRef={playerRef} mobileInput={mobileInput} />
+        {/* Event-Driven Gameplay Particle VFX (Jump/Land/Footstep Dust, Gate & Artifact Glow) */}
+        <GameplayVFX />
 
-          {/* Third-Person Dynamic Orbit Camera */}
-          <PerspectiveCamera makeDefault position={[0, 4.5, 13]} fov={55} />
-          <ThirdPersonCamera targetRef={playerRef} />
-        </Canvas>
-      </Suspense>
-    </div>
+        {/* Rapier Physics-Driven Protagonist Character */}
+        <PlayerCharacter playerRef={playerRef} mobileInput={mobileInput} physicsMode="rapier" />
+
+        {/* Third-Person Dynamic Orbit Camera with Rapier Obstruction Raycasting */}
+        <PerspectiveCamera makeDefault position={[0, 5, 28]} fov={fov} />
+        <ThirdPersonCamera targetRef={playerRef} physicsMode="rapier" />
+      </PhysicsWorld>
+    </GameCanvas>
   );
 }

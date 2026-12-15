@@ -54,4 +54,10 @@ backups/*.sql.gz
 .phpunit.result.cache
 backend/.phpunit.result.cache
 *.log
+*.cpuprofile
+.vite/
+frontend/.vite/
+.eslintcache
+frontend/.eslintcache
+frontend/vite.config.js.timestamp-*
 handover-package/

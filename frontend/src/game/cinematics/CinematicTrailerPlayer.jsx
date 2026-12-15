@@ -23,7 +23,8 @@ import WeatherSystem from '../environment/WeatherSystem';
 import LightShaft from '../environment/LightShaft';
 import Logo from '../../components/common/Logo';
 import AudioSystem from '../systems/AudioSystem';
-import { SceneLifecycleController, isWebGLAvailable } from '../engine/ScenePerformanceHelper';
+import { SceneLifecycleController } from '../engine/ScenePerformanceHelper';
+import { isWebGLAvailable } from '../engine/GraphicsQualityManager';
 
 /**
  * 3-Cut Trailer Definitions using REAL AERVYN 3D Worlds & Procedural Web Audio

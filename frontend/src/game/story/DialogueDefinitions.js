@@ -52,7 +52,7 @@ export const DIALOGUE_DATABASE = {
         ]
       },
       portal_node: {
-        text: 'Three resonant Energy Fragments lie scattered across the colonnades and overlooks. Gather them, align the ancient runic dial, and the central gate will open before you.',
+        text: 'Three resonant Energy Fragments lie scattered across the colonnades and cliff overlooks. Also investigate the East Underground Crypt below the archway, and once you hold the Keystone, press [T] to glimpse 1240 AD in the Past Epoch.',
         emotion: 'instructive',
         choices: [
           {

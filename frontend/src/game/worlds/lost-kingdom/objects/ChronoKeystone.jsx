@@ -1,8 +1,10 @@
-import React, { useRef, useEffect, useState } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { RigidBody } from '@react-three/rapier';
 import GameState from '../../../engine/GameState';
 import InteractionSystem from '../../../systems/InteractionSystem';
 import AudioSystem from '../../../systems/AudioSystem';
+import { usePBRMaterialProps } from '../../../materials/PBRMaterialLibrary';
 
 /**
  * Chrono Keystone - The Ancient Time Device Artifact
@@ -10,6 +12,8 @@ import AudioSystem from '../../../systems/AudioSystem';
  * Steps 3 & 4 in the 10-step sequence
  */
 export default function ChronoKeystone({ position = [0, 0, 0] }) {
+  const pedestalStoneMat = usePBRMaterialProps('mossyStone', [1, 1]);
+  const goldMetalMat = usePBRMaterialProps('weatheredMetal', [1, 1]);
   const relicRef = useRef();
   const [collected, setCollected] = useState(false);
 
@@ -44,6 +48,13 @@ export default function ChronoKeystone({ position = [0, 0, 0] }) {
         // Advance mission to Step 5 (Collect 3 Fragments)
         GameState.advanceStep(5);
         InteractionSystem.unregister('chrono_keystone');
+        if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+          window.dispatchEvent(
+            new CustomEvent('aervyn:vfx-artifact', {
+              detail: { position: [position[0], position[1] + 1.6, position[2]], color: '#F5B942' }
+            })
+          );
+        }
       }
     });
 
@@ -54,6 +65,7 @@ export default function ChronoKeystone({ position = [0, 0, 0] }) {
   }, [position]);
 
   useFrame((state, delta) => {
+    if (GameState.getState().currentScene !== 'playing') return;
     if (relicRef.current) {
       relicRef.current.rotation.y += delta * 1.2;
       relicRef.current.position.y = 1.6 + Math.sin(state.clock.elapsedTime * 2.5) * 0.12;
@@ -62,17 +74,17 @@ export default function ChronoKeystone({ position = [0, 0, 0] }) {
 
   return (
     <group position={position}>
-      {/* Stone Pedestal Base */}
-      <mesh position={[0, 0.6, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.7, 0.9, 1.2, 16]} />
-        <meshStandardMaterial color="#1a243c" roughness={0.8} />
-      </mesh>
-
-      {/* Pedestal Top Dais */}
-      <mesh position={[0, 1.25, 0]} castShadow>
-        <cylinderGeometry args={[0.9, 0.7, 0.2, 16]} />
-        <meshStandardMaterial color="#2c3a5e" roughness={0.6} metalness={0.4} />
-      </mesh>
+      {/* Physical Stone Pedestal Base & Top Dais */}
+      <RigidBody type="fixed" colliders="cuboid">
+        <mesh position={[0, 0.6, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.7, 0.9, 1.2, 16]} />
+          <meshStandardMaterial {...pedestalStoneMat} color="#8e887b" roughness={0.82} />
+        </mesh>
+        <mesh position={[0, 1.25, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.9, 0.7, 0.2, 16]} />
+          <meshStandardMaterial {...goldMetalMat} color="#9c9382" roughness={0.55} metalness={0.45} />
+        </mesh>
+      </RigidBody>
 
       {/* Floating Rotating Relic (if not yet picked up) */}
       {!collected && (
@@ -81,10 +93,11 @@ export default function ChronoKeystone({ position = [0, 0, 0] }) {
           <mesh castShadow>
             <torusGeometry args={[0.3, 0.06, 8, 24]} />
             <meshStandardMaterial
+              {...goldMetalMat}
               color="#F5B942"
               emissive="#D48800"
               emissiveIntensity={1.2}
-              roughness={0.2}
+              roughness={0.22}
               metalness={0.9}
             />
           </mesh>

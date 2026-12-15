@@ -1,13 +1,9 @@
-import React from 'react';
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import gsap from 'gsap';
 import {
-  Trophy,
-  CheckCircle2,
-  Zap,
-  Clock,
   ArrowRight,
   RotateCcw,
-  Sparkles,
   Home
 } from 'lucide-react';
 import Logo from '../../components/common/Logo';
@@ -27,13 +23,26 @@ export default function VictoryScreen({ worldId = 'world_1', onFreeRoam = () => 
   const { t, formatNumber } = useI18n();
   const state = GameState.getState();
   const activeWorld = worldId || state.worldId;
+  const cardRef = useRef(null);
+
+  useEffect(() => {
+    if (!cardRef.current || state.settings?.reducedMotion) return;
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        cardRef.current,
+        { opacity: 0, y: 24, scale: 0.96 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: 'power3.out' }
+      );
+    }, cardRef);
+    return () => ctx.revert();
+  }, [state.settings?.reducedMotion]);
 
   const worldMeta = {
     world_1: {
-      title: 'World 1 Restored',
-      badge: 'Past — 1240 AD Restored',
-      heading: 'TIMELINE PORTAL AWAKENED!',
-      description: 'You have mastered the Chrono Keystone, collected the ancient fragments, aligned the dials, and unlocked the gateway through time.',
+      title: 'The Forgotten Awakening Complete',
+      badge: 'Mission Complete • Past — 1240 AD',
+      heading: 'THE FORGOTTEN AWAKENING COMPLETE!',
+      description: 'You entered the Forgotten Kingdom, claimed the Chrono Keystone, gathered the scattered fragments, unlocked the ancient stone gateway, and awakened the Time Portal.',
       xp: 500,
       itemLabel: 'Keystone Fragments',
       itemCount: '3 / 3',
@@ -113,6 +122,7 @@ export default function VictoryScreen({ worldId = 'world_1', onFreeRoam = () => 
       }}
     >
       <div
+        ref={cardRef}
         className="glass-panel-heavy cyber-border"
         style={{
           width: '100%',

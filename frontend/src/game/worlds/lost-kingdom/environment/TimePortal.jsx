@@ -1,11 +1,18 @@
-import React, { useRef, useEffect, useState, useMemo } from 'react';
+import { useRef, useEffect, useState, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { RigidBody, CylinderCollider } from '@react-three/rapier';
 import * as THREE from 'three';
 import GameState from '../../../engine/GameState';
 import InteractionSystem from '../../../systems/InteractionSystem';
 import AudioSystem from '../../../systems/AudioSystem';
 import SaveSystem from '../../../systems/SaveSystem';
 import SpatialAudioSource from '../../../audio/SpatialAudioSource';
+import { usePBRMaterialProps } from '../../../materials/PBRMaterialLibrary';
+
+const seeded = (seed) => {
+  const x = Math.sin(seed * 17.13 + 9.2) * 43758.5453;
+  return x - Math.floor(x);
+};
 
 /**
  * World 1 Central Time Portal - Enhanced Visual & Particle FX
@@ -13,6 +20,8 @@ import SpatialAudioSource from '../../../audio/SpatialAudioSource';
  * and timeline completion leap.
  */
 export default function TimePortal({ position = [0, 5, -31] }) {
+  const daisStoneMat = usePBRMaterialProps('mossyStone', [3, 1]);
+  const ringMetalMat = usePBRMaterialProps('weatheredMetal', [4, 1]);
   const outerRingRef = useRef();
   const innerRingRef = useRef();
   const discRef = useRef();
@@ -21,22 +30,32 @@ export default function TimePortal({ position = [0, 5, -31] }) {
 
   const [isActive, setIsActive] = useState(false);
   const [isCharging, setIsCharging] = useState(false);
-  const [shockwaveScale, setShockwaveScale] = useState(0);
+  const shockwaveScaleRef = useRef(0);
+  const completedRef = useRef(false);
 
-  // Swirling vortex particle system
+  // Swirling vortex particle system (angles stored in ref so useFrame mutation is lint-clean)
   const vortexParticleCount = 90;
-  const [vortexPositions, vortexAngles, vortexRadii] = useMemo(() => {
+  const vortexAnglesRef = useRef(null);
+  const [vortexPositions, vortexRadii] = useMemo(() => {
     const pos = new Float32Array(vortexParticleCount * 3);
     const angles = new Float32Array(vortexParticleCount);
     const radii = new Float32Array(vortexParticleCount);
     for (let i = 0; i < vortexParticleCount; i++) {
-      angles[i] = Math.random() * Math.PI * 2;
-      radii[i] = 1.0 + Math.random() * 2.8;
+      angles[i] = seeded(i * 3 + 1) * Math.PI * 2;
+      radii[i] = 1.0 + seeded(i * 3 + 2) * 2.8;
       pos[i * 3] = Math.cos(angles[i]) * radii[i];
       pos[i * 3 + 1] = Math.sin(angles[i]) * radii[i];
-      pos[i * 3 + 2] = (Math.random() - 0.5) * 0.8;
+      pos[i * 3 + 2] = (seeded(i * 3 + 3) - 0.5) * 0.8;
     }
-    return [pos, angles, radii];
+    return [pos, radii, angles];
+  }, []);
+
+  useEffect(() => {
+    const angles = new Float32Array(vortexParticleCount);
+    for (let i = 0; i < vortexParticleCount; i++) {
+      angles[i] = seeded(i * 3 + 1) * Math.PI * 2;
+    }
+    vortexAnglesRef.current = angles;
   }, []);
 
   useEffect(() => {
@@ -58,7 +77,10 @@ export default function TimePortal({ position = [0, 5, -31] }) {
           GameState.setState({
             objects: { ...state.objects, portalCharging: true, portalActive: true }
           });
-          setShockwaveScale(0.1);
+          shockwaveScaleRef.current = 0.1;
+          if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('aervyn:vfx-gate-open', { detail: { position } }));
+          }
 
           setTimeout(() => {
             GameState.advanceStep(10);
@@ -69,8 +91,12 @@ export default function TimePortal({ position = [0, 5, -31] }) {
           }, 1600);
         }
         // Step 10: Complete World 1 & Enter Timeline Leap!
-        else if (state.mission.currentStep >= 10) {
+        else if (state.mission.currentStep >= 10 && !completedRef.current) {
+          completedRef.current = true;
           AudioSystem.playVictory();
+          if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('aervyn:vfx-mission-complete', { detail: { position } }));
+          }
           await SaveSystem.completeWorld();
           GameState.setScene('victory');
         } else {
@@ -88,8 +114,29 @@ export default function TimePortal({ position = [0, 5, -31] }) {
     };
   }, [position]);
 
-  useFrame((state, delta) => {
+  useFrame((state, rawDelta) => {
+    const gs = GameState.getState();
+    if (gs.currentScene !== 'playing') return;
+
+    const delta = Math.min(rawDelta, 0.05);
     const speedMultiplier = isCharging ? 6.5 : isActive ? 3.2 : 1.0;
+
+    // Auto-complete mission when player physically steps into the active Time Portal on Step 10
+    if (isActive && gs.mission?.currentStep >= 10 && !completedRef.current) {
+      const pPos = gs.player?.position || [0, 0, 0];
+      const distToPortal = Math.hypot(pPos[0] - position[0], pPos[2] - position[2]);
+      if (distToPortal <= 2.9) {
+        completedRef.current = true;
+        AudioSystem.playVictory();
+        if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('aervyn:vfx-mission-complete', { detail: { position } }));
+        }
+        SaveSystem.completeWorld().finally(() => {
+          GameState.setScene('victory');
+        });
+        return;
+      }
+    }
 
     if (outerRingRef.current) {
       outerRingRef.current.rotation.z += delta * 0.45 * speedMultiplier;
@@ -105,27 +152,28 @@ export default function TimePortal({ position = [0, 5, -31] }) {
     }
 
     // Swirling vortex particle motion
-    if (vortexRef.current) {
+    if (vortexRef.current && vortexAnglesRef.current) {
       const posArray = vortexRef.current.geometry.attributes.position.array;
-      const t = state.clock.elapsedTime;
+      const angles = vortexAnglesRef.current;
       for (let i = 0; i < vortexParticleCount; i++) {
-        vortexAngles[i] += delta * (isActive ? 3.0 : 1.2);
+        angles[i] += delta * (isActive ? 3.0 : 1.2);
         const r = vortexRadii[i];
-        posArray[i * 3] = Math.cos(vortexAngles[i]) * r;
-        posArray[i * 3 + 1] = Math.sin(vortexAngles[i]) * r;
+        posArray[i * 3] = Math.cos(angles[i]) * r;
+        posArray[i * 3 + 1] = Math.sin(angles[i]) * r;
       }
       vortexRef.current.geometry.attributes.position.needsUpdate = true;
     }
 
-    // Expanding shockwave pulse
-    if (shockwaveRef.current && shockwaveScale > 0) {
-      const nextScale = shockwaveScale + delta * 8;
+    // Expanding shockwave pulse (mutated via ref to avoid 60fps React re-renders)
+    if (shockwaveRef.current && shockwaveScaleRef.current > 0) {
+      const nextScale = shockwaveScaleRef.current + delta * 8;
       if (nextScale < 6.5) {
-        setShockwaveScale(nextScale);
+        shockwaveScaleRef.current = nextScale;
         shockwaveRef.current.scale.set(nextScale, nextScale, 1);
         shockwaveRef.current.material.opacity = Math.max(0, 1 - nextScale / 6.5);
       } else {
-        setShockwaveScale(0);
+        shockwaveScaleRef.current = 0;
+        shockwaveRef.current.material.opacity = 0;
       }
     }
   });
@@ -135,21 +183,25 @@ export default function TimePortal({ position = [0, 5, -31] }) {
 
   return (
     <group position={position}>
-      {/* Stone Dais Base */}
-      <mesh position={[0, -4.5, 0]} receiveShadow>
-        <cylinderGeometry args={[6.2, 7.2, 1.2, 32]} />
-        <meshStandardMaterial color="#1a253d" roughness={0.8} />
-      </mesh>
+      {/* Physical Stone Dais Base */}
+      <RigidBody type="fixed" colliders={false}>
+        <CylinderCollider args={[0.6, 6.8]} position={[0, -4.5, 0]} />
+        <mesh position={[0, -4.5, 0]} receiveShadow>
+          <cylinderGeometry args={[6.2, 7.2, 1.2, 32]} />
+          <meshStandardMaterial {...daisStoneMat} color="#8e887a" roughness={0.82} />
+        </mesh>
+      </RigidBody>
 
       {/* Outer Gyroscopic Ring */}
       <mesh ref={outerRingRef} castShadow>
         <torusGeometry args={[4.2, 0.45, 16, 64]} />
         <meshStandardMaterial
+          {...ringMetalMat}
           color={portalColor}
           emissive={emissiveColor}
           emissiveIntensity={isActive ? 2.8 : 0.9}
-          roughness={0.25}
-          metalness={0.8}
+          roughness={0.28}
+          metalness={0.85}
         />
       </mesh>
 
@@ -157,6 +209,7 @@ export default function TimePortal({ position = [0, 5, -31] }) {
       <mesh ref={innerRingRef}>
         <torusGeometry args={[3.2, 0.25, 16, 48]} />
         <meshStandardMaterial
+          {...ringMetalMat}
           color="#F5B942"
           emissive="#D48800"
           emissiveIntensity={isActive ? 2.2 : 0.6}

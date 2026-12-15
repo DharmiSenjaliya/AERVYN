@@ -7,14 +7,23 @@
 import GameState from '../engine/GameState';
 import AudioSystem from '../systems/AudioSystem';
 
+function emitCombatEvent(eventName, detail) {
+  if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(eventName, { detail }));
+  }
+}
+
 class CombatManagerSystem {
   constructor() {
     this.isAttacking = false;
+    this.isHeavyAttacking = false;
     this.isBlocking = false;
     this.isDodging = false;
     this.lastAttackTime = 0;
+    this.lastHeavyTime = 0;
     this.lastDodgeTime = 0;
     this.attackCooldown = 320; // ms
+    this.heavyCooldown = 780; // ms
     this.dodgeCooldown = 1200; // ms
     this.damageFloaters = [];
     this.subscribers = new Set();
@@ -29,6 +38,7 @@ class CombatManagerSystem {
     for (const sub of this.subscribers) {
       sub({
         isAttacking: this.isAttacking,
+        isHeavyAttacking: this.isHeavyAttacking,
         isBlocking: this.isBlocking,
         isDodging: this.isDodging,
         floaters: [...this.damageFloaters]
@@ -40,7 +50,7 @@ class CombatManagerSystem {
   triggerAttack(playerPos, playerRotation) {
     const now = performance.now();
     if (now - this.lastAttackTime < this.attackCooldown) return false;
-    if (this.isDodging) return false;
+    if (this.isDodging || this.isHeavyAttacking) return false;
 
     this.lastAttackTime = now;
     this.isAttacking = true;
@@ -49,25 +59,81 @@ class CombatManagerSystem {
     GameState.addChronoEnergy(6);
     AudioSystem.playPlayerAttack();
 
+    const posArr = Array.isArray(playerPos)
+      ? playerPos
+      : playerPos
+      ? [playerPos.x, playerPos.y, playerPos.z]
+      : [0, 0, 0];
+
     // Broadcast attack event for animations and enemy hit-detection
-    window.dispatchEvent(
-      new CustomEvent('aervyn:combat-attack', {
-        detail: {
-          type: 'primary',
-          position: playerPos ? [playerPos.x, playerPos.y, playerPos.z] : [0, 0, 0],
-          rotation: playerRotation || 0,
-          range: 3.4,
-          damage: 22,
-          knockback: 3.5,
-          timestamp: now
-        }
-      })
-    );
+    emitCombatEvent('aervyn:combat-attack', {
+      type: 'primary',
+      position: posArr,
+      rotation: playerRotation || 0,
+      range: 3.4,
+      damage: 22,
+      knockback: 3.5,
+      breaksArmor: false,
+      timestamp: now
+    });
 
     setTimeout(() => {
       this.isAttacking = false;
       this.notify();
     }, 280);
+
+    this.notify();
+    return true;
+  }
+
+  // 1b. Heavy Chrono Cleave (Armor Breaker)
+  triggerHeavyAttack(playerPos, playerRotation) {
+    const now = performance.now();
+    if (now - this.lastHeavyTime < this.heavyCooldown) return false;
+    if (this.isDodging) return false;
+
+    const currentStamina = GameState.getState().player?.stamina ?? 0;
+    if (currentStamina < 18) {
+      return false;
+    }
+
+    GameState.state.player.stamina = Math.max(0, currentStamina - 18);
+    GameState.notify();
+
+    this.lastHeavyTime = now;
+    this.lastAttackTime = now;
+    this.isHeavyAttacking = true;
+    this.isAttacking = true;
+
+    GameState.addChronoEnergy(12);
+    AudioSystem.playPlayerAttack();
+
+    const posArr = Array.isArray(playerPos)
+      ? playerPos
+      : playerPos
+      ? [playerPos.x, playerPos.y, playerPos.z]
+      : [0, 0, 0];
+
+    emitCombatEvent('aervyn:combat-attack', {
+      type: 'heavy',
+      position: posArr,
+      rotation: playerRotation || 0,
+      range: 4.2,
+      damage: 42,
+      knockback: 6.0,
+      breaksArmor: true,
+      timestamp: now
+    });
+    emitCombatEvent('aervyn:vfx-artifact', {
+      position: [posArr[0], posArr[1] + 0.9, posArr[2]],
+      color: '#F5B942'
+    });
+
+    setTimeout(() => {
+      this.isHeavyAttacking = false;
+      this.isAttacking = false;
+      this.notify();
+    }, 420);
 
     this.notify();
     return true;
@@ -81,9 +147,9 @@ class CombatManagerSystem {
 
     if (active) {
       AudioSystem.playPlayerBlock();
-      window.dispatchEvent(new CustomEvent('aervyn:combat-block-start'));
+      emitCombatEvent('aervyn:combat-block-start');
     } else {
-      window.dispatchEvent(new CustomEvent('aervyn:combat-block-end'));
+      emitCombatEvent('aervyn:combat-block-end');
     }
     this.notify();
   }
@@ -103,16 +169,18 @@ class CombatManagerSystem {
     GameState.setPlayerInvulnerable(true, 550);
     AudioSystem.playPlayerDodge();
 
-    window.dispatchEvent(
-      new CustomEvent('aervyn:combat-dodge', {
-        detail: {
-          position: playerPos ? [playerPos.x, playerPos.y, playerPos.z] : [0, 0, 0],
-          direction: moveDirection || [0, 0, -1],
-          duration: 550,
-          speed: 16.0
-        }
-      })
-    );
+    const posArr = Array.isArray(playerPos)
+      ? playerPos
+      : playerPos
+      ? [playerPos.x, playerPos.y, playerPos.z]
+      : [0, 0, 0];
+
+    emitCombatEvent('aervyn:combat-dodge', {
+      position: posArr,
+      direction: moveDirection || [0, 0, -1],
+      duration: 550,
+      speed: 16.0
+    });
 
     setTimeout(() => {
       this.isDodging = false;
@@ -152,7 +220,7 @@ class CombatManagerSystem {
     };
 
     this.damageFloaters.push(floater);
-    window.dispatchEvent(new CustomEvent('aervyn:combat-floater', { detail: floater }));
+    emitCombatEvent('aervyn:combat-floater', floater);
 
     setTimeout(() => {
       this.damageFloaters = this.damageFloaters.filter((f) => f.id !== floater.id);

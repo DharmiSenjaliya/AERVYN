@@ -9,6 +9,7 @@ import AudioSystem from '../systems/AudioSystem';
 import ChronoAbilityManager from '../abilities/ChronoAbilityManager';
 import InputDeviceManager, { INPUT_DEVICES } from './InputDeviceManager';
 import GamepadManager from './GamepadManager';
+import TutorialManager from '../systems/TutorialManager';
 
 class DesktopControlsManager {
   constructor() {
@@ -24,6 +25,8 @@ class DesktopControlsManager {
     this.mouseDelta = { x: 0, y: 0 };
     this.initialized = false;
     this.isRightMouseDown = false;
+    this.isDragLooking = false;
+    this.dragMoved = false;
     this.toggleBlockActive = false;
 
     this.onKeyDown = this.handleKeyDown.bind(this);
@@ -32,6 +35,8 @@ class DesktopControlsManager {
     this.onMouseDown = this.handleMouseDown.bind(this);
     this.onMouseUp = this.handleMouseUp.bind(this);
     this.onContextMenu = this.handleContextMenu.bind(this);
+    this.onPointerLockChange = this.handlePointerLockChange.bind(this);
+    this.onWindowBlur = this.handleWindowBlur.bind(this);
   }
 
   init() {
@@ -42,17 +47,67 @@ class DesktopControlsManager {
     window.addEventListener('mousedown', this.onMouseDown);
     window.addEventListener('mouseup', this.onMouseUp);
     window.addEventListener('contextmenu', this.onContextMenu);
+    window.addEventListener('blur', this.onWindowBlur);
+    document.addEventListener('pointerlockchange', this.onPointerLockChange);
     this.initialized = true;
   }
 
   destroy() {
+    this.exitPointerLock();
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
     window.removeEventListener('mousemove', this.onMouseMove);
     window.removeEventListener('mousedown', this.onMouseDown);
     window.removeEventListener('mouseup', this.onMouseUp);
     window.removeEventListener('contextmenu', this.onContextMenu);
+    window.removeEventListener('blur', this.onWindowBlur);
+    document.removeEventListener('pointerlockchange', this.onPointerLockChange);
     this.initialized = false;
+  }
+
+  isPointerLocked() {
+    return typeof document !== 'undefined' && Boolean(document.pointerLockElement);
+  }
+
+  requestPointerLock(targetEl) {
+    try {
+      if (!targetEl || this.isPointerLocked()) return;
+      if (typeof targetEl.requestPointerLock === 'function') {
+        const res = targetEl.requestPointerLock();
+        if (res && typeof res.catch === 'function') {
+          res.catch(() => {});
+        }
+      }
+    } catch {
+      // Gracefully fall back to drag-look if pointer lock is unavailable
+    }
+  }
+
+  exitPointerLock() {
+    try {
+      if (typeof document !== 'undefined' && document.pointerLockElement && typeof document.exitPointerLock === 'function') {
+        document.exitPointerLock();
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  handlePointerLockChange() {
+    if (this.isPointerLocked()) {
+      TutorialManager.recordFocusActivated();
+    }
+  }
+
+  handleWindowBlur() {
+    // Clear stuck keys when tab loses focus
+    this.keys.forward = false;
+    this.keys.backward = false;
+    this.keys.left = false;
+    this.keys.right = false;
+    this.keys.sprint = false;
+    this.keys.jump = false;
+    this.isDragLooking = false;
   }
 
   handleContextMenu(e) {
@@ -72,7 +127,9 @@ class DesktopControlsManager {
       sprint: custom.sprint || 'Shift',
       interact: custom.interact || 'e',
       attack: custom.attack || 'f',
+      heavyAttack: custom.heavyAttack || 'r',
       dodge: custom.dodge || 'q',
+      epochShift: custom.epochShift || 't',
       inventory: custom.inventory || 'i',
       journal: custom.journal || 'j'
     };
@@ -103,6 +160,8 @@ class DesktopControlsManager {
       }
       return;
     }
+
+    TutorialManager.recordFocusActivated();
 
     const binds = this.getKeybindings();
     const settings = GameState.getState()?.settings || {};
@@ -137,6 +196,16 @@ class DesktopControlsManager {
       window.dispatchEvent(new CustomEvent('aervyn:player-attack'));
     }
 
+    // Heavy Chrono Cleave trigger [R]
+    if (!e.repeat && this.matchesBinding(e, binds.heavyAttack)) {
+      window.dispatchEvent(new CustomEvent('aervyn:player-heavy-attack'));
+    }
+
+    // Chrono Epoch Shift trigger [T]
+    if (!e.repeat && this.matchesBinding(e, binds.epochShift)) {
+      window.dispatchEvent(new CustomEvent('aervyn:epoch-shift-request'));
+    }
+
     // Chrono Dash / Dodge trigger
     if (!e.repeat && this.matchesBinding(e, binds.dodge)) {
       window.dispatchEvent(new CustomEvent('aervyn:player-dodge'));
@@ -165,6 +234,7 @@ class DesktopControlsManager {
 
     // Pause toggle [ESC]
     if (e.key === 'Escape') {
+      this.exitPointerLock();
       GameState.setScene('paused');
     }
   }
@@ -178,8 +248,12 @@ class DesktopControlsManager {
     }
 
     if (e.button === 0) {
-      // Primary Attack (Left click)
-      window.dispatchEvent(new CustomEvent('aervyn:player-attack'));
+      if (!this.isPointerLocked()) {
+        this.isDragLooking = true;
+        this.dragMoved = false;
+      } else {
+        window.dispatchEvent(new CustomEvent(e.shiftKey ? 'aervyn:player-heavy-attack' : 'aervyn:player-attack'));
+      }
     } else if (e.button === 2) {
       // Temporal Shield Block (Right click - hold or toggle accessibility mode)
       const toggleBlock = Boolean(GameState.getState()?.settings?.toggleBlock);
@@ -196,6 +270,13 @@ class DesktopControlsManager {
   }
 
   handleMouseUp(e) {
+    if (e.button === 0 && this.isDragLooking) {
+      if (!this.dragMoved && GameState.getState().currentScene === 'playing') {
+        window.dispatchEvent(new CustomEvent('aervyn:player-attack'));
+      }
+      this.isDragLooking = false;
+      this.dragMoved = false;
+    }
     if (e.button === 2 && this.isRightMouseDown) {
       this.isRightMouseDown = false;
       if (!GameState.getState()?.settings?.toggleBlock) {
@@ -216,13 +297,18 @@ class DesktopControlsManager {
   }
 
   handleMouseMove(e) {
-    if (GameState.getState().currentScene === 'playing') {
-      const settings = GameState.getState().settings || {};
-      const sensitivity = settings.mouseSensitivity || 1.0;
-      const invertSign = settings.invertY ? -1 : 1;
-      this.mouseDelta.x += e.movementX * 0.002 * sensitivity;
-      this.mouseDelta.y += e.movementY * 0.002 * sensitivity * invertSign;
+    if (GameState.getState().currentScene !== 'playing') return;
+    if (!this.isPointerLocked() && !this.isDragLooking) return;
+
+    if (this.isDragLooking && (Math.abs(e.movementX) > 2 || Math.abs(e.movementY) > 2)) {
+      this.dragMoved = true;
     }
+
+    const settings = GameState.getState().settings || {};
+    const sensitivity = settings.mouseSensitivity || 1.0;
+    const invertSign = settings.invertY ? -1 : 1;
+    this.mouseDelta.x += e.movementX * 0.0024 * sensitivity;
+    this.mouseDelta.y += e.movementY * 0.0024 * sensitivity * invertSign;
   }
 
   getMovementVector() {

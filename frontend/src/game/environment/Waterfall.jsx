@@ -1,13 +1,20 @@
-import React, { useRef, useMemo } from 'react';
+import { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import useGraphicsSettings from '../engine/useGraphicsSettings';
+import GameState from '../engine/GameState';
 import SpatialAudioSource from '../audio/SpatialAudioSource';
+import { usePBRMaterialProps } from '../materials/PBRMaterialLibrary';
+
+const seeded = (seed) => {
+  const x = Math.sin(seed * 19.37 + 4.1) * 43758.5453;
+  return x - Math.floor(x);
+};
 
 /**
  * AERVYN: Echoes of Time - Flowing Cliffside Waterfall
- * Features animated vertical flow UV translation, splash spray particles,
- * and foam basin.
+ * Features animated vertical flow, PBR water normal reflections,
+ * splash spray particles, and foam basin.
  */
 export default function Waterfall({
   position = [0, 6, 0],
@@ -18,6 +25,7 @@ export default function Waterfall({
   const waterMeshRef = useRef();
   const sprayParticlesRef = useRef();
   const graphics = useGraphicsSettings();
+  const waterMat = usePBRMaterialProps('waterNormal', [1, 3]);
 
   const sprayCount = graphics.isMobile ? 30 : 70;
 
@@ -26,22 +34,29 @@ export default function Waterfall({
     const vel = new Float32Array(sprayCount * 3);
 
     for (let i = 0; i < sprayCount; i++) {
-      pos[i * 3] = (Math.random() - 0.5) * width;
-      pos[i * 3 + 1] = Math.random() * 0.8;
-      pos[i * 3 + 2] = (Math.random() - 0.5) * 1.5;
+      pos[i * 3] = (seeded(i * 6 + 1) - 0.5) * width;
+      pos[i * 3 + 1] = seeded(i * 6 + 2) * 0.8;
+      pos[i * 3 + 2] = (seeded(i * 6 + 3) - 0.5) * 1.5;
 
-      vel[i * 3] = (Math.random() - 0.5) * 0.8;
-      vel[i * 3 + 1] = Math.random() * 1.2 + 0.4;
-      vel[i * 3 + 2] = Math.random() * 0.8 + 0.2;
+      vel[i * 3] = (seeded(i * 6 + 4) - 0.5) * 0.8;
+      vel[i * 3 + 1] = seeded(i * 6 + 5) * 1.2 + 0.4;
+      vel[i * 3 + 2] = seeded(i * 6 + 6) * 0.8 + 0.2;
     }
 
     return [pos, vel];
   }, [sprayCount, width]);
 
-  useFrame((state, delta) => {
+  useFrame((state, rawDelta) => {
+    if (GameState.getState().currentScene !== 'playing') return;
+    const delta = Math.min(rawDelta, 0.05);
+
+    if (waterMeshRef.current?.material?.normalMap) {
+      waterMeshRef.current.material.normalMap.offset.y -= delta * 0.65;
+    }
+
     // 1. Vertical ripple translation
     if (waterMeshRef.current) {
-      waterMeshRef.current.material.opacity = 0.75 + Math.sin(state.clock.elapsedTime * 6) * 0.1;
+      waterMeshRef.current.material.opacity = 0.78 + Math.sin(state.clock.elapsedTime * 6) * 0.08;
     }
 
     // 2. Mist spray dynamics at waterfall base
@@ -52,11 +67,10 @@ export default function Waterfall({
         posArray[i * 3 + 1] += sprayVelocities[i * 3 + 1] * delta;
         posArray[i * 3 + 2] += sprayVelocities[i * 3 + 2] * delta;
 
-        // Reset if spray rises too high
         if (posArray[i * 3 + 1] > 2.0) {
-          posArray[i * 3] = (Math.random() - 0.5) * width;
+          posArray[i * 3] = (seeded(i * 5 + Math.floor(state.clock.elapsedTime * 10)) - 0.5) * width;
           posArray[i * 3 + 1] = 0.1;
-          posArray[i * 3 + 2] = (Math.random() - 0.5) * 1.2;
+          posArray[i * 3 + 2] = (seeded(i * 7 + Math.floor(state.clock.elapsedTime * 10)) - 0.5) * 1.2;
         }
       }
       sprayParticlesRef.current.geometry.attributes.position.needsUpdate = true;
@@ -69,9 +83,11 @@ export default function Waterfall({
       <mesh ref={waterMeshRef} position={[0, -height / 2, 0]}>
         <planeGeometry args={[width, height, 12, 24]} />
         <meshStandardMaterial
+          normalMap={waterMat.normalMap}
           color={color}
-          roughness={0.2}
-          metalness={0.6}
+          roughness={0.14}
+          metalness={0.68}
+          envMapIntensity={1.6}
           transparent={true}
           opacity={0.8}
           emissive={color}
