@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { RigidBody, CuboidCollider } from '@react-three/rapier';
 import * as THREE from 'three';
 import CollisionSystem from '../../../systems/CollisionSystem';
 
@@ -36,7 +37,12 @@ export default function DestroyedCity() {
   return (
     <group>
       {/* --- SHATTERED HIGHWAY ROADWAY --- */}
-      {/* Main Highway Segment */}
+      {/* Main Highway Segment (Fixed Rapier Floor + Guardrails) */}
+      <RigidBody type="fixed" colliders={false} friction={0.85} restitution={0}>
+        <CuboidCollider args={[5, 0.25, 13]} position={[0, -0.25, 10]} />
+        <CuboidCollider args={[0.3, 0.9, 13]} position={[-5, 0.6, 10]} />
+        <CuboidCollider args={[0.3, 0.9, 13]} position={[5, 0.6, 10]} />
+      </RigidBody>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 10]} receiveShadow>
         <planeGeometry args={[10, 26]} />
         <meshStandardMaterial color="#0b101c" roughness={0.7} metalness={0.4} />
@@ -68,7 +74,15 @@ export default function DestroyedCity() {
         </mesh>
       ))}
 
-      {/* --- CENTRAL PLAZA / METROPOLIS GROUND --- */}
+      {/* --- CENTRAL PLAZA / METROPOLIS GROUND + PERIMETER RAPID COLLIDERS --- */}
+      <RigidBody type="fixed" colliders={false} friction={0.85} restitution={0}>
+        <CuboidCollider args={[30, 0.25, 24]} position={[0, -0.27, -12]} />
+        {/* Outer City Boundary Colliders preventing leaving playable city */}
+        <CuboidCollider args={[30, 5, 1]} position={[0, 4, -47]} />
+        <CuboidCollider args={[30, 5, 1]} position={[0, 4, 23]} />
+        <CuboidCollider args={[1, 5, 35]} position={[-29, 4, -12]} />
+        <CuboidCollider args={[1, 5, 35]} position={[29, 4, -12]} />
+      </RigidBody>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, -12]} receiveShadow>
         <planeGeometry args={[60, 48]} />
         <meshStandardMaterial color="#070c17" roughness={0.85} metalness={0.3} />
@@ -76,7 +90,7 @@ export default function DestroyedCity() {
 
       {/* --- RUINED SKYSCRAPERS --- */}
       {/* Skyscraper 1 (West - Ruined Tower with exposed rebar) */}
-      <group position={[-20, 16, 4]}>
+      <RigidBody type="fixed" colliders="cuboid" position={[-20, 16, 4]}>
         <mesh castShadow receiveShadow>
           <boxGeometry args={[11, 32, 11]} />
           <meshStandardMaterial color="#0e172a" roughness={0.6} metalness={0.6} />
@@ -92,10 +106,10 @@ export default function DestroyedCity() {
           />
         </mesh>
         <pointLight color="#00D9FF" intensity={18} distance={15} position={[6, 6, 0]} />
-      </group>
+      </RigidBody>
 
       {/* Skyscraper 2 (East - Fractured Monolith) */}
-      <group position={[20, 20, 4]}>
+      <RigidBody type="fixed" colliders="cuboid" position={[20, 20, 4]}>
         <mesh castShadow receiveShadow>
           <boxGeometry args={[11, 40, 11]} />
           <meshStandardMaterial color="#0c1426" roughness={0.5} metalness={0.7} />
@@ -111,10 +125,10 @@ export default function DestroyedCity() {
           />
         </mesh>
         <pointLight color="#7047FF" intensity={22} distance={18} position={[-6, 8, 0]} />
-      </group>
+      </RigidBody>
 
       {/* Skyscraper 3 (Northwest Research Tower) */}
-      <group position={[-20, 14, -20]}>
+      <RigidBody type="fixed" colliders="cuboid" position={[-20, 14, -20]}>
         <mesh castShadow receiveShadow>
           <boxGeometry args={[11, 28, 11]} />
           <meshStandardMaterial color="#0b1222" roughness={0.6} metalness={0.6} />
@@ -129,10 +143,10 @@ export default function DestroyedCity() {
             side={THREE.DoubleSide}
           />
         </mesh>
-      </group>
+      </RigidBody>
 
       {/* Skyscraper 4 (Northeast Tech Spire) */}
-      <group position={[20, 24, -20]}>
+      <RigidBody type="fixed" colliders="cuboid" position={[20, 24, -20]}>
         <mesh castShadow receiveShadow>
           <boxGeometry args={[11, 48, 11]} />
           <meshStandardMaterial color="#0c1426" roughness={0.4} metalness={0.8} />
@@ -146,17 +160,19 @@ export default function DestroyedCity() {
             side={THREE.DoubleSide}
           />
         </mesh>
-      </group>
+      </RigidBody>
 
       {/* --- COLLAPSED HIGHWAY DEBRIS & BROKEN GIRDERS --- */}
       {/* Broken Girder Span */}
-      <mesh position={[-2, 1.5, 2]} rotation={[0.2, 0.4, 0.5]} castShadow>
-        <boxGeometry args={[1.2, 0.8, 8]} />
-        <meshStandardMaterial color="#1f293d" roughness={0.7} metalness={0.8} />
-      </mesh>
+      <RigidBody type="fixed" colliders="cuboid" position={[-2, 1.5, 2]} rotation={[0.2, 0.4, 0.5]}>
+        <mesh castShadow>
+          <boxGeometry args={[1.2, 0.8, 8]} />
+          <meshStandardMaterial color="#1f293d" roughness={0.7} metalness={0.8} />
+        </mesh>
+      </RigidBody>
 
       {/* Abandoned Futuristic Transport Vehicle */}
-      <group position={[3.2, 0.8, 5]} rotation={[0, -0.3, 0]}>
+      <RigidBody type="fixed" colliders="cuboid" position={[3.2, 0.8, 5]} rotation={[0, -0.3, 0]}>
         <mesh castShadow>
           <boxGeometry args={[2.2, 1.2, 4.4]} />
           <meshStandardMaterial color="#1a253c" roughness={0.4} metalness={0.8} />
@@ -166,7 +182,7 @@ export default function DestroyedCity() {
           <boxGeometry args={[1.8, 0.2, 0.05]} />
           <meshBasicMaterial color="#00D9FF" opacity={0.4} transparent={true} />
         </mesh>
-      </group>
+      </RigidBody>
     </group>
   );
 }

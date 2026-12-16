@@ -28,6 +28,8 @@ class DesktopControlsManager {
     this.isDragLooking = false;
     this.dragMoved = false;
     this.toggleBlockActive = false;
+    this.inputBlocked = false;
+    this.modalBlocked = false;
 
     this.onKeyDown = this.handleKeyDown.bind(this);
     this.onKeyUp = this.handleKeyUp.bind(this);
@@ -99,6 +101,25 @@ class DesktopControlsManager {
     }
   }
 
+  setInputBlocked(blocked, modalOpen = false) {
+    this.inputBlocked = Boolean(blocked);
+    this.modalBlocked = Boolean(modalOpen);
+    if (this.inputBlocked) {
+      this.resetInputState();
+    }
+  }
+
+  resetInputState() {
+    this.handleWindowBlur();
+    if (this.isRightMouseDown || this.toggleBlockActive) {
+      this.isRightMouseDown = false;
+      this.toggleBlockActive = false;
+      window.dispatchEvent(new CustomEvent('aervyn:combat-block-end'));
+    }
+    this.mouseDelta.x = 0;
+    this.mouseDelta.y = 0;
+  }
+
   handleWindowBlur() {
     // Clear stuck keys when tab loses focus
     this.keys.forward = false;
@@ -142,24 +163,29 @@ class DesktopControlsManager {
   }
 
   handleKeyDown(e) {
-    // Do not intercept while user is typing or capturing a keybind
+    // Do not intercept while user is typing
     const tag = e.target?.tagName?.toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) {
       return;
     }
 
-    // Start ambient background on first keystroke & switch active input indicator
+    const activeScene = GameState.getState().currentScene;
+    if (e.key === 'Escape' && activeScene === 'paused' && !this.modalBlocked) {
+      GameState.setScene('playing');
+      return;
+    }
+
+    // Do not intercept gameplay keys while blocked by cinematic/modal or non-playing state
+    if (this.inputBlocked) return;
+
+    // Only capture while actively playing
+    if (activeScene !== 'playing') {
+      return;
+    }
+
     InputDeviceManager.setActiveDevice(INPUT_DEVICES.KEYBOARD);
     GamepadManager.reportTelemetry('INPUT_DEVICE_ACTIVE', 'keyboard_mouse');
     AudioSystem.startAmbience();
-
-    // Only capture while actively playing or paused
-    if (GameState.getState().currentScene !== 'playing') {
-      if (e.key === 'Escape' && GameState.getState().currentScene === 'paused') {
-        GameState.setScene('playing');
-      }
-      return;
-    }
 
     TutorialManager.recordFocusActivated();
 
@@ -240,7 +266,7 @@ class DesktopControlsManager {
   }
 
   handleMouseDown(e) {
-    if (GameState.getState().currentScene !== 'playing') return;
+    if (this.inputBlocked || GameState.getState().currentScene !== 'playing') return;
 
     // Don't trigger if clicking on HUD buttons or modals
     if (e.target.closest('button') || e.target.closest('.glass-panel') || e.target.closest('input')) {
@@ -297,7 +323,7 @@ class DesktopControlsManager {
   }
 
   handleMouseMove(e) {
-    if (GameState.getState().currentScene !== 'playing') return;
+    if (this.inputBlocked || GameState.getState().currentScene !== 'playing') return;
     if (!this.isPointerLocked() && !this.isDragLooking) return;
 
     if (this.isDragLooking && (Math.abs(e.movementX) > 2 || Math.abs(e.movementY) > 2)) {

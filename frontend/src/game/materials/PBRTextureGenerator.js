@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 
 const TEXTURE_CACHE = new Map();
+const BASE_CANVAS_CACHE = new Map();
 
 function hash2D(x, y, seed = 1) {
   const n = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453123;
@@ -135,7 +136,7 @@ function createMapsForPreset(type, size) {
 
   let metalCanvas = null;
   let mImg = null;
-  if (type === 'weatheredMetal') {
+  if (type === 'weatheredMetal' || type === 'celestialMarble') {
     metalCanvas = document.createElement('canvas');
     metalCanvas.width = metalCanvas.height = size;
     mImg = metalCanvas.getContext('2d').createImageData(size, size);
@@ -243,6 +244,40 @@ function createMapsForPreset(type, size) {
         rough = 24;
         ao = 255;
         h = 0.5 + (w1 + w2) * 0.25;
+      } else if (type === 'brokenConcrete') {
+        // Cracked urban concrete slabs with exposed aggregate & weathered fissures
+        const slabU = (u * 3) % 1;
+        const slabV = (v * 3) % 1;
+        const slabSeam = slabU < 0.035 || slabU > 0.965 || slabV < 0.035 || slabV > 0.965;
+        const crackNoise = Math.abs(tileableFbm(u, v, 7, 3, 149) - 0.5);
+        const fissure = crackNoise < 0.028;
+        const aggregate = f2 > 0.7 ? 16 : 0;
+        const base = slabSeam ? 42 : fissure ? 54 : 88 + f1 * 34 + f2 * 18 + aggregate;
+        r = base * 0.96;
+        g = base * 0.98;
+        b = base * 1.03;
+        rough = slabSeam || fissure ? 245 : 198 + f2 * 44;
+        ao = slabSeam ? 115 : fissure ? 135 : 205 + f1 * 45;
+        h = slabSeam ? 0.14 : fissure ? 0.25 : 0.62 + f1 * 0.24 + (aggregate > 0 ? 0.1 : 0);
+      } else if (type === 'celestialMarble') {
+        // Luminous sanctuary ivory marble interlaced with inlaid golden veins
+        const veinWave = Math.abs(Math.sin((u * 3 + v * 2 + f1 * 2.8) * Math.PI * 2));
+        const isVein = veinWave < 0.085;
+        const mMix = isVein ? 1 - veinWave / 0.085 : 0;
+        const base = 206 + f1 * 28 + f2 * 12;
+        r = base * (1 - mMix) + 236 * mMix;
+        g = (base * 0.98) * (1 - mMix) + 188 * mMix;
+        b = (base * 0.92) * (1 - mMix) + 74 * mMix;
+        rough = isVein ? 68 + f2 * 25 : 108 + f2 * 36;
+        ao = 225 + f1 * 28;
+        h = isVein ? 0.58 + f2 * 0.1 : 0.72 + f1 * 0.18;
+        if (mImg) {
+          const met = clampByte(isVein ? 175 + mMix * 65 : 14);
+          mImg.data[idx] = met;
+          mImg.data[idx + 1] = met;
+          mImg.data[idx + 2] = met;
+          mImg.data[idx + 3] = 255;
+        }
       }
 
       aImg.data[idx] = clampByte(r);
@@ -300,7 +335,13 @@ export function getPBRTextureSet(type, { resolution = 256, repeatX = 1, repeatY 
     return cached;
   }
 
-  const { albedoCanvas, normalCanvas, roughCanvas, aoCanvas, metalCanvas } = createMapsForPreset(type, size);
+  const baseKey = `${type}_${size}`;
+  let baseMaps = BASE_CANVAS_CACHE.get(baseKey);
+  if (!baseMaps) {
+    baseMaps = createMapsForPreset(type, size);
+    BASE_CANVAS_CACHE.set(baseKey, baseMaps);
+  }
+  const { albedoCanvas, normalCanvas, roughCanvas, aoCanvas, metalCanvas } = baseMaps;
 
   const maps = {
     map: configureTexture(albedoCanvas, { isColor: true, repeatX, repeatY, anisotropy }),
@@ -317,6 +358,24 @@ export function getPBRTextureSet(type, { resolution = 256, repeatX = 1, repeatY 
   return maps;
 }
 
+export function validateTextureSet(maps = {}) {
+  const issues = [];
+  if (maps.map && maps.map.isTexture && maps.map.colorSpace !== THREE.SRGBColorSpace) {
+    issues.push('Albedo map must use SRGBColorSpace');
+  }
+  const linearChannels = ['normalMap', 'roughnessMap', 'aoMap', 'metalnessMap'];
+  for (const ch of linearChannels) {
+    const tex = maps[ch];
+    if (tex && tex.isTexture && tex.colorSpace !== THREE.NoColorSpace) {
+      issues.push(`${ch} must use NoColorSpace`);
+    }
+    if (tex && tex.isTexture && !tex.generateMipmaps) {
+      issues.push(`${ch} should enable mipmaps`);
+    }
+  }
+  return { valid: issues.length === 0, issues };
+}
+
 export function disposePBRTextureCache() {
   for (const set of TEXTURE_CACHE.values()) {
     for (const tex of Object.values(set)) {
@@ -326,9 +385,11 @@ export function disposePBRTextureCache() {
     }
   }
   TEXTURE_CACHE.clear();
+  BASE_CANVAS_CACHE.clear();
 }
 
 export default {
   getPBRTextureSet,
+  validateTextureSet,
   disposePBRTextureCache
 };

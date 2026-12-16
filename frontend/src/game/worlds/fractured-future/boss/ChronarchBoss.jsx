@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect, useCallback } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import GameState from '../../../engine/GameState';
@@ -7,21 +7,23 @@ import CombatManager from '../../../combat/CombatManager';
 import CutsceneManager from '../../../story/CutsceneManager';
 import StoryState from '../../../story/StoryState';
 import TemporalVFXManager from '../../../vfx/TemporalVFXManager';
+import ProductionModel from '../../../assets/ProductionModel';
+import { EntityAnimationDriver } from '../../../characters/CharacterAnimationMixer';
 
 /**
  * World 3 Final Boss: THE CHRONARCH
  * Architect of Temporal Stasis
  * Features:
- * - 4.2m towering celestial entity with energy armor and holographic wing blades
+ * - Supports production GLB asset (`boss_chronarch`) via EntityAnimationDriver
+ *   with distinct towering celestial fallback geometry
  * - 3 Combat Phases with distinct telegraphs, projectile barrages, and 4s vulnerability windows
- * - Real damage registration: Player presses [F] / Left Click / ATK within range to deal damage
- * - Checkpoint safety: Player respawns right before the arena if defeated
  */
-export default function ChronarchBoss({ playerRef }) {
+export default function ChronarchBoss({ playerRef, modelUrl = null }) {
   const bossGroupRef = useRef();
   const coreRef = useRef();
   const leftWingRef = useRef();
   const rightWingRef = useRef();
+  const externalDriverRef = useRef(null);
 
   const [bossState, setBossState] = useState(GameState.getState().boss);
   const [shockwaveActive, setShockwaveActive] = useState(false);
@@ -39,6 +41,35 @@ export default function ChronarchBoss({ playerRef }) {
   const isDyingRef = useRef(false);
   const hasTriggeredIntroRef = useRef(false);
   const bossWorldPosRef = useRef(new THREE.Vector3(0, 4.2, -64));
+  const playerWorldPosVecRef = useRef(new THREE.Vector3());
+
+  const handleModelReady = useCallback((clonedScene, clips) => {
+    if (externalDriverRef.current) {
+      externalDriverRef.current.dispose();
+    }
+    if (clonedScene && Array.isArray(clips) && clips.length > 0) {
+      externalDriverRef.current = new EntityAnimationDriver(clonedScene, clips);
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (externalDriverRef.current) {
+        externalDriverRef.current.dispose();
+        externalDriverRef.current = null;
+      }
+    };
+  }, []);
+
+  const getPlayerWorldPos = useCallback(() => {
+    if (playerRef?.current && typeof playerRef.current.getWorldPosition === 'function') {
+      playerRef.current.getWorldPosition(playerWorldPosVecRef.current);
+      return playerWorldPosVecRef.current;
+    }
+    const gsPos = GameState.state.player?.position || [0, 0, 0];
+    playerWorldPosVecRef.current.set(gsPos[0] || 0, gsPos[1] || 0, gsPos[2] || 0);
+    return playerWorldPosVecRef.current;
+  }, [playerRef]);
 
   const getBossWorldPos = () => {
     if (bossGroupRef.current) {
@@ -54,10 +85,10 @@ export default function ChronarchBoss({ playerRef }) {
 
     // Player attack event listener (both generic and combat manager events)
     const handlePlayerAttack = (e) => {
-      if (!bossGroupRef.current || !playerRef?.current) return;
+      if (!bossGroupRef.current) return;
       if (!GameState.getState().boss.active || isDyingRef.current || CutsceneManager.isPlaying()) return;
 
-      const playerPos = playerRef.current.position;
+      const playerPos = getPlayerWorldPos();
       const bossWorldPos = getBossWorldPos();
       const horizontalDist = Math.hypot(playerPos.x - bossWorldPos.x, playerPos.z - bossWorldPos.z);
 
@@ -114,7 +145,7 @@ export default function ChronarchBoss({ playerRef }) {
       window.removeEventListener('aervyn:combat-attack', handlePlayerAttack);
       window.removeEventListener('aervyn:ability-time-pulse', handleTimePulse);
     };
-  }, [isVulnerable, playerRef]);
+  }, [isVulnerable, getPlayerWorldPos]);
 
   useFrame((state, delta) => {
     if (!bossState.active || !bossGroupRef.current) return;
@@ -134,8 +165,8 @@ export default function ChronarchBoss({ playerRef }) {
     const paceMult = isHardcore ? 1.28 : 1.0;
 
     // Check Boss Intro Cutscene Trigger (world-space coordinates)
-    if (!hasTriggeredIntroRef.current && playerRef?.current) {
-      const pPos = playerRef.current.position;
+    if (!hasTriggeredIntroRef.current) {
+      const pPos = getPlayerWorldPos();
       const dist = Math.hypot(pPos.x - bossWorldPos.x, pPos.z - bossWorldPos.z);
 
       if (dist <= 18.0) {
@@ -188,10 +219,8 @@ export default function ChronarchBoss({ playerRef }) {
     }
 
     // 2. Face Player during combat
-    if (playerRef?.current) {
-      const pPos = playerRef.current.position;
-      bossGroupRef.current.lookAt(pPos.x, bossGroupRef.current.position.y, pPos.z);
-    }
+    const pPosWorld = getPlayerWorldPos();
+    bossGroupRef.current.lookAt(pPosWorld.x, bossGroupRef.current.position.y, pPosWorld.z);
 
     // 3. Boss Combat Phase Attack Cycles
     const phase = bossState.phase;
@@ -218,9 +247,9 @@ export default function ChronarchBoss({ playerRef }) {
       AudioSystem.playBossAttack();
 
       // In Phase 2 & 3: Spawn Projectile Barrage towards player (local coords inside [0,0,-64] arena group)
-      if (phase >= 2 && playerRef?.current) {
+      if (phase >= 2) {
         const localPos = bossGroupRef.current.position;
-        const pPos = playerRef.current.position;
+        const pPos = getPlayerWorldPos();
         const dir = new THREE.Vector3().subVectors(pPos, bossWorldPos).normalize();
 
         const count = phase === 3 ? 4 : 2;
@@ -264,15 +293,13 @@ export default function ChronarchBoss({ playerRef }) {
             const nextLife = p.life - delta;
 
             // Check collision with player in world coordinates
-            if (playerRef?.current) {
-              const pPos = playerRef.current.position;
-              const worldProjX = nextPos[0];
-              const worldProjZ = nextPos[2] - 64;
-              const dist = Math.hypot(pPos.x - worldProjX, pPos.z - worldProjZ);
-              if (dist < 1.2) {
-                GameState.damagePlayer(isHardcore ? 16 : 12);
-                return null;
-              }
+            const pPos = getPlayerWorldPos();
+            const worldProjX = nextPos[0];
+            const worldProjZ = nextPos[2] - 64;
+            const dist = Math.hypot(pPos.x - worldProjX, pPos.z - worldProjZ);
+            if (dist < 1.2) {
+              GameState.damagePlayer(isHardcore ? 16 : 12);
+              return null;
             }
 
             return nextLife > 0 ? { ...p, position: nextPos, life: nextLife } : null;
@@ -293,22 +320,35 @@ export default function ChronarchBoss({ playerRef }) {
         setShockwaveScale(nextWave);
       }
 
-      if (playerRef?.current) {
-        const pPos = playerRef.current.position;
-        const dist = Math.hypot(pPos.x - bossWorldPos.x, pPos.z - bossWorldPos.z);
+      const pPos = getPlayerWorldPos();
+      const dist = Math.hypot(pPos.x - bossWorldPos.x, pPos.z - bossWorldPos.z);
 
-        // Player takes damage if inside expanding ring and not jumped high
-        if (Math.abs(dist - shockwaveScaleRef.current) < 1.3 && pPos.y < 2.5) {
-          const now = performance.now();
-          if (now - lastDamageTime.current > 1200) {
-            lastDamageTime.current = now;
-            GameState.damagePlayer(isHardcore ? 21 : 16);
-          }
+      // Player takes damage if inside expanding ring and not jumped high
+      if (Math.abs(dist - shockwaveScaleRef.current) < 1.3 && pPos.y < 2.5) {
+        const now = performance.now();
+        if (now - lastDamageTime.current > 1200) {
+          lastDamageTime.current = now;
+          GameState.damagePlayer(isHardcore ? 21 : 16);
         }
       }
     }
 
-    // E. Handle Vulnerability Window Timeout
+    // E. Handle External GLTF Boss Clip Sync + Vulnerability Window Timeout
+    if (externalDriverRef.current && externalDriverRef.current.hasActions()) {
+      const chronarchClip = isDyingRef.current
+        ? 'death'
+        : isHurtFlash
+        ? 'hit'
+        : shockwaveActive
+        ? 'shockwave'
+        : telegraphWarning
+        ? 'telegraph'
+        : isVulnerable
+        ? 'vulnerable'
+        : 'idle';
+      externalDriverRef.current.update(delta, chronarchClip);
+    }
+
     if (isVulnerable) {
       windowTimer.current += delta;
       if (windowTimer.current > vulnDuration) {
@@ -323,117 +363,123 @@ export default function ChronarchBoss({ playerRef }) {
 
   const phaseColor = bossState.phase === 3 ? '#EF4444' : bossState.phase === 2 ? '#C084FC' : '#7047FF';
 
+  const proceduralChronarchFallback = (
+    <>
+      {/* Upper Armored Torso */}
+      <mesh castShadow>
+        <boxGeometry args={[1.6, 2.2, 1.0]} />
+        <meshStandardMaterial
+          color={isHurtFlash ? '#FFFFFF' : '#0a0e1c'}
+          roughness={0.25}
+          metalness={0.9}
+        />
+      </mesh>
+
+      {/* Chrono Energy Core Chest Inset */}
+      <group ref={coreRef} position={[0, 0.2, 0.52]}>
+        <mesh>
+          <torusGeometry args={[0.42, 0.08, 8, 24]} />
+          <meshStandardMaterial
+            color={isVulnerable ? '#00D9FF' : phaseColor}
+            emissive={isVulnerable ? '#00D9FF' : phaseColor}
+            emissiveIntensity={isVulnerable ? 4.5 : 2.5}
+          />
+        </mesh>
+        <mesh>
+          <sphereGeometry args={[0.26, 16, 16]} />
+          <meshStandardMaterial
+            color="#FFFFFF"
+            emissive={isVulnerable ? '#00D9FF' : '#F5B942'}
+            emissiveIntensity={3.5}
+          />
+        </mesh>
+      </group>
+
+      {/* Celestial Crown & Visor Head */}
+      <group position={[0, 1.5, 0]}>
+        <mesh castShadow>
+          <boxGeometry args={[0.7, 0.8, 0.7]} />
+          <meshStandardMaterial color="#0c1326" roughness={0.2} metalness={0.9} />
+        </mesh>
+        <mesh position={[0, 0, 0.38]}>
+          <planeGeometry args={[0.55, 0.12]} />
+          <meshStandardMaterial color="#00D9FF" emissive="#00D9FF" emissiveIntensity={4.0} />
+        </mesh>
+        {[-0.35, 0.35].map((x, i) => (
+          <mesh key={i} position={[x, 0.55, 0]} rotation={[0, 0, x > 0 ? -0.3 : 0.3]}>
+            <coneGeometry args={[0.1, 0.6, 6]} />
+            <meshStandardMaterial color="#F5B942" metalness={0.9} />
+          </mesh>
+        ))}
+      </group>
+
+      {/* Heavy Shoulder Pauldrons */}
+      {[-1.15, 1.15].map((x, i) => (
+        <mesh key={i} position={[x, 0.85, 0]} castShadow>
+          <boxGeometry args={[0.8, 0.6, 0.8]} />
+          <meshStandardMaterial color="#141d38" roughness={0.3} metalness={0.8} />
+        </mesh>
+      ))}
+
+      {/* Massive Holographic Wing Blades */}
+      <group ref={leftWingRef} position={[-1.2, 0.8, -0.4]}>
+        <mesh position={[-1.6, 1.2, 0]} rotation={[0, 0, 0.35]}>
+          <boxGeometry args={[3.2, 0.15, 0.6]} />
+          <meshStandardMaterial
+            color={isVulnerable ? '#00D9FF' : '#7047FF'}
+            emissive={isVulnerable ? '#00D9FF' : '#7047FF'}
+            emissiveIntensity={3.0}
+            transparent
+            opacity={0.85}
+          />
+        </mesh>
+      </group>
+
+      <group ref={rightWingRef} position={[1.2, 0.8, -0.4]}>
+        <mesh position={[1.6, 1.2, 0]} rotation={[0, 0, -0.35]}>
+          <boxGeometry args={[3.2, 0.15, 0.6]} />
+          <meshStandardMaterial
+            color={isVulnerable ? '#00D9FF' : '#7047FF'}
+            emissive={isVulnerable ? '#00D9FF' : '#7047FF'}
+            emissiveIntensity={3.0}
+            transparent
+            opacity={0.85}
+          />
+        </mesh>
+      </group>
+
+      {/* Floating Tasset Robes / Lower Body */}
+      <mesh position={[0, -1.6, 0]}>
+        <coneGeometry args={[0.9, 1.8, 8, 1, true]} />
+        <meshStandardMaterial
+          color="#090d1a"
+          roughness={0.5}
+          metalness={0.7}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+
+      {/* Boss Dynamic Ambient Aura Light */}
+      <pointLight
+        color={isVulnerable ? '#00D9FF' : phaseColor}
+        intensity={isVulnerable ? 25 : 18}
+        distance={15}
+      />
+    </>
+  );
+
   return (
     <group position={[0, 0, -64]}>
       {/* =========================================================================
           THE CHRONARCH 3D ENTITY
       ========================================================================= */}
       <group ref={bossGroupRef} position={[0, 4.2, 0]}>
-        {/* Upper Armored Torso */}
-        <mesh castShadow>
-          <boxGeometry args={[1.6, 2.2, 1.0]} />
-          <meshStandardMaterial
-            color={isHurtFlash ? '#FFFFFF' : '#0a0e1c'}
-            roughness={0.25}
-            metalness={0.9}
-          />
-        </mesh>
-
-        {/* Chrono Energy Core Chest Inset */}
-        <group ref={coreRef} position={[0, 0.2, 0.52]}>
-          <mesh>
-            <torusGeometry args={[0.42, 0.08, 8, 24]} />
-            <meshStandardMaterial
-              color={isVulnerable ? '#00D9FF' : phaseColor}
-              emissive={isVulnerable ? '#00D9FF' : phaseColor}
-              emissiveIntensity={isVulnerable ? 4.5 : 2.5}
-            />
-          </mesh>
-          <mesh>
-            <sphereGeometry args={[0.26, 16, 16]} />
-            <meshStandardMaterial
-              color="#FFFFFF"
-              emissive={isVulnerable ? '#00D9FF' : '#F5B942'}
-              emissiveIntensity={3.5}
-            />
-          </mesh>
-        </group>
-
-        {/* Celestial Crown & Visor Head */}
-        <group position={[0, 1.5, 0]}>
-          <mesh castShadow>
-            <boxGeometry args={[0.7, 0.8, 0.7]} />
-            <meshStandardMaterial color="#0c1326" roughness={0.2} metalness={0.9} />
-          </mesh>
-          {/* Slit Visor */}
-          <mesh position={[0, 0, 0.38]}>
-            <planeGeometry args={[0.55, 0.12]} />
-            <meshStandardMaterial
-              color="#00D9FF"
-              emissive="#00D9FF"
-              emissiveIntensity={4.0}
-            />
-          </mesh>
-          {/* Crown Horns */}
-          {[-0.35, 0.35].map((x, i) => (
-            <mesh key={i} position={[x, 0.55, 0]} rotation={[0, 0, x > 0 ? -0.3 : 0.3]}>
-              <coneGeometry args={[0.1, 0.6, 6]} />
-              <meshStandardMaterial color="#F5B942" metalness={0.9} />
-            </mesh>
-          ))}
-        </group>
-
-        {/* Heavy Shoulder Pauldrons */}
-        {[-1.15, 1.15].map((x, i) => (
-          <mesh key={i} position={[x, 0.85, 0]} castShadow>
-            <boxGeometry args={[0.8, 0.6, 0.8]} />
-            <meshStandardMaterial color="#141d38" roughness={0.3} metalness={0.8} />
-          </mesh>
-        ))}
-
-        {/* Massive Holographic Wing Blades */}
-        <group ref={leftWingRef} position={[-1.2, 0.8, -0.4]}>
-          <mesh position={[-1.6, 1.2, 0]} rotation={[0, 0, 0.35]}>
-            <boxGeometry args={[3.2, 0.15, 0.6]} />
-            <meshStandardMaterial
-              color={isVulnerable ? '#00D9FF' : '#7047FF'}
-              emissive={isVulnerable ? '#00D9FF' : '#7047FF'}
-              emissiveIntensity={3.0}
-              transparent
-              opacity={0.85}
-            />
-          </mesh>
-        </group>
-
-        <group ref={rightWingRef} position={[1.2, 0.8, -0.4]}>
-          <mesh position={[1.6, 1.2, 0]} rotation={[0, 0, -0.35]}>
-            <boxGeometry args={[3.2, 0.15, 0.6]} />
-            <meshStandardMaterial
-              color={isVulnerable ? '#00D9FF' : '#7047FF'}
-              emissive={isVulnerable ? '#00D9FF' : '#7047FF'}
-              emissiveIntensity={3.0}
-              transparent
-              opacity={0.85}
-            />
-          </mesh>
-        </group>
-
-        {/* Floating Tasset Robes / Lower Body */}
-        <mesh position={[0, -1.6, 0]}>
-          <coneGeometry args={[0.9, 1.8, 8, 1, true]} />
-          <meshStandardMaterial
-            color="#090d1a"
-            roughness={0.5}
-            metalness={0.7}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-
-        {/* Boss Dynamic Ambient Aura Light */}
-        <pointLight
-          color={isVulnerable ? '#00D9FF' : phaseColor}
-          intensity={isVulnerable ? 25 : 18}
-          distance={15}
+        <ProductionModel
+          assetKey="boss_chronarch"
+          modelUrl={modelUrl}
+          onModelReady={handleModelReady}
+          fallback={proceduralChronarchFallback}
+          lodDistance={100}
         />
       </group>
 

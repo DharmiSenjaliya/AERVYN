@@ -1,14 +1,8 @@
-import { useRef, useState, useEffect } from 'react';
-import { PerspectiveCamera } from '@react-three/drei';
-import GameCanvas from '../engine/GameCanvas';
-import PhysicsWorld from '../physics/PhysicsWorld';
+import WorldSceneShell from '../engine/WorldSceneShell';
 import GameEnvironment from '../environment/GameEnvironment';
 import GameLighting from '../environment/GameLighting';
 import GameWorld from '../worlds/GameWorld';
 import LostKingdom from '../worlds/lost-kingdom/LostKingdom';
-import PlayerCharacter from '../characters/PlayerCharacter';
-import ThirdPersonCamera from '../camera/ThirdPersonCamera';
-import GameplayVFX from '../vfx/GameplayVFX';
 
 const WORLD_1_LIGHT_SHAFTS = [
   { position: [-8, 9, 3], rotation: [0.42, 0.15, -0.25], intensity: 0.22 },
@@ -17,28 +11,12 @@ const WORLD_1_LIGHT_SHAFTS = [
 
 /**
  * World 1: The Lost Kingdom 3D Canvas Scene
- * Modularly composes GameCanvas, GameEnvironment, GameLighting, GameWorld,
- * PlayerCharacter, and ThirdPersonCamera.
+ * Modularly composes WorldSceneShell (GameCanvas, PhysicsWorld, PlayerCharacter, ThirdPersonCamera),
+ * GameEnvironment, GameLighting, GameWorld, and LostKingdom.
  */
 export default function LostKingdomScene({ mobileInput = null }) {
-  const playerRef = useRef();
-  const [fov, setFov] = useState(() => {
-    if (typeof window === 'undefined') return 55;
-    const aspect = window.innerWidth / Math.max(1, window.innerHeight);
-    return aspect < 0.85 ? 64 : aspect < 1.2 ? 58 : 55;
-  });
-
-  useEffect(() => {
-    const updateFov = () => {
-      const aspect = window.innerWidth / Math.max(1, window.innerHeight);
-      setFov(aspect < 0.85 ? 64 : aspect < 1.2 ? 58 : 55);
-    };
-    window.addEventListener('resize', updateFov);
-    return () => window.removeEventListener('resize', updateFov);
-  }, []);
-
   return (
-    <GameCanvas worldId="world_1" loadingMessage="Assembling The Forgotten Kingdom...">
+    <WorldSceneShell worldId="world_1" mobileInput={mobileInput}>
       {/* Daylight Sky dome, Horizon Atmospheric Fog, IBL Reflections & Falling Mist/Leaves */}
       <GameEnvironment
         mode="daylight"
@@ -62,23 +40,10 @@ export default function LostKingdomScene({ mobileInput = null }) {
         shafts={WORLD_1_LIGHT_SHAFTS}
       />
 
-      {/* Physics World (Rapier fixed 60Hz timestep, real gravity & colliders) */}
-      <PhysicsWorld gravity={[0, -24, 0]} timeStep={1 / 60}>
-        {/* Forgotten Kingdom Architecture, Challenges, Forest & Interactive Objects */}
-        <GameWorld worldId="world_1">
-          <LostKingdom />
-        </GameWorld>
-
-        {/* Event-Driven Gameplay Particle VFX (Jump/Land/Footstep Dust, Gate & Artifact Glow) */}
-        <GameplayVFX />
-
-        {/* Rapier Physics-Driven Protagonist Character */}
-        <PlayerCharacter playerRef={playerRef} mobileInput={mobileInput} physicsMode="rapier" />
-
-        {/* Third-Person Dynamic Orbit Camera with Rapier Obstruction Raycasting */}
-        <PerspectiveCamera makeDefault position={[0, 5, 28]} fov={fov} />
-        <ThirdPersonCamera targetRef={playerRef} physicsMode="rapier" />
-      </PhysicsWorld>
-    </GameCanvas>
+      {/* Forgotten Kingdom Architecture, Challenges, Forest & Interactive Objects */}
+      <GameWorld worldId="world_1">
+        <LostKingdom />
+      </GameWorld>
+    </WorldSceneShell>
   );
 }

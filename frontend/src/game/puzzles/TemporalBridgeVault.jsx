@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { RigidBody, CuboidCollider, CylinderCollider } from '@react-three/rapier';
 import * as THREE from 'three';
 import GameState from '../engine/GameState';
 import CollisionSystem from '../systems/CollisionSystem';
@@ -20,7 +21,9 @@ export default function TemporalBridgeVault({
   const [timelineState, setTimelineState] = useState(
     () => GameState.getState().puzzleStates?.[puzzleKey] || 'present'
   );
-  const slabsRef = useRef([]);
+  const slabBodiesRef = useRef([]);
+  const slabEulerRef = useRef(new THREE.Euler());
+  const slabQuatRef = useRef(new THREE.Quaternion());
   const progressRef = useRef(timelineState === restoreState ? 1 : 0);
 
   const isRestored = timelineState === restoreState;
@@ -69,19 +72,34 @@ export default function TemporalBridgeVault({
     };
   }, [isRestored, barrierId, position, direction, title, restoreState]);
 
-  useFrame((_, delta) => {
+  useFrame((_, rawDelta) => {
     if (GameState.getState().currentScene !== 'playing') return;
+    const delta = Math.min(rawDelta, 0.05);
     const target = isRestored ? 1 : 0;
     progressRef.current = THREE.MathUtils.lerp(progressRef.current, target, Math.min(1, delta * 4.5));
 
     const p = progressRef.current;
-    slabsRef.current.forEach((slab, idx) => {
-      if (!slab) return;
+    slabBodiesRef.current.forEach((body, idx) => {
+      if (!body) return;
       const collapsedY = -0.85 - (idx % 2) * 0.25;
       const restoredY = 0.04;
-      slab.position.y = THREE.MathUtils.lerp(collapsedY, restoredY, p);
-      slab.rotation.z = THREE.MathUtils.lerp((idx % 2 === 0 ? 1 : -1) * 0.22, 0, p);
-      slab.rotation.x = THREE.MathUtils.lerp((idx % 2 === 0 ? -0.15 : 0.14), 0, p);
+      const worldX = position[0] + direction * (0.4 + idx * 1.15);
+      const worldY = position[1] + THREE.MathUtils.lerp(collapsedY, restoredY, p);
+      const worldZ = position[2];
+      body.setNextKinematicTranslation({ x: worldX, y: worldY, z: worldZ });
+
+      slabEulerRef.current.set(
+        THREE.MathUtils.lerp(idx % 2 === 0 ? -0.15 : 0.14, 0, p),
+        0,
+        THREE.MathUtils.lerp((idx % 2 === 0 ? 1 : -1) * 0.22, 0, p)
+      );
+      slabQuatRef.current.setFromEuler(slabEulerRef.current);
+      body.setNextKinematicRotation({
+        x: slabQuatRef.current.x,
+        y: slabQuatRef.current.y,
+        z: slabQuatRef.current.z,
+        w: slabQuatRef.current.w
+      });
     });
   });
 
@@ -96,26 +114,32 @@ export default function TemporalBridgeVault({
         <meshBasicMaterial color="#02040a" />
       </mesh>
 
-      {/* 3 Movable Bridge Slabs spanning the Chasm */}
+      {/* 3 Kinematic Rapier Bridge Slabs spanning the Chasm */}
       {[0, 1, 2].map((idx) => (
-        <mesh
+        <RigidBody
           key={idx}
-          ref={(el) => { slabsRef.current[idx] = el; }}
-          position={[direction * (0.4 + idx * 1.15), isRestored ? 0.04 : -0.85, 0]}
-          castShadow
-          receiveShadow
+          ref={(el) => {
+            slabBodiesRef.current[idx] = el;
+          }}
+          type="kinematicPosition"
+          position={[position[0] + direction * (0.4 + idx * 1.15), position[1] + (isRestored ? 0.04 : -0.85), position[2]]}
+          colliders={false}
+          friction={0.9}
         >
-          <boxGeometry args={[1.05, 0.22, 2.5]} />
-          <meshStandardMaterial
-            color={isRestored ? '#1E293B' : isBlueprintPreview ? '#00D9FF' : '#292524'}
-            emissive={isRestored ? accentColor : isBlueprintPreview ? '#00D9FF' : '#000000'}
-            emissiveIntensity={isRestored ? 0.45 : isBlueprintPreview ? 0.85 : 0}
-            transparent={isBlueprintPreview}
-            opacity={isBlueprintPreview ? 0.45 : 1}
-            roughness={0.55}
-            metalness={0.45}
-          />
-        </mesh>
+          <CuboidCollider args={[0.525, 0.11, 1.25]} />
+          <mesh castShadow receiveShadow>
+            <boxGeometry args={[1.05, 0.22, 2.5]} />
+            <meshStandardMaterial
+              color={isRestored ? '#1E293B' : isBlueprintPreview ? '#00D9FF' : '#292524'}
+              emissive={isRestored ? accentColor : isBlueprintPreview ? '#00D9FF' : '#000000'}
+              emissiveIntensity={isRestored ? 0.45 : isBlueprintPreview ? 0.85 : 0}
+              transparent={isBlueprintPreview}
+              opacity={isBlueprintPreview ? 0.45 : 1}
+              roughness={0.55}
+              metalness={0.45}
+            />
+          </mesh>
+        </RigidBody>
       ))}
 
       {/* Luminous Energy Guide Rails (Active when Restored) */}
@@ -132,8 +156,9 @@ export default function TemporalBridgeVault({
         </>
       )}
 
-      {/* Ancient Sanctum Vault Platform across the Rift */}
-      <group position={[vaultX, 0, 0]}>
+      {/* Ancient Sanctum Vault Platform across the Rift (Fixed Rapier Surface) */}
+      <RigidBody type="fixed" colliders={false} position={[vaultX, 0, 0]} friction={0.85}>
+        <CylinderCollider args={[0.175, 2.65]} position={[0, -0.05, 0]} />
         <mesh position={[0, -0.05, 0]} receiveShadow castShadow>
           <cylinderGeometry args={[2.5, 2.8, 0.35, 16]} />
           <meshStandardMaterial color="#162038" roughness={0.65} metalness={0.35} />
@@ -143,7 +168,7 @@ export default function TemporalBridgeVault({
           <meshBasicMaterial color={accentColor} transparent opacity={isRestored ? 0.85 : 0.2} side={THREE.DoubleSide} />
         </mesh>
         <pointLight color={accentColor} intensity={isRestored ? 12 : 3} distance={8} position={[0, 1.8, 0]} />
-      </group>
+      </RigidBody>
     </group>
   );
 }

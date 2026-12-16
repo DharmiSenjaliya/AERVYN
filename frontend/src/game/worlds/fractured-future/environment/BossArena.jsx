@@ -1,7 +1,21 @@
-import React, { useRef, useEffect } from 'react';
+import { useRef, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
-import * as THREE from 'three';
+import { RigidBody, CylinderCollider, CuboidCollider } from '@react-three/rapier';
+import GameState from '../../../engine/GameState';
 import CollisionSystem from '../../../systems/CollisionSystem';
+
+const ARENA_PERIMETER_SEGMENTS = Array.from({ length: 12 }, (_, idx) => {
+  const angle = (idx * Math.PI * 2) / 12;
+  // Leave south entrance toward Research Spire (angle near 0, z > 0) open
+  const isSouthEntrance = Math.abs(Math.sin(angle)) < 0.35 && Math.cos(angle) > 0.85;
+  return {
+    idx,
+    angle,
+    isSouthEntrance,
+    x: Math.sin(angle) * 14.2,
+    z: Math.cos(angle) * 14.2
+  };
+}).filter((seg) => !seg.isSouthEntrance);
 
 /**
  * World 3: The Chronarch Boss Arena
@@ -13,7 +27,6 @@ import CollisionSystem from '../../../systems/CollisionSystem';
  * - Registered boundary colliders to enclose the encounter
  */
 export default function BossArena() {
-  const pylonBeamsRef = useRef([]);
   const arenaRingRef = useRef();
 
   useEffect(() => {
@@ -44,8 +57,8 @@ export default function BossArena() {
     };
   }, []);
 
-  useFrame((state, delta) => {
-    const time = state.clock.elapsedTime;
+  useFrame((_, delta) => {
+    if (GameState.getState().currentScene !== 'playing') return;
     if (arenaRingRef.current) {
       arenaRingRef.current.rotation.z += delta * 0.15;
     }
@@ -54,8 +67,22 @@ export default function BossArena() {
   return (
     <group position={[0, 2, -64]}>
       {/* =========================================================================
-          1. MAIN CIRCULAR BATTLE DAIS
+          1. MAIN CIRCULAR BATTLE DAIS & CONTAINMENT WALLS
       ========================================================================= */}
+      <RigidBody type="fixed" colliders={false} friction={0.85} restitution={0}>
+        {/* Main Arena Floor (top at local y = 0.1 -> world y = 2.1) */}
+        <CylinderCollider args={[0.3, 14.3]} position={[0, -0.2, 0]} />
+        {/* Perimeter Containment Barriers preventing falling off edge during Chronarch fight */}
+        {ARENA_PERIMETER_SEGMENTS.map((seg) => (
+          <CuboidCollider
+            key={`arena_wall_${seg.idx}`}
+            args={[3.9, 2.5, 0.45]}
+            position={[seg.x, 2.2, seg.z]}
+            rotation={[0, seg.angle, 0]}
+          />
+        ))}
+      </RigidBody>
+
       {/* Heavy Subterranean Rock Inverted Cone */}
       <mesh position={[0, -7, 0]} castShadow receiveShadow>
         <coneGeometry args={[15, 14, 12]} />
@@ -106,7 +133,8 @@ export default function BossArena() {
         const x = Math.sin(angle) * 13.5;
         const z = Math.cos(angle) * 13.5;
         return (
-          <group key={i} position={[x, 3.5, z]} rotation={[0, angle, 0]}>
+          <RigidBody key={i} type="fixed" colliders={false} position={[x, 3.5, z]} rotation={[0, angle, 0]}>
+            <CylinderCollider args={[3.5, 0.72]} />
             {/* Pylon Main Body */}
             <mesh castShadow>
               <cylinderGeometry args={[0.5, 0.7, 7, 8]} />
@@ -132,7 +160,7 @@ export default function BossArena() {
                 emissiveIntensity={2.0}
               />
             </mesh>
-          </group>
+          </RigidBody>
         );
       })}
 

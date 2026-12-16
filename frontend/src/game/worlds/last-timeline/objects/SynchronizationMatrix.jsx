@@ -1,7 +1,7 @@
-import React, { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { RigidBody, CylinderCollider } from '@react-three/rapier';
 import GameState from '../../../engine/GameState';
-import AudioSystem from '../../../systems/AudioSystem';
 
 /**
  * World 4: The Continuum Synchronization Matrix
@@ -11,7 +11,7 @@ import AudioSystem from '../../../systems/AudioSystem';
  * 3. Singularity Keystone (World 3 - Future Violet)
  */
 
-function KeystonePillar({ epochKey, label, position, color, emissive, isAligned, onAlign }) {
+function KeystonePillar({ position, color, emissive, isAligned }) {
   const crystalRef = useRef();
   const ringRef = useRef();
   const beamRef = useRef();
@@ -29,11 +29,14 @@ function KeystonePillar({ epochKey, label, position, color, emissive, isAligned,
 
   return (
     <group position={position}>
-      {/* Stone / Metal Pedestal Base */}
-      <mesh position={[0, 0.6, 0]} receiveShadow>
-        <cylinderGeometry args={[1.2, 1.6, 1.2, 8]} />
-        <meshStandardMaterial color="#0E0C20" roughness={0.4} metalness={0.8} />
-      </mesh>
+      {/* Stone / Metal Pedestal Base (Fixed Rapier Collider) */}
+      <RigidBody type="fixed" colliders={false}>
+        <CylinderCollider args={[0.6, 1.45]} position={[0, 0.6, 0]} />
+        <mesh position={[0, 0.6, 0]} receiveShadow>
+          <cylinderGeometry args={[1.2, 1.6, 1.2, 8]} />
+          <meshStandardMaterial color="#0E0C20" roughness={0.4} metalness={0.8} />
+        </mesh>
+      </RigidBody>
 
       {/* Runic Trim */}
       <mesh position={[0, 1.22, 0]} rotation={[-Math.PI / 2, 0, 0]}>

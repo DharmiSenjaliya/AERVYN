@@ -1,16 +1,26 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { RigidBody, CapsuleCollider, useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
 import GameState from '../engine/GameState';
 import AudioSystem from '../systems/AudioSystem';
 import CombatManager from '../combat/CombatManager';
 import GamepadManager from '../controls/GamepadManager';
 import api from '../../services/api';
+import ProductionModel from '../assets/ProductionModel';
+import { EntityAnimationDriver } from '../characters/CharacterAnimationMixer';
+import { usePBRMaterialProps } from '../materials/PBRMaterialLibrary';
+import {
+  resolveBossStep,
+  detectEntityGroundY,
+  computeBossKnockback
+} from './EnemyCollisionHelper';
 
 /**
  * Reusable Functional 3D Sanctum Boss Encounter (World 1 & World 2 Boss Fights).
  * Supports awakening proximity condition, radial shockwave slams, cleave telegraphs,
- * vulnerability overload windows, Time Slow / Time Freeze synergy, pause freezing, and persistent rewards.
+ * barrage waves, Phase II enrage, production GLB asset slots (`EntityAnimationDriver`),
+ * Rapier kinematic collision, arena boundary clamp, ground detection, and bounded knockback.
  */
 export default function SanctumBossEntity({
   bossId = 'w1_warden_boss',
@@ -22,14 +32,20 @@ export default function SanctumBossEntity({
   xpReward = 350,
   rewardAbilityId = 'temporal_slow',
   activationRadius = 9.5,
+  maxArenaRadius = 10.5,
   theme = 'gold', // 'gold' | 'quantum'
+  modelUrl = null,
   unlockCondition = () => true,
   onDefeated = null
 }) {
+  const { world, rapier } = useRapier();
+  const metalMat = usePBRMaterialProps('weatheredMetal', [1, 1]);
+  const bossBodyRef = useRef();
   const bossRef = useRef();
   const haloRef = useRef();
   const leftArmRef = useRef();
   const rightArmRef = useRef();
+  const externalDriverRef = useRef(null);
 
   const [hp, setHp] = useState(maxHealth);
   const [activated, setActivated] = useState(false);
@@ -58,6 +74,26 @@ export default function SanctumBossEntity({
     ? { hull: '#1E1B4B', accent: '#A855F7', danger: '#EF4444', vuln: '#00D9FF' }
     : { hull: '#1E293B', accent: '#F5B942', danger: '#EF4444', vuln: '#00D9FF' };
 
+  const bossAssetKey = bossId.includes('omega') ? 'boss_omega_sentinel' : 'boss_aethelgard_warden';
+
+  const handleModelReady = useCallback((clonedScene, clips) => {
+    if (externalDriverRef.current) {
+      externalDriverRef.current.dispose();
+    }
+    if (clonedScene && Array.isArray(clips) && clips.length > 0) {
+      externalDriverRef.current = new EntityAnimationDriver(clonedScene, clips);
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (externalDriverRef.current) {
+        externalDriverRef.current.dispose();
+        externalDriverRef.current = null;
+      }
+    };
+  }, []);
+
   const handleDefeat = useCallback(async () => {
     if (defeatedRef.current) return;
     defeatedRef.current = true;
@@ -72,7 +108,7 @@ export default function SanctumBossEntity({
     GamepadManager.vibrate({ duration: 280, weakMagnitude: 0.7, strongMagnitude: 0.85 });
 
     CombatManager.spawnDamageFloater(
-      [posRef.current.x, 2.8, posRef.current.z],
+      [posRef.current.x, posRef.current.y + 2.8, posRef.current.z],
       `BOSS DEFEATED +${xpReward} XP`,
       '#F5B942'
     );
@@ -122,7 +158,7 @@ export default function SanctumBossEntity({
     AudioSystem.playBossHurt?.();
     GamepadManager.vibrate({ duration: 90, weakMagnitude: 0.4, strongMagnitude: 0.35 });
     CombatManager.spawnDamageFloater(
-      [posRef.current.x, 2.5, posRef.current.z],
+      [posRef.current.x, posRef.current.y + 2.5, posRef.current.z],
       vulnRef.current ? `${dmg}! CRIT` : `${dmg}`,
       vulnRef.current ? '#00D9FF' : palette.accent
     );
@@ -133,7 +169,7 @@ export default function SanctumBossEntity({
         boss: { ...GameState.state.boss, phase: 2 }
       });
       CombatManager.spawnDamageFloater(
-        [posRef.current.x, 3.1, posRef.current.z],
+        [posRef.current.x, posRef.current.y + 3.1, posRef.current.z],
         'PHASE II: TEMPORAL FURY',
         '#EF4444'
       );
@@ -194,13 +230,16 @@ export default function SanctumBossEntity({
     };
   }, [applyBossDamage]);
 
-  useFrame((state, delta) => {
+  useFrame((state, rawDelta) => {
     if (defeatedRef.current || !bossRef.current) return;
     const gs = GameState.getState();
     if (gs.currentScene !== 'playing') return;
 
+    const delta = Math.min(rawDelta, 0.05);
     const pPos = gs.player.position || [0, 0, 0];
     const dist = Math.hypot(pPos[0] - posRef.current.x, pPos[2] - posRef.current.z);
+    const verticalOffset = Math.abs((pPos[1] || 0) - posRef.current.y);
+    const rapierCtx = { world, rapier, selfBody: bossBodyRef.current };
 
     // Awakening gate check
     if (!activatedRef.current) {
@@ -225,8 +264,14 @@ export default function SanctumBossEntity({
       barrageTimerRef.current += delta * 6.5;
       const r = barrageTimerRef.current;
       barrageRingRef.current.scale.set(r, r, 1);
-      if (Math.abs(dist - r) <= 0.85 && pPos[1] < 0.85) {
+      if (Math.abs(dist - r) <= 0.85 && (pPos[1] || 0) < posRef.current.y + 0.9) {
         GameState.damagePlayer(16);
+        const kb = computeBossKnockback(
+          [posRef.current.x, posRef.current.y, posRef.current.z],
+          pPos,
+          'barrage'
+        );
+        window.dispatchEvent(new CustomEvent('aervyn:player-knockback', { detail: kb }));
       }
       if (r >= 6.8) {
         barrageTimerRef.current = 0;
@@ -241,13 +286,43 @@ export default function SanctumBossEntity({
     const faceAngle = Math.atan2(pPos[0] - posRef.current.x, pPos[2] - posRef.current.z);
     bossRef.current.rotation.y = faceAngle;
 
-    // Move closer if far outside cleave reach and not overloaded
+    // Move closer with arena boundary + pillar/wall collision guard & Rapier ground detection
     if (!vulnRef.current && !telegraphRef.current && dist > 3.1 && dist < 14) {
       const moveSpeed = 2.4 * pace;
-      posRef.current.x += Math.sin(faceAngle) * moveSpeed * delta;
-      posRef.current.z += Math.cos(faceAngle) * moveSpeed * delta;
-      bossRef.current.position.x = posRef.current.x;
-      bossRef.current.position.z = posRef.current.z;
+      const stepped = resolveBossStep({
+        currX: posRef.current.x,
+        currZ: posRef.current.z,
+        deltaX: Math.sin(faceAngle) * moveSpeed * delta,
+        deltaZ: Math.cos(faceAngle) * moveSpeed * delta,
+        radius: 0.85,
+        y: posRef.current.y,
+        anchorX: position[0],
+        anchorZ: position[2],
+        maxArenaRadius,
+        playerPos: pPos,
+        minPlayerSeparation: 1.75,
+        rapierCtx
+      });
+      posRef.current.x = stepped.x;
+      posRef.current.z = stepped.z;
+    }
+
+    const groundY = detectEntityGroundY(
+      rapierCtx,
+      posRef.current.x,
+      posRef.current.y,
+      posRef.current.z
+    );
+    posRef.current.y = THREE.MathUtils.lerp(posRef.current.y, groundY, Math.min(1, delta * 12));
+
+    if (bossBodyRef.current) {
+      bossBodyRef.current.setNextKinematicTranslation({
+        x: posRef.current.x,
+        y: posRef.current.y,
+        z: posRef.current.z
+      });
+    } else {
+      bossRef.current.position.set(posRef.current.x, posRef.current.y, posRef.current.z);
     }
 
     // Combat state timer
@@ -259,24 +334,36 @@ export default function SanctumBossEntity({
         GameState.setBossVulnerable(false);
         stateTimerRef.current = 1.6;
       } else if (telegraphRef.current) {
-        // Resolve telegraphed attack
+        // Resolve telegraphed attack with vertical + horizontal hitbox accuracy
         const mode = telegraphRef.current;
         telegraphRef.current = null;
         setTelegraphMode(null);
 
         if (mode === 'slam') {
-          if (dist <= 4.8 && pPos[1] < 1.2) {
+          if (dist <= 4.8 && (pPos[1] || 0) < posRef.current.y + 1.25) {
             GameState.damagePlayer(18);
+            const kb = computeBossKnockback(
+              [posRef.current.x, posRef.current.y, posRef.current.z],
+              pPos,
+              'slam'
+            );
+            window.dispatchEvent(new CustomEvent('aervyn:player-knockback', { detail: kb }));
           }
-          AudioSystem.playEnemyAttack?.();
+          AudioSystem.playBossAttack?.();
         } else if (mode === 'cleave') {
-          if (dist <= 3.3) {
+          if (dist <= 3.3 && verticalOffset < 1.8) {
             GameState.damagePlayer(15);
+            const kb = computeBossKnockback(
+              [posRef.current.x, posRef.current.y, posRef.current.z],
+              pPos,
+              'cleave'
+            );
+            window.dispatchEvent(new CustomEvent('aervyn:player-knockback', { detail: kb }));
           }
-          AudioSystem.playEnemyAttack?.();
+          AudioSystem.playBossAttack?.();
         } else if (mode === 'barrage') {
           barrageTimerRef.current = 0.5;
-          AudioSystem.playPortalActivate?.();
+          AudioSystem.playBossTelegraph?.();
         }
 
         cycleCountRef.current += 1;
@@ -295,11 +382,28 @@ export default function SanctumBossEntity({
         const nextAttack = patternIdx === 2 ? 'barrage' : dist > 3.4 ? 'slam' : 'cleave';
         telegraphRef.current = nextAttack;
         setTelegraphMode(nextAttack);
+        AudioSystem.playBossTelegraph?.();
         stateTimerRef.current = nextAttack === 'slam' ? 0.95 : nextAttack === 'barrage' ? 0.85 : 0.6;
       }
     }
 
-    // Arm anticipation animation
+    // External GLB AnimationMixer crossfades (idle, chase, slam, cleave, barrage, hit, death)
+    if (externalDriverRef.current && externalDriverRef.current.hasActions()) {
+      const bossAnim = defeatedRef.current
+        ? 'death'
+        : hurtFlash
+        ? 'hit'
+        : telegraphRef.current
+        ? telegraphRef.current
+        : phaseRef.current === 2 && vulnRef.current
+        ? 'enrage'
+        : !vulnRef.current && dist > 3.1 && dist < 14
+        ? 'chase'
+        : 'idle';
+      externalDriverRef.current.update(delta, bossAnim);
+    }
+
+    // Arm anticipation animation (Fallback Rig)
     if (leftArmRef.current && rightArmRef.current) {
       const raised = telegraphRef.current ? -1.45 : vulnRef.current ? 0.4 : -0.15 + Math.sin(state.clock.elapsedTime * 2) * 0.1;
       leftArmRef.current.rotation.x = raised;
@@ -312,81 +416,115 @@ export default function SanctumBossEntity({
   const coreColor = hurtFlash ? '#FFFFFF' : isVulnerable ? palette.vuln : palette.accent;
   const hpFraction = Math.max(0, hp / maxHealth);
 
-  return (
-    <group ref={bossRef} position={position}>
-      {/* Floating Overhead World-Space HP Bar */}
-      {activated && (
-        <group position={[0, 3.3, 0]}>
-          <mesh>
-            <planeGeometry args={[1.6, 0.14]} />
-            <meshBasicMaterial color="#050814" transparent opacity={0.85} side={THREE.DoubleSide} />
-          </mesh>
-          <mesh position={[-(1 - hpFraction) * 0.76, 0, 0.01]} scale={[Math.max(0.01, hpFraction), 1, 1]}>
-            <planeGeometry args={[1.52, 0.09]} />
-            <meshBasicMaterial color={coreColor} side={THREE.DoubleSide} />
-          </mesh>
-        </group>
-      )}
-
-      {/* Telegraph Warning Ring */}
-      {telegraphMode && (
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]}>
-          <ringGeometry
-            args={[
-              telegraphMode === 'barrage' ? 5.6 : telegraphMode === 'slam' ? 4.3 : 2.8,
-              telegraphMode === 'barrage' ? 6.2 : telegraphMode === 'slam' ? 4.8 : 3.3,
-              32
-            ]}
-          />
-          <meshBasicMaterial
-            color={telegraphMode === 'barrage' ? '#F5B942' : palette.danger}
-            transparent
-            opacity={0.62}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-      )}
-
-      {/* Expanding Temporal Barrage Shockwave Ring */}
-      <mesh ref={barrageRingRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.14, 0]} scale={[0.01, 0.01, 1]}>
-        <ringGeometry args={[0.82, 1.05, 36]} />
-        <meshBasicMaterial color="#F5B942" transparent opacity={0.85} side={THREE.DoubleSide} />
+  const proceduralBossFallback = (
+    <>
+      {/* Boss Armored Hull + Towering Pauldrons */}
+      <mesh position={[0, 1.55, 0]} castShadow receiveShadow>
+        <boxGeometry args={[1.25, 1.55, 0.85]} />
+        <meshStandardMaterial {...metalMat} color={hurtFlash ? '#FFFFFF' : palette.hull} metalness={0.78} roughness={0.28} />
       </mesh>
-
-      {/* Boss Armored Hull */}
-      <mesh position={[0, 1.55, 0]} castShadow>
-        <boxGeometry args={[1.2, 1.55, 0.85]} />
-        <meshStandardMaterial color={hurtFlash ? '#FFFFFF' : palette.hull} metalness={0.75} roughness={0.28} />
+      <mesh position={[-0.86, 2.08, 0]} castShadow>
+        <boxGeometry args={[0.52, 0.45, 0.72]} />
+        <meshStandardMaterial {...metalMat} color={palette.accent} metalness={0.85} roughness={0.24} />
+      </mesh>
+      <mesh position={[0.86, 2.08, 0]} castShadow>
+        <boxGeometry args={[0.52, 0.45, 0.72]} />
+        <meshStandardMaterial {...metalMat} color={palette.accent} metalness={0.85} roughness={0.24} />
       </mesh>
       {/* Chest Chrono Core */}
       <mesh position={[0, 1.65, 0.45]}>
         <octahedronGeometry args={[0.28, 0]} />
         <meshStandardMaterial color={coreColor} emissive={coreColor} emissiveIntensity={isVulnerable ? 3.2 : 1.8} />
       </mesh>
-      {/* Head Crest */}
+      {/* Sovereign Head Crest + Horns */}
       <mesh position={[0, 2.58, 0]} castShadow>
         <cylinderGeometry args={[0.26, 0.36, 0.48, 8]} />
-        <meshStandardMaterial color={palette.hull} metalness={0.85} roughness={0.2} />
+        <meshStandardMaterial {...metalMat} color={palette.hull} metalness={0.85} roughness={0.2} />
       </mesh>
+      {[-0.28, 0.28].map((x, idx) => (
+        <mesh key={idx} position={[x, 2.95, 0]} rotation={[0, 0, x > 0 ? -0.35 : 0.35]} castShadow>
+          <coneGeometry args={[0.08, 0.44, 6]} />
+          <meshStandardMaterial {...metalMat} color={palette.accent} metalness={0.9} />
+        </mesh>
+      ))}
       {/* Rotating Solar Halo Behind Boss */}
       <mesh ref={haloRef} position={[0, 1.9, -0.5]}>
-        <torusGeometry args={[1.15, 0.08, 12, 36]} />
+        <torusGeometry args={[1.22, 0.08, 12, 36]} />
         <meshStandardMaterial color={coreColor} emissive={coreColor} emissiveIntensity={1.9} metalness={0.9} roughness={0.15} />
       </mesh>
       {/* Twin Blade Arms */}
-      <group ref={leftArmRef} position={[-0.85, 1.9, 0.1]}>
-        <mesh position={[0, -0.55, 0.25]}>
-          <boxGeometry args={[0.22, 1.15, 0.26]} />
-          <meshStandardMaterial color={palette.accent} metalness={0.8} roughness={0.25} />
+      <group ref={leftArmRef} position={[-0.88, 1.9, 0.1]}>
+        <mesh position={[0, -0.58, 0.25]} castShadow>
+          <boxGeometry args={[0.24, 1.25, 0.28]} />
+          <meshStandardMaterial {...metalMat} color={palette.accent} metalness={0.82} roughness={0.25} />
         </mesh>
       </group>
-      <group ref={rightArmRef} position={[0.85, 1.9, 0.1]}>
-        <mesh position={[0, -0.55, 0.25]}>
-          <boxGeometry args={[0.22, 1.15, 0.26]} />
-          <meshStandardMaterial color={palette.accent} metalness={0.8} roughness={0.25} />
+      <group ref={rightArmRef} position={[0.88, 1.9, 0.1]}>
+        <mesh position={[0, -0.58, 0.25]} castShadow>
+          <boxGeometry args={[0.24, 1.25, 0.28]} />
+          <meshStandardMaterial {...metalMat} color={palette.accent} metalness={0.82} roughness={0.25} />
         </mesh>
       </group>
       <pointLight color={coreColor} intensity={activated ? 12 : 4} distance={9} position={[0, 1.9, 0.6]} />
-    </group>
+    </>
+  );
+
+  return (
+    <RigidBody
+      ref={bossBodyRef}
+      type="kinematicPosition"
+      position={position}
+      colliders={false}
+    >
+      <CapsuleCollider args={[1.05, 0.72]} position={[0, 1.8, 0]} friction={0.2} restitution={0} />
+      <group ref={bossRef}>
+        {/* Floating Overhead World-Space HP Bar */}
+        {activated && (
+          <group position={[0, 3.4, 0]}>
+            <mesh>
+              <planeGeometry args={[1.6, 0.14]} />
+              <meshBasicMaterial color="#050814" transparent opacity={0.85} side={THREE.DoubleSide} />
+            </mesh>
+            <mesh position={[-(1 - hpFraction) * 0.76, 0, 0.01]} scale={[Math.max(0.01, hpFraction), 1, 1]}>
+              <planeGeometry args={[1.52, 0.09]} />
+              <meshBasicMaterial color={coreColor} side={THREE.DoubleSide} />
+            </mesh>
+          </group>
+        )}
+
+        {/* Telegraph Warning Ring */}
+        {telegraphMode && (
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]}>
+            <ringGeometry
+              args={[
+                telegraphMode === 'barrage' ? 5.6 : telegraphMode === 'slam' ? 4.3 : 2.8,
+                telegraphMode === 'barrage' ? 6.2 : telegraphMode === 'slam' ? 4.8 : 3.3,
+                32
+              ]}
+            />
+            <meshBasicMaterial
+              color={telegraphMode === 'barrage' ? '#F5B942' : palette.danger}
+              transparent
+              opacity={0.62}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+        )}
+
+        {/* Expanding Temporal Barrage Shockwave Ring */}
+        <mesh ref={barrageRingRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.14, 0]} scale={[0.01, 0.01, 1]}>
+          <ringGeometry args={[0.82, 1.05, 36]} />
+          <meshBasicMaterial color="#F5B942" transparent opacity={0.85} side={THREE.DoubleSide} />
+        </mesh>
+
+        <ProductionModel
+          assetKey={bossAssetKey}
+          modelUrl={modelUrl}
+          onModelReady={handleModelReady}
+          fallback={proceduralBossFallback}
+          lodDistance={90}
+        />
+      </group>
+    </RigidBody>
   );
 }

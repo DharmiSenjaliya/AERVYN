@@ -67,7 +67,7 @@ export default function IntroCinematic({ worldId = 'world_1', onComplete = () =>
           alignSelf: 'center',
           textAlign: 'center',
           maxWidth: '680px',
-          padding: '2rem',
+          padding: 'clamp(0.75rem, 2.5vh, 2rem) clamp(1rem, 3vw, 2rem)',
           background: 'rgba(8, 11, 24, 0.75)',
           backdropFilter: 'blur(8px)',
           borderRadius: 'var(--radius-md)',

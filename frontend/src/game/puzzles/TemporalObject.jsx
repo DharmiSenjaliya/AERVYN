@@ -1,9 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { RigidBody, CylinderCollider } from '@react-three/rapier';
 import GameState from '../engine/GameState';
 import AudioSystem from '../systems/AudioSystem';
 import InteractionSystem from '../systems/InteractionSystem';
 import CombatManager from '../combat/CombatManager';
+import CollisionSystem from '../systems/CollisionSystem';
 
 /**
  * AERVYN: Echoes of Time - Reusable Temporal Puzzle Object
@@ -50,6 +52,16 @@ export default function TemporalObject({
       }
     };
 
+    CollisionSystem.registerBoxCollider(
+      `temporal_obj_${puzzleKey}`,
+      position[0] - 0.95,
+      position[0] + 0.95,
+      position[2] - 0.95,
+      position[2] + 0.95,
+      position[1],
+      position[1] + 1.6
+    );
+
     InteractionSystem.register(puzzleKey, {
       position,
       radius: 3.2,
@@ -58,6 +70,7 @@ export default function TemporalObject({
     });
 
     return () => {
+      CollisionSystem.unregisterCollider(`temporal_obj_${puzzleKey}`);
       InteractionSystem.unregister(puzzleKey);
     };
   }, [currentState, puzzleKey, position, title, isSolved, targetState, onSolved]);
@@ -106,11 +119,14 @@ export default function TemporalObject({
 
   return (
     <group position={position}>
-      {/* Pedestal Base */}
-      <mesh position={[0, 0.4, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.8, 1.0, 0.8, 16]} />
-        <meshStandardMaterial color="#0F172A" roughness={0.6} metalness={0.5} />
-      </mesh>
+      {/* Solid Pedestal Base Collider */}
+      <RigidBody type="fixed" colliders={false}>
+        <CylinderCollider args={[0.45, 0.95]} position={[0, 0.45, 0]} />
+        <mesh position={[0, 0.4, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.8, 1.0, 0.8, 16]} />
+          <meshStandardMaterial color="#0F172A" roughness={0.6} metalness={0.5} />
+        </mesh>
+      </RigidBody>
 
       {/* Rotating State Indicator Ring */}
       <mesh ref={ringRef} position={[0, 1.1, 0]} rotation={[Math.PI / 4, 0, 0]}>

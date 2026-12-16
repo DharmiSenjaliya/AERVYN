@@ -122,20 +122,91 @@ export function createProceduralCharacterClips() {
     qTrack('LeftArm', [0, 0.5], [[0.12, 0, 0.08], [0.12, 0, 0.08]])
   ]);
 
-  // 9. ATTACK
+  // 9. ATTACK (Light Attack)
   const attack = new THREE.AnimationClip('attack', 0.26, [
     qTrack('Torso', [0, 0.13, 0.26], [[0.12, -0.35, 0], [0.18, 0.42, 0], [0.05, 0, 0]]),
     qTrack('RightArm', [0, 0.13, 0.26], [[-2.1, -0.4, -0.4], [-1.5, 0.35, -0.7], [-0.3, 0, -0.1]])
   ]);
 
-  // 10. BLOCK
+  // 10. HEAVY ATTACK (Two-handed Chrono Cleave)
+  const heavy_attack = new THREE.AnimationClip('heavy_attack', 0.44, [
+    pTrack('Torso', [0, 0.18, 0.44], [[0, 0.90, 0], [0, 0.78, 0], [0, 0.85, 0]]),
+    qTrack('Torso', [0, 0.18, 0.44], [[-0.18, -0.45, 0], [0.32, 0.55, 0], [0.05, 0, 0]]),
+    qTrack('RightArm', [0, 0.18, 0.44], [[-2.65, -0.25, -0.25], [-0.45, 0.25, -0.65], [-0.15, 0, -0.05]]),
+    qTrack('LeftArm', [0, 0.18, 0.44], [[-2.35, 0.25, 0.25], [-0.45, -0.25, 0.55], [-0.1, 0, 0.05]])
+  ]);
+
+  // 11. BLOCK
   const block = new THREE.AnimationClip('block', 0.35, [
     qTrack('Torso', [0, 0.35], [[-0.08, 0, 0], [-0.08, 0, 0]]),
     qTrack('LeftArm', [0, 0.35], [[-1.45, 0.35, -0.35], [-1.45, 0.35, -0.35]]),
     qTrack('RightArm', [0, 0.35], [[-1.45, -0.35, 0.35], [-1.45, -0.35, 0.35]])
   ]);
 
-  return { idle, walk, run, jump, fall, land, turn, interact, attack, block };
+  // 12. DODGE (Chrono Dash Evasion)
+  const dodge = new THREE.AnimationClip('dodge', 0.3, [
+    pTrack('Torso', [0, 0.14, 0.3], [[0, 0.82, 0], [0, 0.66, 0], [0, 0.85, 0]]),
+    qTrack('Torso', [0, 0.14, 0.3], [[0.35, 0, 0.12], [0.48, 0, 0.18], [0.08, 0, 0]]),
+    qTrack('LeftLeg', [0, 0.14, 0.3], [[0.45, 0, 0], [0.75, 0, 0], [0, 0, 0]]),
+    qTrack('RightLeg', [0, 0.14, 0.3], [[-0.55, 0, 0], [-0.75, 0, 0], [0, 0, 0]]),
+    qTrack('Cape', [0, 0.15, 0.3], [[0.75, 0, 0], [0.95, 0, 0], [0.25, 0, 0]])
+  ]);
+
+  // 13. HIT REACTION
+  const hit = new THREE.AnimationClip('hit', 0.28, [
+    pTrack('Torso', [0, 0.1, 0.28], [[0, 0.85, 0], [0, 0.81, -0.05], [0, 0.85, 0]]),
+    qTrack('Torso', [0, 0.1, 0.28], [[-0.12, 0.15, 0], [-0.28, -0.18, 0.08], [0, 0, 0]]),
+    qTrack('LeftArm', [0, 0.1, 0.28], [[0.2, 0, 0.25], [0.55, 0, 0.48], [0, 0, 0.05]]),
+    qTrack('RightArm', [0, 0.1, 0.28], [[0.2, 0, -0.25], [0.55, 0, -0.48], [0, 0, -0.05]])
+  ]);
+
+  // 14. DEATH (Defeat Collapse)
+  const death = new THREE.AnimationClip('death', 0.75, [
+    pTrack('Torso', [0, 0.35, 0.75], [[0, 0.85, 0], [0, 0.48, 0], [0, 0.18, 0]]),
+    qTrack('Torso', [0, 0.35, 0.75], [[0, 0, 0], [0.65, 0.15, 0.2], [1.45, 0.2, 0.3]]),
+    qTrack('LeftArm', [0, 0.75], [[0, 0, 0.2], [0.4, 0, 0.85]]),
+    qTrack('RightArm', [0, 0.75], [[0, 0, -0.2], [0.4, 0, -0.85]])
+  ]);
+
+  return {
+    idle,
+    walk,
+    run,
+    jump,
+    fall,
+    land,
+    turn,
+    interact,
+    attack,
+    heavy_attack,
+    block,
+    dodge,
+    hit,
+    death
+  };
+}
+
+export function resolveExternalClipKey(clipName = '') {
+  const key = String(clipName).toLowerCase();
+  if (key.includes('heavy') || key.includes('smash') || key.includes('cleave')) return 'heavy_attack';
+  if (key.includes('dodge') || key.includes('roll') || key.includes('evade') || key.includes('dash')) return 'dodge';
+  if (key.includes('death') || key.includes('die') || key.includes('defeat') || key.includes('ko')) return 'death';
+  if (key.includes('hit') || key.includes('hurt') || key.includes('impact') || key.includes('damage')) return 'hit';
+  if (key.includes('block') || key.includes('guard') || key.includes('shield')) return 'block';
+  if (key.includes('attack') || key.includes('slash') || key.includes('strike') || key.includes('punch')) return 'attack';
+  if (key.includes('interact') || key.includes('use') || key.includes('activate')) return 'interact';
+  if (key.includes('talk') || key.includes('speak')) return 'talk';
+  if (key.includes('slam')) return 'slam';
+  if (key.includes('barrage') || key.includes('cast') || key.includes('shockwave')) return 'barrage';
+  if (key.includes('enrage') || key.includes('roar')) return 'enrage';
+  if (key.includes('run') || key.includes('sprint') || key.includes('chase')) return 'run';
+  if (key.includes('walk') || key.includes('patrol')) return 'walk';
+  if (key.includes('jump') || key.includes('leap')) return 'jump';
+  if (key.includes('fall')) return 'fall';
+  if (key.includes('land')) return 'land';
+  if (key.includes('turn')) return 'turn';
+  if (key.includes('idle') || key.includes('stand') || key.includes('breath')) return 'idle';
+  return null;
 }
 
 export class CharacterAnimationMixer {
@@ -150,20 +221,17 @@ export class CharacterAnimationMixer {
 
     if (Array.isArray(externalClips) && externalClips.length > 0) {
       for (const clip of externalClips) {
-        const key = String(clip.name || '').toLowerCase();
-        if (key.includes('idle')) clipMap.idle = clip;
-        else if (key.includes('run') || key.includes('sprint')) clipMap.run = clip;
-        else if (key.includes('walk')) clipMap.walk = clip;
-        else if (key.includes('jump')) clipMap.jump = clip;
-        else if (key.includes('fall')) clipMap.fall = clip;
-        else if (key.includes('land')) clipMap.land = clip;
-        else if (key.includes('turn')) clipMap.turn = clip;
+        const mapped = resolveExternalClipKey(clip.name);
+        if (mapped && Object.prototype.hasOwnProperty.call(clipMap, mapped)) {
+          clipMap[mapped] = clip;
+        }
       }
     }
 
+    const oneShotStates = new Set(['land', 'attack', 'heavy_attack', 'dodge', 'hit', 'death']);
     for (const [name, clip] of Object.entries(clipMap)) {
       const action = this.mixer.clipAction(clip);
-      if (name === 'land' || name === 'attack') {
+      if (oneShotStates.has(name)) {
         action.setLoop(THREE.LoopOnce, 1);
         action.clampWhenFinished = true;
       } else {
@@ -207,9 +275,88 @@ export class CharacterAnimationMixer {
       turn: 0.1,
       interact: 0.1,
       attack: 0.06,
-      block: 0.1
+      heavy_attack: 0.08,
+      block: 0.1,
+      dodge: 0.05,
+      hit: 0.05,
+      death: 0.12
     };
     this.transitionTo(stateName, fadeMap[stateName] ?? 0.15);
+    this.mixer.update(Math.min(delta, 0.05));
+  }
+
+  dispose() {
+    this.mixer.stopAllAction();
+    this.mixer.uncacheRoot(this.root);
+    this.actions = {};
+  }
+}
+
+/**
+ * Lightweight External GLTF Clip Driver for NPCs, Enemies, and Bosses.
+ * Maps loaded GLB animation clips smoothly with crossfades and handles disposal cleanly.
+ */
+export class EntityAnimationDriver {
+  constructor(rootObject, clips = []) {
+    this.root = rootObject;
+    this.mixer = new THREE.AnimationMixer(rootObject);
+    this.actions = {};
+    this.currentState = null;
+
+    const oneShotStates = new Set(['attack', 'heavy_attack', 'hit', 'death', 'interact', 'slam', 'cleave']);
+    if (Array.isArray(clips)) {
+      for (const clip of clips) {
+        const mapped = resolveExternalClipKey(clip.name) || String(clip.name || '').toLowerCase();
+        if (!mapped || this.actions[mapped]) continue;
+        const action = this.mixer.clipAction(clip);
+        if (oneShotStates.has(mapped)) {
+          action.setLoop(THREE.LoopOnce, 1);
+          action.clampWhenFinished = true;
+        } else {
+          action.setLoop(THREE.LoopRepeat, Infinity);
+        }
+        this.actions[mapped] = action;
+      }
+    }
+
+    this.transitionTo('idle', 0);
+  }
+
+  hasActions() {
+    return Object.keys(this.actions).length > 0;
+  }
+
+  transitionTo(stateName = 'idle', fadeDuration = 0.16) {
+    const aliasFallbacks = {
+      patrol: ['walk', 'idle'],
+      chase: ['run', 'walk', 'idle'],
+      talk: ['talk', 'interact', 'idle'],
+      slam: ['slam', 'heavy_attack', 'attack', 'idle'],
+      cleave: ['cleave', 'heavy_attack', 'attack', 'idle'],
+      barrage: ['barrage', 'interact', 'attack', 'idle'],
+      enrage: ['enrage', 'attack', 'idle']
+    };
+    const candidates = [stateName, ...(aliasFallbacks[stateName] || []), 'idle'];
+    const resolved = candidates.find((k) => Boolean(this.actions[k]));
+    if (!resolved || this.currentState === resolved) return;
+
+    const nextAction = this.actions[resolved];
+    const prevAction = this.currentState ? this.actions[this.currentState] : null;
+    nextAction.reset();
+    nextAction.enabled = true;
+    nextAction.setEffectiveWeight(1);
+    nextAction.play();
+
+    if (prevAction && prevAction !== nextAction && fadeDuration > 0) {
+      nextAction.crossFadeFrom(prevAction, fadeDuration, false);
+    } else if (prevAction && prevAction !== nextAction) {
+      prevAction.stop();
+    }
+    this.currentState = resolved;
+  }
+
+  update(delta, stateName = 'idle') {
+    this.transitionTo(stateName, 0.14);
     this.mixer.update(Math.min(delta, 0.05));
   }
 

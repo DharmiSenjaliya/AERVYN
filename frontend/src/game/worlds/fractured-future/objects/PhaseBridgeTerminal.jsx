@@ -1,5 +1,6 @@
 import React, { useRef, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { RigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
 import GameState from '../../../systems/../engine/GameState';
 import InteractionSystem from '../../../systems/InteractionSystem';
@@ -45,7 +46,7 @@ export default function PhaseBridgeTerminal() {
     };
   }, []);
 
-  useFrame((state, delta) => {
+  useFrame((state) => {
     if (holoScreenRef.current) {
       holoScreenRef.current.position.y = 1.35 + Math.sin(state.clock.elapsedTime * 2.5) * 0.05;
     }
@@ -53,11 +54,13 @@ export default function PhaseBridgeTerminal() {
 
   return (
     <group position={[-12, 2, 6]}>
-      {/* Terminal Console Stand */}
-      <mesh position={[0, 0.5, 0]} castShadow>
-        <boxGeometry args={[1.2, 1.0, 0.8]} />
-        <meshStandardMaterial color="#0e172e" roughness={0.3} metalness={0.8} />
-      </mesh>
+      {/* Terminal Console Stand (Fixed Collider) */}
+      <RigidBody type="fixed" colliders="cuboid" position={[0, 0.5, 0]}>
+        <mesh castShadow>
+          <boxGeometry args={[1.2, 1.0, 0.8]} />
+          <meshStandardMaterial color="#0e172e" roughness={0.3} metalness={0.8} />
+        </mesh>
+      </RigidBody>
 
       {/* Cyber Inset Stripe */}
       <mesh position={[0, 0.5, 0.42]}>
@@ -97,11 +100,11 @@ export default function PhaseBridgeTerminal() {
       />
 
       {/* =========================================================================
-          SOLID LIGHT ENERGY BRIDGE (Rendered when active)
+          SOLID LIGHT ENERGY BRIDGE (Rendered when active, with Rapier Collider)
           Spans [-12, 1.2, 4] toward Hub [0, 1.5, -4]
       ========================================================================= */}
       {active && (
-        <group position={[6, -0.7, -5]} rotation={[0, 0.85, 0]}>
+        <RigidBody type="fixed" colliders="cuboid" position={[6, -0.7, -5]} rotation={[0, 0.85, 0]} friction={0.9}>
           {/* Main Translucent Solid-Light Bridge Deck */}
           <mesh receiveShadow>
             <boxGeometry args={[3.2, 0.25, 14]} />
@@ -126,7 +129,7 @@ export default function PhaseBridgeTerminal() {
               />
             </mesh>
           ))}
-        </group>
+        </RigidBody>
       )}
     </group>
   );

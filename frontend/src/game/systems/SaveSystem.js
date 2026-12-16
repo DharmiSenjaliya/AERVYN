@@ -689,29 +689,59 @@ class SaveSystemManager {
     }
   }
 
-  // Fetch all 3 save slots overview
+  // Fetch all 3 save slots overview (hydrates local guest world unlocks cleanly offline)
   async fetchSaveSlots() {
+    const buildLocalOverview = () => ({
+      status: 'offline',
+      slots: [1, 2, 3].map((slotNum) => {
+        const readSlotWorld = (wid) => {
+          try {
+            const raw = localStorage.getItem(`aervyn_game_save_slot_${slotNum}_${wid}`);
+            return raw ? JSON.parse(raw) : null;
+          } catch {
+            return null;
+          }
+        };
+        const w1 = readSlotWorld('world_1');
+        const w2 = readSlotWorld('world_2');
+        const w3 = readSlotWorld('world_3');
+        const w4 = readSlotWorld('world_final');
+        const w1Done = Boolean(w1?.campaignCompleted || (w1?.mission?.currentStep || 1) >= (w1?.mission?.totalSteps || 10));
+        const w2Done = Boolean(w2?.campaignCompleted || (w2?.mission?.currentStep || 1) >= (w2?.mission?.totalSteps || 8));
+        const w3Done = Boolean(w3?.campaignCompleted || (w3?.mission?.currentStep || 1) >= (w3?.mission?.totalSteps || 7));
+        const completedCount = [w1Done, w2Done, w3Done, Boolean(w4?.campaignCompleted)].filter(Boolean).length;
+        return {
+          slot_number: slotNum,
+          has_save: Boolean(w1 || w2 || w3 || w4),
+          active_world: w4 ? 'world_final' : w3 ? 'world_3' : w2 ? 'world_2' : 'world_1',
+          active_world_title: 'World 1: The Lost Kingdom',
+          current_mission: 'The Forgotten Awakening',
+          current_checkpoint: w1?.checkpoint?.id || 'courtyard_start',
+          total_playtime_seconds: 0,
+          total_playtime_formatted: '0h 00m',
+          completion_percentage: Math.round((completedCount / 4) * 100),
+          campaign_completed: Boolean(w4?.campaignCompleted),
+          worlds: [
+            { world_id: 'world_1', unlocked: true, is_completed: w1Done },
+            { world_id: 'world_2', unlocked: w1Done || Boolean(w2), is_completed: w2Done },
+            { world_id: 'world_3', unlocked: w2Done || Boolean(w3), is_completed: w3Done },
+            { world_id: 'world_final', unlocked: w3Done || Boolean(w4), is_completed: Boolean(w4?.campaignCompleted) }
+          ]
+        };
+      }),
+      active_slot: this.activeSlot
+    });
+
+    if (!this.hasAuthToken()) {
+      return buildLocalOverview();
+    }
+
     try {
       const res = await api.get('/game/slots');
       return res.data;
     } catch (e) {
       console.warn('Failed to fetch save slots from backend; building local summary:', e.message);
-      return {
-        status: 'offline',
-        slots: [1, 2, 3].map((slotNum) => ({
-          slot_number: slotNum,
-          has_save: !!localStorage.getItem(`aervyn_game_save_slot_${slotNum}_world_1`),
-          active_world: 'world_1',
-          active_world_title: 'World 1: The Lost Kingdom',
-          current_mission: 'Awakening the Keystone',
-          current_checkpoint: 'courtyard_start',
-          total_playtime_seconds: 0,
-          total_playtime_formatted: '0h 00m',
-          completion_percentage: 0,
-          campaign_completed: false
-        })),
-        active_slot: this.activeSlot
-      };
+      return buildLocalOverview();
     }
   }
 

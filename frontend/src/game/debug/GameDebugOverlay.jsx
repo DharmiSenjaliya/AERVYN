@@ -44,8 +44,9 @@ export default function GameDebugOverlay() {
       <div
         style={{
           position: 'fixed',
-          bottom: '0.65rem',
-          left: '0.65rem',
+          top: '0.45rem',
+          left: '50%',
+          transform: 'translateX(-50%)',
           zIndex: 950,
           pointerEvents: 'auto'
         }}
@@ -79,6 +80,7 @@ export default function GameDebugOverlay() {
 
   return (
     <div
+      data-testid="aervyn-dev-profiler"
       style={{
         position: 'fixed',
         top: '4.6rem',

@@ -94,6 +94,14 @@ function useThirdPersonCameraLoop({ targetRef, castObstructionRay = null }) {
 
     if (!initializedRef.current) {
       currentTargetPos.current.set(targetX, targetY, targetZ);
+      const initDist = distanceRef.current;
+      const hDist = initDist * Math.cos(angles.current.pitch);
+      const vDist = initDist * Math.sin(angles.current.pitch);
+      currentCamPos.current.set(
+        targetX + hDist * Math.sin(angles.current.yaw),
+        targetY + vDist,
+        targetZ + hDist * Math.cos(angles.current.yaw)
+      );
       initializedRef.current = true;
     } else {
       // Stable camera during jumping: horizontal follows briskly, vertical smooths jumps & landings
@@ -113,8 +121,8 @@ function useThirdPersonCameraLoop({ targetRef, castObstructionRay = null }) {
     let idealY = currentTargetPos.current.y + verticalDist;
     const idealZ = currentTargetPos.current.z + horizontalDist * Math.cos(angles.current.yaw);
 
-    // Ground clearance clamp
-    const minFloorY = Math.max(0.65, tempWorldPos.current.y + 0.35);
+    // Ground clearance clamp relative to character elevation (supports Underground Crypt & Sky Islands)
+    const minFloorY = tempWorldPos.current.y + 0.35;
     if (idealY < minFloorY) idealY = minFloorY;
 
     tempIdealCamPos.current.set(idealX, idealY, idealZ);
@@ -201,7 +209,7 @@ function StandardThirdPersonCamera({ targetRef }) {
   return null;
 }
 
-export default function ThirdPersonCamera({ targetRef, physicsMode = 'kinematic' }) {
+export default function ThirdPersonCamera({ targetRef, physicsMode = 'rapier' }) {
   if (physicsMode === 'rapier') {
     return <RapierThirdPersonCamera targetRef={targetRef} />;
   }

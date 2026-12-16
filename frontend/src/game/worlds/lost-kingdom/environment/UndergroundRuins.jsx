@@ -22,6 +22,8 @@ export default function UndergroundRuins() {
     CollisionSystem.registerBoxCollider('crypt_wall_east', 42.5, 44.5, -26, -7, -3.5, 3.5);
     CollisionSystem.registerBoxCollider('crypt_wall_south', 32.0, 44.5, -8.5, -6.5, -3.5, 3.5);
     CollisionSystem.registerBoxCollider('crypt_wall_north', 32.0, 44.5, -26.5, -24.5, -3.5, 3.5);
+    CollisionSystem.registerBoxCollider('crypt_wall_west_north', 32.2, 33.4, -25.8, -14.5, -3.5, 3.5);
+    CollisionSystem.registerBoxCollider('crypt_wall_west_south', 32.2, 33.4, -9.5, -6.5, -3.5, 3.5);
 
     InteractionSystem.register('crypt_clue_tablet', {
       position: [34.2, -2.8, -14.8],
@@ -54,6 +56,8 @@ export default function UndergroundRuins() {
       CollisionSystem.unregisterCollider('crypt_wall_east');
       CollisionSystem.unregisterCollider('crypt_wall_south');
       CollisionSystem.unregisterCollider('crypt_wall_north');
+      CollisionSystem.unregisterCollider('crypt_wall_west_north');
+      CollisionSystem.unregisterCollider('crypt_wall_west_south');
       InteractionSystem.unregister('crypt_clue_tablet');
     };
   }, []);

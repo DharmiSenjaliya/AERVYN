@@ -11,6 +11,7 @@ import MusicManager from '../audio/MusicManager';
 import AmbientManager from '../audio/AmbientManager';
 import VoiceManager from '../audio/VoiceManager';
 import SFXManager from '../audio/SFXManager';
+import SpatialAudioManager from '../audio/SpatialAudioManager';
 
 class AudioSystemManager {
   getContext() {
@@ -21,6 +22,20 @@ class AudioSystemManager {
     AudioManager.init();
   }
 
+  isMuted() {
+    return AudioMixer.isMuted;
+  }
+
+  getMasterVolume() {
+    if (AudioMixer.isMuted) return 0;
+    return AudioMixer.getChannelVolume('master');
+  }
+
+  getAmbientVolume() {
+    if (AudioMixer.isMuted) return 0;
+    return AudioMixer.getChannelVolume('ambient');
+  }
+
   getSfxVolume() {
     if (AudioMixer.isMuted) return 0;
     return AudioMixer.getChannelVolume('sfx');
@@ -29,6 +44,21 @@ class AudioSystemManager {
   getMusicVolume() {
     if (AudioMixer.isMuted) return 0;
     return AudioMixer.getChannelVolume('music');
+  }
+
+  pause() {
+    MusicManager.stop(0.2);
+    AmbientManager.stopAmbience(0.2);
+    return AudioMixer.suspend();
+  }
+
+  resume() {
+    return AudioMixer.resume();
+  }
+
+  createSpatialPanner(position, maxDist = 24, rolloff = 1.6) {
+    const ctx = this.getContext();
+    return SpatialAudioManager.createPanner(ctx, position, maxDist, rolloff);
   }
 
   setMuted(muted) { AudioManager.setMuted(muted); }

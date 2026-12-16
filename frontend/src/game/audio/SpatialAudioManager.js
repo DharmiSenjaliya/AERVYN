@@ -4,6 +4,7 @@
  * and active AudioListener orientation tracking from the active Three.js camera.
  */
 
+import * as THREE from 'three';
 import AudioMixer from './AudioMixer';
 import AudioManager from './AudioManager';
 import GameState from '../engine/GameState';
@@ -11,8 +12,8 @@ import GameState from '../engine/GameState';
 class SpatialAudioManagerSystem {
   constructor() {
     this.emitters = new Map();
-    this._tempForward = { x: 0, y: 0, z: -1 };
-    this._tempUp = { x: 0, y: 1, z: 0 };
+    this._tempForward = new THREE.Vector3(0, 0, -1);
+    this._tempUp = new THREE.Vector3(0, 1, 0);
   }
 
   registerEmitter(id, metadata = {}) {

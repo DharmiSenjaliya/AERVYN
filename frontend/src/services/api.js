@@ -72,7 +72,13 @@ api.interceptors.response.use(
 
     // Broadcast non-validation critical errors for optional UI recovery toast (never expose raw stack traces)
     if (typeof window !== 'undefined' && ['network', 'timeout', 'server', 'maintenance'].includes(errorKind)) {
-      const isBackgroundPoll = error.config?.url?.includes('/config/') || error.config?.url?.includes('/demo/telemetry');
+      const url = error.config?.url || '';
+      const isBackgroundPoll =
+        url.includes('/config/') ||
+        url.includes('/localization/') ||
+        url.includes('/analytics/') ||
+        url.includes('/demo/telemetry') ||
+        (!localStorage.getItem('aervyn_token') && url.includes('/game/slots'));
       if (!isBackgroundPoll) {
         window.dispatchEvent(
           new CustomEvent('aervyn:api-error', {

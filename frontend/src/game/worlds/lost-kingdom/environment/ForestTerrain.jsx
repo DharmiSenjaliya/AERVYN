@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { RigidBody, CylinderCollider } from '@react-three/rapier';
 import * as THREE from 'three';
@@ -17,6 +17,10 @@ const seeded = (seed) => {
  */
 export default function ForestTerrain() {
   const particlesRef = useRef();
+  const trunkInstRef = useRef();
+  const lowerCanopyInstRef = useRef();
+  const upperCanopyInstRef = useRef();
+  const shrubInstRef = useRef();
   const graphics = useGraphicsSettings();
 
   const grassProps = usePBRMaterialProps('grassTerrain', [22, 22]);
@@ -98,6 +102,43 @@ export default function ForestTerrain() {
     []
   );
 
+  // Batch tree trunks, canopies, and shrubs into 4 GPU instancedMesh draw calls
+  useEffect(() => {
+    const dummy = new THREE.Object3D();
+    if (trunkInstRef.current && lowerCanopyInstRef.current && upperCanopyInstRef.current) {
+      treeLocations.forEach(([x, z, scale], i) => {
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(scale, scale, scale);
+
+        dummy.position.set(x, 2 * scale, z);
+        dummy.updateMatrix();
+        trunkInstRef.current.setMatrixAt(i, dummy.matrix);
+
+        dummy.position.set(x, 4.8 * scale, z);
+        dummy.updateMatrix();
+        lowerCanopyInstRef.current.setMatrixAt(i, dummy.matrix);
+
+        dummy.position.set(x, 7.2 * scale, z);
+        dummy.updateMatrix();
+        upperCanopyInstRef.current.setMatrixAt(i, dummy.matrix);
+      });
+      trunkInstRef.current.instanceMatrix.needsUpdate = true;
+      lowerCanopyInstRef.current.instanceMatrix.needsUpdate = true;
+      upperCanopyInstRef.current.instanceMatrix.needsUpdate = true;
+    }
+
+    if (shrubInstRef.current) {
+      shrubs.forEach(([x, z, s], i) => {
+        dummy.position.set(x, 0.35 * s, z);
+        dummy.rotation.set(0, (i * 0.7) % (Math.PI * 2), 0);
+        dummy.scale.set(1.2 * s, 0.7 * s, 1.1 * s);
+        dummy.updateMatrix();
+        shrubInstRef.current.setMatrixAt(i, dummy.matrix);
+      });
+      shrubInstRef.current.instanceMatrix.needsUpdate = true;
+    }
+  }, [treeLocations, shrubs]);
+
   const mountains = useMemo(
     () => [
       { pos: [-48, 19, -62], args: [30, 42, 7], rotY: -0.2 },
@@ -127,36 +168,37 @@ export default function ForestTerrain() {
         </mesh>
       ))}
 
-      {/* Pine Trees with Physical Trunk Colliders & PBR Wood/Foliage */}
+      {/* Pine Trees: Physical Rapier Trunk Colliders + GPU Instanced Visuals */}
       {treeLocations.map(([x, z, scale], i) => (
         <RigidBody key={`tree-${i}`} type="fixed" position={[x, 0, z]} colliders={false}>
           <CylinderCollider args={[2.5 * scale, 0.52 * scale]} position={[0, 2.5 * scale, 0]} />
-          <group scale={[scale, scale, scale]}>
-            <mesh position={[0, 2, 0]} castShadow receiveShadow>
-              <cylinderGeometry args={[0.3, 0.5, 4, 8]} />
-              <meshStandardMaterial {...woodProps} color="#8B6B4F" />
-            </mesh>
-            <mesh position={[0, 4.8, 0]} castShadow receiveShadow>
-              <coneGeometry args={[2.5, 4, 8]} />
-              <meshStandardMaterial color="#25543E" roughness={0.85} />
-            </mesh>
-            <mesh position={[0, 7.2, 0]} castShadow receiveShadow>
-              <coneGeometry args={[1.8, 3.5, 8]} />
-              <meshStandardMaterial color="#2E674C" roughness={0.84} />
-            </mesh>
-          </group>
         </RigidBody>
       ))}
+      <instancedMesh ref={trunkInstRef} args={[null, null, treeLocations.length]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.3, 0.5, 4, 8]} />
+        <meshStandardMaterial {...woodProps} color="#8B6B4F" />
+      </instancedMesh>
+      <instancedMesh ref={lowerCanopyInstRef} args={[null, null, treeLocations.length]} castShadow receiveShadow>
+        <coneGeometry args={[2.5, 4, 8]} />
+        <meshStandardMaterial color="#25543E" roughness={0.85} />
+      </instancedMesh>
+      <instancedMesh ref={upperCanopyInstRef} args={[null, null, treeLocations.length]} castShadow receiveShadow>
+        <coneGeometry args={[1.8, 3.5, 8]} />
+        <meshStandardMaterial color="#2E674C" roughness={0.84} />
+      </instancedMesh>
 
-      {/* Forest Shrubs & Undergrowth */}
+      {/* Forest Shrubs: Physical Rapier Colliders + GPU Instanced Visuals */}
       {shrubs.map(([x, z, s], i) => (
         <RigidBody key={`shrub-${i}`} type="fixed" colliders="cuboid" position={[x, 0.35 * s, z]}>
-          <mesh scale={[1.2 * s, 0.7 * s, 1.1 * s]} castShadow receiveShadow>
-            <dodecahedronGeometry args={[0.7, 0]} />
-            <meshStandardMaterial color="#2E5F42" roughness={0.9} />
+          <mesh visible={false} scale={[1.2 * s, 0.7 * s, 1.1 * s]}>
+            <boxGeometry args={[1.1, 1.1, 1.1]} />
           </mesh>
         </RigidBody>
       ))}
+      <instancedMesh ref={shrubInstRef} args={[null, null, shrubs.length]} castShadow receiveShadow>
+        <dodecahedronGeometry args={[0.7, 0]} />
+        <meshStandardMaterial color="#2E5F42" roughness={0.9} />
+      </instancedMesh>
 
       {/* Sunlight Pollen & Firefly Motes */}
       <points ref={particlesRef}>

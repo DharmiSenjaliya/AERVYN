@@ -6,6 +6,7 @@ use App\Models\ApplicationError;
 use App\Models\AdminActivityLog;
 use App\Models\SupportTicket;
 use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -13,6 +14,8 @@ use Tests\TestCase;
 
 class OperationsAndSupportTest extends TestCase
 {
+    use DatabaseTransactions;
+
     public function test_health_endpoint_returns_safe_fields_without_secrets(): void
     {
         $res = $this->getJson('/api/health');

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import EnemyEntity from './EnemyEntity';
@@ -22,19 +22,11 @@ export default function EncounterManager({
   encounterTitle = 'Temporal Breach'
 }) {
   const [isActive, setIsActive] = useState(false);
-  const [isCompleted, setIsCompleted] = useState(false);
-  const [aliveEnemies, setAliveEnemies] = useState([]);
+  const [isCompleted, setIsCompleted] = useState(() =>
+    (GameState.getState().defeatedEncounters || []).includes(encounterId)
+  );
+  const [, setAliveEnemies] = useState(() => enemies.map((e) => e.id));
   const hasTriggeredRef = useRef(false);
-
-  // Check if already completed in persistent state
-  useEffect(() => {
-    const defeated = GameState.getState().defeatedEncounters || [];
-    if (defeated.includes(encounterId)) {
-      setIsCompleted(true);
-    } else {
-      setAliveEnemies(enemies.map((e) => e.id));
-    }
-  }, [encounterId, enemies]);
 
   // Proximity activation loop
   useFrame(() => {
@@ -116,24 +108,26 @@ export default function EncounterManager({
   }
 
   return (
-    <group position={triggerPosition}>
+    <group name={`encounter_${encounterId}`}>
       {/* Visual Proximity Marker before activation */}
       {!isActive && (
-        <group position={[0, 0.05, 0]}>
-          <mesh rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[triggerRadius - 0.2, triggerRadius, 32]} />
-            <meshBasicMaterial
-              color="#F5B942"
-              transparent
-              opacity={0.25}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-          <pointLight color="#F5B942" intensity={2} distance={triggerRadius} />
+        <group position={triggerPosition}>
+          <group position={[0, 0.05, 0]}>
+            <mesh rotation={[-Math.PI / 2, 0, 0]}>
+              <ringGeometry args={[triggerRadius - 0.2, triggerRadius, 32]} />
+              <meshBasicMaterial
+                color="#F5B942"
+                transparent
+                opacity={0.25}
+                side={THREE.DoubleSide}
+              />
+            </mesh>
+            <pointLight color="#F5B942" intensity={2} distance={triggerRadius} />
+          </group>
         </group>
       )}
 
-      {/* Render Active Enemies */}
+      {/* Render Active Enemies in World Coordinates */}
       {isActive &&
         enemies.map((enemy) => (
           <EnemyEntity
@@ -142,6 +136,7 @@ export default function EncounterManager({
             type={enemy.type}
             initialPosition={enemy.position}
             patrolRadius={enemy.patrolRadius || 4.0}
+            bounds={enemy.bounds || null}
             onDefeated={handleEnemyDefeated}
           />
         ))}

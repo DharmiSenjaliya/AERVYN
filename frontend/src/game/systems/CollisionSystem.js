@@ -9,6 +9,25 @@ class CollisionSystemManager {
   constructor() {
     this.colliders = [];
     this.platforms = [];
+    this.defaultBounds = { minX: -48, maxX: 48, minZ: -95, maxZ: 45 };
+    this.worldBounds = { ...this.defaultBounds };
+  }
+
+  setWorldBounds(bounds = null) {
+    if (!bounds) {
+      this.worldBounds = { ...this.defaultBounds };
+      return;
+    }
+    this.worldBounds = {
+      minX: Number.isFinite(bounds.minX) ? bounds.minX : this.defaultBounds.minX,
+      maxX: Number.isFinite(bounds.maxX) ? bounds.maxX : this.defaultBounds.maxX,
+      minZ: Number.isFinite(bounds.minZ) ? bounds.minZ : this.defaultBounds.minZ,
+      maxZ: Number.isFinite(bounds.maxZ) ? bounds.maxZ : this.defaultBounds.maxZ
+    };
+  }
+
+  resetWorldBounds() {
+    this.worldBounds = { ...this.defaultBounds };
   }
 
   /**
@@ -94,41 +113,52 @@ class CollisionSystemManager {
   }
 
   /**
-   * Resolve horizontal character movement against 3D obstacle AABBs with smooth sliding
+   * Resolve horizontal character/enemy movement against 3D obstacle AABBs with smooth multi-pass sliding
    */
-  resolveMovement(currX, currZ, targetX, targetZ, radius = 0.5, playerY = 0) {
-    let resolvedX = Math.max(-48, Math.min(48, targetX));
-    let resolvedZ = Math.max(-95, Math.min(45, targetZ));
+  resolveMovement(currX, currZ, targetX, targetZ, radius = 0.5, playerY = 0, customBounds = null) {
+    const activeBounds = customBounds || this.worldBounds || this.defaultBounds;
+    let resolvedX = Math.max(activeBounds.minX, Math.min(activeBounds.maxX, targetX));
+    let resolvedZ = Math.max(activeBounds.minZ, Math.min(activeBounds.maxZ, targetZ));
     const playerHeight = 1.8;
 
-    for (const box of this.colliders) {
-      // Skip obstacles strictly above or below the player's vertical capsule
-      if (playerY >= (box.maxY ?? 10) || playerY + playerHeight <= (box.minY ?? 0)) {
-        continue;
-      }
+    for (let pass = 0; pass < 2; pass++) {
+      for (const box of this.colliders) {
+        // Skip obstacles strictly above or below the entity's vertical capsule
+        if (playerY >= (box.maxY ?? 10) || playerY + playerHeight <= (box.minY ?? 0)) {
+          continue;
+        }
 
-      // Nearest point on AABB to proposed circle center
-      const closestX = Math.max(box.minX, Math.min(resolvedX, box.maxX));
-      const closestZ = Math.max(box.minZ, Math.min(resolvedZ, box.maxZ));
-      const dx = resolvedX - closestX;
-      const dz = resolvedZ - closestZ;
-      const distSq = dx * dx + dz * dz;
+        // Nearest point on AABB to proposed circle center
+        const closestX = Math.max(box.minX, Math.min(resolvedX, box.maxX));
+        const closestZ = Math.max(box.minZ, Math.min(resolvedZ, box.maxZ));
+        const dx = resolvedX - closestX;
+        const dz = resolvedZ - closestZ;
+        const distSq = dx * dx + dz * dz;
 
-      if (distSq < radius * radius) {
-        if (distSq > 0.00001) {
-          const dist = Math.sqrt(distSq);
-          const overlap = radius - dist;
-          resolvedX += (dx / dist) * overlap;
-          resolvedZ += (dz / dist) * overlap;
-        } else {
-          // Center inside box fallback: push back along axis with smallest penetration
-          if (currX + radius > box.minX && currX - radius < box.maxX) {
-            resolvedZ = currZ;
+        if (distSq < radius * radius) {
+          if (distSq > 0.00001) {
+            const dist = Math.sqrt(distSq);
+            const overlap = radius - dist;
+            resolvedX += (dx / dist) * overlap;
+            resolvedZ += (dz / dist) * overlap;
           } else {
-            resolvedX = currX;
+            // Center inside box fallback: push toward nearest box edge cleanly
+            const penLeft = Math.abs(resolvedX - box.minX);
+            const penRight = Math.abs(box.maxX - resolvedX);
+            const penFront = Math.abs(resolvedZ - box.minZ);
+            const penBack = Math.abs(box.maxZ - resolvedZ);
+            const minPen = Math.min(penLeft, penRight, penFront, penBack);
+
+            if (minPen === penLeft) resolvedX = box.minX - radius;
+            else if (minPen === penRight) resolvedX = box.maxX + radius;
+            else if (minPen === penFront) resolvedZ = box.minZ - radius;
+            else resolvedZ = box.maxZ + radius;
           }
         }
       }
+
+      resolvedX = Math.max(activeBounds.minX, Math.min(activeBounds.maxX, resolvedX));
+      resolvedZ = Math.max(activeBounds.minZ, Math.min(activeBounds.maxZ, resolvedZ));
     }
 
     return { x: resolvedX, z: resolvedZ };

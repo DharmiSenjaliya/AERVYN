@@ -1,133 +1,53 @@
-import React, { createContext, useContext, useState, useRef, useEffect } from 'react';
+/* eslint-disable react-refresh/only-export-components */
+import { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import AudioSettings from '../game/audio/AudioSettings';
+import { createAudioContextBridge, normalizeUnitVolume } from '../game/audio/AudioContextBridge';
 
 const AudioContextState = createContext(null);
 
 export function AudioProvider({ children }) {
-  const [muted, setMuted] = useState(false);
-  const [sfxVolume, setSfxVolume] = useState(0.8);
-  const [musicVolume, setMusicVolume] = useState(0.5);
-  const audioCtxRef = useRef(null);
+  const [audioState, setAudioState] = useState(() => createAudioContextBridge().snapshot);
 
-  // Initialize Web Audio Context lazily on first user interaction
-  const getAudioContext = () => {
-    if (!audioCtxRef.current) {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) {
-        audioCtxRef.current = new AudioCtx();
-      }
-    }
-    if (audioCtxRef.current && audioCtxRef.current.state === 'suspended') {
-      audioCtxRef.current.resume();
-    }
-    return audioCtxRef.current;
-  };
+  useEffect(() => {
+    const syncFromSettings = (next) => {
+      setAudioState({
+        muted: Boolean(next.muted),
+        masterVolume: normalizeUnitVolume(next.masterVolume, 0.8),
+        sfxVolume: normalizeUnitVolume(next.sfxVolume, 0.8),
+        musicVolume: normalizeUnitVolume(next.musicVolume, 0.6),
+        ambientVolume: normalizeUnitVolume(next.ambientVolume, 0.7)
+      });
+    };
 
-  // Play synthesized UI click sound
-  const playClick = () => {
-    if (muted) return;
-    try {
-      const ctx = getAudioContext();
-      if (!ctx) return;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
+    syncFromSettings(AudioSettings.getSettings());
+    const unsub = AudioSettings.subscribe(syncFromSettings);
+    return unsub;
+  }, []);
 
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(800, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + 0.08);
-
-      gain.gain.setValueAtTime(0.15 * sfxVolume, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc.start();
-      osc.stop(ctx.currentTime + 0.08);
-    } catch {
-      // Audio autoplay policy guard
-    }
-  };
-
-  // Play synthesized Portal Resonance sound
-  const playPortal = () => {
-    if (muted) return;
-    try {
-      const ctx = getAudioContext();
-      if (!ctx) return;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(120, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(480, ctx.currentTime + 0.6);
-      osc.frequency.exponentialRampToValueAtTime(240, ctx.currentTime + 1.2);
-
-      gain.gain.setValueAtTime(0.01, ctx.currentTime);
-      gain.gain.linearRampToValueAtTime(0.2 * sfxVolume, ctx.currentTime + 0.4);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.2);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc.start();
-      osc.stop(ctx.currentTime + 1.2);
-    } catch {
-      // guard
-    }
-  };
-
-  // Play synthesized Time Shift Warp sound
-  const playTimeShift = () => {
-    if (muted) return;
-    try {
-      const ctx = getAudioContext();
-      if (!ctx) return;
-
-      const osc1 = ctx.createOscillator();
-      const osc2 = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc1.type = 'triangle';
-      osc2.type = 'sine';
-
-      osc1.frequency.setValueAtTime(440, ctx.currentTime);
-      osc1.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.5);
-      osc1.frequency.exponentialRampToValueAtTime(220, ctx.currentTime + 1.5);
-
-      osc2.frequency.setValueAtTime(220, ctx.currentTime);
-      osc2.frequency.exponentialRampToValueAtTime(660, ctx.currentTime + 0.8);
-      osc2.frequency.exponentialRampToValueAtTime(110, ctx.currentTime + 1.5);
-
-      gain.gain.setValueAtTime(0.01, ctx.currentTime);
-      gain.gain.linearRampToValueAtTime(0.25 * sfxVolume, ctx.currentTime + 0.3);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.5);
-
-      osc1.connect(gain);
-      osc2.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc1.start();
-      osc2.start();
-      osc1.stop(ctx.currentTime + 1.5);
-      osc2.stop(ctx.currentTime + 1.5);
-    } catch {
-      // guard
-    }
-  };
-
-  const toggleMute = () => setMuted((prev) => !prev);
-
-  const value = {
-    muted,
-    toggleMute,
-    sfxVolume,
-    setSfxVolume,
-    musicVolume,
-    setMusicVolume,
-    playClick,
-    playPortal,
-    playTimeShift
-  };
+  const value = useMemo(() => {
+    const bridge = createAudioContextBridge();
+    return {
+      muted: audioState.muted,
+      masterVolume: audioState.masterVolume,
+      sfxVolume: audioState.sfxVolume,
+      musicVolume: audioState.musicVolume,
+      ambientVolume: audioState.ambientVolume,
+      setMuted: bridge.setMuted,
+      toggleMute: bridge.toggleMute,
+      setMasterVolume: bridge.setMasterVolume,
+      setSfxVolume: bridge.setSfxVolume,
+      setMusicVolume: bridge.setMusicVolume,
+      setAmbientVolume: bridge.setAmbientVolume,
+      pause: bridge.pause,
+      resume: bridge.resume,
+      setMusicState: bridge.setMusicState,
+      playClick: bridge.playClick,
+      playPortal: bridge.playPortal,
+      playTimeShift: bridge.playTimeShift,
+      playSuccess: bridge.playSuccess,
+      playLevelUp: bridge.playLevelUp
+    };
+  }, [audioState]);
 
   return <AudioContextState.Provider value={value}>{children}</AudioContextState.Provider>;
 }

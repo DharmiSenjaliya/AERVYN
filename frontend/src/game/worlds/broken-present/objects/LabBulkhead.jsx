@@ -1,5 +1,6 @@
-import React, { useRef, useEffect, useState } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { RigidBody, CuboidCollider } from '@react-three/rapier';
 import GameState from '../../../engine/GameState';
 import InteractionSystem from '../../../systems/InteractionSystem';
 import AudioSystem from '../../../systems/AudioSystem';
@@ -8,22 +9,31 @@ import CollisionSystem from '../../../systems/CollisionSystem';
 /**
  * Underground Research Lab Armored Bulkhead Door (Mission 4)
  * Step 4: Channels the 3 collected Quantum Energy Cores to grant access to the subterranean lab.
+ * Uses Rapier fixed doorway frame pillars + kinematic sliding door panel.
  */
 export default function LabBulkhead({ position = [0, 0, -20] }) {
-  const doorPanelRef = useRef();
-  const [unlocked, setUnlocked] = useState(false);
-  const [openHeight, setOpenHeight] = useState(0);
+  const doorBodyRef = useRef();
+  const openHeightRef = useRef(0);
+  const [unlocked, setUnlocked] = useState(() => Boolean(GameState.getState().objects?.labBulkheadUnlocked));
 
   useEffect(() => {
-    // Register door collider barrier
-    CollisionSystem.registerBoxCollider('lab_bulkhead_barrier', -4, 4, -21, -19);
+    const [px, py, pz] = position;
+    CollisionSystem.registerBoxCollider('lab_bulkhead_left_pillar', px - 4.4, px - 2.6, pz - 0.8, pz + 0.8, py, py + 7.6);
+    CollisionSystem.registerBoxCollider('lab_bulkhead_right_pillar', px + 2.6, px + 4.4, pz - 0.8, pz + 0.8, py, py + 7.6);
+    if (!GameState.getState().objects?.labBulkheadUnlocked) {
+      CollisionSystem.registerBoxCollider('lab_bulkhead_barrier', px - 2.6, px + 2.6, pz - 0.8, pz + 0.8, py, py + 6.5);
+    }
 
     const unsub = GameState.subscribe((state) => {
-      setUnlocked(state.objects.labBulkheadUnlocked);
+      const nextUnlocked = Boolean(state.objects.labBulkheadUnlocked);
+      setUnlocked(nextUnlocked);
+      if (nextUnlocked) {
+        CollisionSystem.unregisterCollider('lab_bulkhead_barrier');
+      }
     });
 
     InteractionSystem.register('lab_bulkhead', {
-      position: [0, 0, -18.5],
+      position: [px, py, pz + 1.5],
       radius: 3.2,
       promptText: 'Inspect Lab Bulkhead',
       onInteract: () => {
@@ -38,8 +48,7 @@ export default function LabBulkhead({ position = [0, 0, -20] }) {
               labBulkheadUnlocked: true
             }
           });
-          // Remove collision barrier so player can enter
-          CollisionSystem.registerBoxCollider('lab_bulkhead_barrier', 0, 0, 0, 0);
+          CollisionSystem.unregisterCollider('lab_bulkhead_barrier');
           // Advance to Mission 5: The Time Anomaly
           GameState.advanceStep(5);
           InteractionSystem.unregister('lab_bulkhead');
@@ -54,34 +63,63 @@ export default function LabBulkhead({ position = [0, 0, -20] }) {
 
     return () => {
       unsub();
+      CollisionSystem.unregisterCollider('lab_bulkhead_left_pillar');
+      CollisionSystem.unregisterCollider('lab_bulkhead_right_pillar');
+      CollisionSystem.unregisterCollider('lab_bulkhead_barrier');
       InteractionSystem.unregister('lab_bulkhead');
     };
-  }, []);
+  }, [position]);
 
-  useFrame((_, delta) => {
-    if (unlocked && openHeight < 6.5) {
-      const next = Math.min(6.5, openHeight + delta * 3.5);
-      setOpenHeight(next);
-      if (doorPanelRef.current) {
-        doorPanelRef.current.position.y = 3.2 + next;
+  useFrame((_, rawDelta) => {
+    if (GameState.getState().currentScene !== 'playing') return;
+    const delta = Math.min(rawDelta, 0.05);
+    if (unlocked && openHeightRef.current < 6.4) {
+      openHeightRef.current = Math.min(6.4, openHeightRef.current + delta * 3.5);
+      if (doorBodyRef.current) {
+        doorBodyRef.current.setNextKinematicTranslation({
+          x: position[0],
+          y: position[1] + 3.1 + openHeightRef.current,
+          z: position[2]
+        });
       }
     }
   });
 
   return (
     <group position={position}>
-      {/* Outer Door Frame Arch */}
-      <mesh position={[0, 3.8, 0]} castShadow>
-        <boxGeometry args={[8.5, 7.6, 1.4]} />
-        <meshStandardMaterial color="#162035" roughness={0.5} metalness={0.7} />
-      </mesh>
+      {/* Left & Right Frame Pillars + Overhead Lintel (hollow doorway center!) */}
+      <RigidBody type="fixed" colliders="cuboid" position={[-3.5, 3.8, 0]}>
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[1.6, 7.6, 1.4]} />
+          <meshStandardMaterial color="#162035" roughness={0.5} metalness={0.7} />
+        </mesh>
+      </RigidBody>
+      <RigidBody type="fixed" colliders="cuboid" position={[3.5, 3.8, 0]}>
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[1.6, 7.6, 1.4]} />
+          <meshStandardMaterial color="#162035" roughness={0.5} metalness={0.7} />
+        </mesh>
+      </RigidBody>
+      <RigidBody type="fixed" colliders="cuboid" position={[0, 6.9, 0]}>
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[8.6, 1.4, 1.4]} />
+          <meshStandardMaterial color="#162035" roughness={0.5} metalness={0.7} />
+        </mesh>
+      </RigidBody>
 
-      {/* Opening Passage Hollow */}
-      {/* Sliding Armored Door Panel */}
-      <mesh ref={doorPanelRef} position={[0, 3.2, 0]} castShadow receiveShadow>
-        <boxGeometry args={[5.2, 6.2, 0.8]} />
-        <meshStandardMaterial color="#0e172a" roughness={0.4} metalness={0.8} />
-      </mesh>
+      {/* Kinematic Sliding Armored Door Panel */}
+      <RigidBody
+        ref={doorBodyRef}
+        type="kinematicPosition"
+        position={[position[0], position[1] + 3.1 + (unlocked ? 6.4 : 0), position[2]]}
+        colliders={false}
+      >
+        <CuboidCollider args={[2.6, 3.1, 0.4]} />
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[5.2, 6.2, 0.8]} />
+          <meshStandardMaterial color="#0e172a" roughness={0.4} metalness={0.8} />
+        </mesh>
+      </RigidBody>
 
       {/* Biometric / Core Power Receptacle Console */}
       <group position={[3.6, 1.4, 0.8]}>

@@ -67,8 +67,23 @@ export default function GameEngine() {
   }, [campaignEndingActive]);
 
   useEffect(() => {
+    const anyModalOpen =
+      showIntro ||
+      showFinalDecision ||
+      showStoryJournal ||
+      showCollectibleTracker ||
+      showWorldCompletion ||
+      showReplayMenu ||
+      showNGPlusModal ||
+      showInGameSettings ||
+      campaignEndingActive;
+    DesktopControls.setInputBlocked(anyModalOpen || currentScene !== 'playing', anyModalOpen);
+
     if (currentScene === 'playing' && !showIntro && worldId === 'world_1') {
       TutorialManager.startIfEligible();
+    }
+    if (anyModalOpen) {
+      DesktopControls.exitPointerLock();
     }
     if (currentScene === 'paused') {
       TutorialManager.trackSceneChange('paused');
@@ -80,7 +95,19 @@ export default function GameEngine() {
     } else {
       DesktopControls.exitPointerLock();
     }
-  }, [currentScene, showIntro, worldId]);
+  }, [
+    currentScene,
+    showIntro,
+    worldId,
+    showFinalDecision,
+    showStoryJournal,
+    showCollectibleTracker,
+    showWorldCompletion,
+    showReplayMenu,
+    showNGPlusModal,
+    showInGameSettings,
+    campaignEndingActive
+  ]);
 
   useEffect(() => {
     // 0. Initialize Managers & Audio Event Bridge
@@ -112,7 +139,16 @@ export default function GameEngine() {
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
 
       if ((e.key === 'j' || e.key === 'J') && !e.ctrlKey && !e.metaKey) {
-        setShowStoryJournal((prev) => !prev);
+        // During 'playing', DesktopControls already dispatches 'aervyn:toggle-journal' to avoid double-toggle cancellation
+        if (GameState.getState().currentScene !== 'playing') {
+          setShowStoryJournal((prev) => !prev);
+        }
+      }
+      if (e.key === 'Escape') {
+        setShowStoryJournal(false);
+        setShowCollectibleTracker(false);
+        setShowWorldCompletion(false);
+        setShowReplayMenu(false);
       }
       if ((e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey) {
         setShowCollectibleTracker((prev) => !prev);
@@ -309,7 +345,10 @@ export default function GameEngine() {
           {/* Story Journal Modal [J] */}
           <StoryJournalModal
             isOpen={showStoryJournal}
-            onClose={() => setShowStoryJournal(false)}
+            onClose={() => {
+              DesktopControls.setInputBlocked(GameState.getState().currentScene !== 'playing', false);
+              setShowStoryJournal(false);
+            }}
           />
 
           {/* Final Decision Modal at Zero Horizon */}

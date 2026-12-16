@@ -1,5 +1,6 @@
-import React, { useRef } from 'react';
+import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { RigidBody, CuboidCollider } from '@react-three/rapier';
 import * as THREE from 'three';
 import useGraphicsSettings from '../engine/useGraphicsSettings';
 
@@ -24,6 +25,13 @@ export default function EnergyBridge({
 
   return (
     <group position={position}>
+      {/* Fixed Rapier Bridge Deck + Guardrail Colliders */}
+      <RigidBody type="fixed" colliders={false} friction={0.9}>
+        <CuboidCollider args={[width / 2, 0.12, length / 2]} position={[0, -0.12, 0]} />
+        <CuboidCollider args={[0.08, 0.45, length / 2]} position={[-width / 2, 0.45, 0]} />
+        <CuboidCollider args={[0.08, 0.45, length / 2]} position={[width / 2, 0.45, 0]} />
+      </RigidBody>
+
       {/* 1. Main Energy Walkway Slab */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[width, length]} />

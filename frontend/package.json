@@ -7,8 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "lint:game": "eslint src/game/debug src/game/audio src/game/puzzles src/game/materials src/game/assets src/game/math src/game/physics src/game/engine src/game/combat src/game/characters src/game/worlds/lost-kingdom/environment src/game/systems/EpochManager.js src/game/systems/SideMissionManager.js src/game/systems/CollisionSystem.js src/game/systems/AudioSystem.js tests",
+    "lint:game": "eslint src/context/AudioContext.jsx src/game/debug src/game/audio src/game/puzzles src/game/materials src/game/assets src/game/math src/game/physics src/game/engine src/game/combat src/game/characters src/game/npcs/NPCEntity.jsx src/game/camera/ThirdPersonCamera.jsx src/game/enemies src/game/environment/EnergyBridge.jsx src/game/environment/AncientEnvironmentDetails.jsx src/game/environment/CityEnvironmentDetails.jsx src/game/scenes/LostKingdomScene.jsx src/game/scenes/BrokenPresentScene.jsx src/game/scenes/FracturedFutureScene.jsx src/game/scenes/LastTimelineScene.jsx src/game/worlds/lost-kingdom/environment src/game/worlds/broken-present/environment/DestroyedCity.jsx src/game/worlds/broken-present/environment/UndergroundLab.jsx src/game/worlds/broken-present/objects/LabBulkhead.jsx src/game/worlds/fractured-future/environment/FloatingIslands.jsx src/game/worlds/fractured-future/environment/TimeLabyrinth.jsx src/game/worlds/fractured-future/environment/ResearchSpire.jsx src/game/worlds/fractured-future/environment/BossArena.jsx src/game/worlds/fractured-future/objects/PhaseBridgeTerminal.jsx src/game/worlds/fractured-future/boss/ChronarchBoss.jsx src/game/worlds/last-timeline/environment/ZeroHorizon.jsx src/game/worlds/last-timeline/objects/SynchronizationMatrix.jsx src/game/systems/EpochManager.js src/game/systems/SideMissionManager.js src/game/systems/CollisionSystem.js src/game/systems/AudioSystem.js tests",
     "test:game": "node tests/run-game-checks.mjs",
+    "test:e2e": "playwright test",
     "check": "npm run lint:game && npm run test:game && npm run build",
     "preview": "vite preview"
   },
@@ -26,6 +27,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",

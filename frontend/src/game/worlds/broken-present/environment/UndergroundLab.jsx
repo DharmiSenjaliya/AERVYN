@@ -1,16 +1,33 @@
-import React, { useRef } from 'react';
+import { useRef, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { RigidBody, CuboidCollider, CylinderCollider } from '@react-three/rapier';
 import * as THREE from 'three';
+import CollisionSystem from '../../../systems/CollisionSystem';
 
 /**
  * Underground Research Laboratory Environment
  * Subterranean chamber holding quantum computers, server banks,
- * holographic data tables, and high-voltage conduit channels.
+ * holographic data tables, and high-voltage conduit channels with Rapier colliders.
  */
 export default function UndergroundLab({ position = [0, 0, -26] }) {
   const holoTableRef = useRef();
 
-  useFrame((state, delta) => {
+  useEffect(() => {
+    const [px, py, pz] = position;
+    CollisionSystem.registerBoxCollider('lab_wall_north', px - 13, px + 13, pz - 10.6, pz - 9.4, py, py + 8);
+    CollisionSystem.registerBoxCollider('lab_wall_west', px - 13.6, px - 12.4, pz - 10, pz + 10, py, py + 8);
+    CollisionSystem.registerBoxCollider('lab_wall_east', px + 12.4, px + 13.6, pz - 10, pz + 10, py, py + 8);
+    CollisionSystem.registerBoxCollider('lab_holo_table', px - 2.4, px + 2.4, pz - 2.4, pz + 2.4, py, py + 2.2);
+
+    return () => {
+      CollisionSystem.unregisterCollider('lab_wall_north');
+      CollisionSystem.unregisterCollider('lab_wall_west');
+      CollisionSystem.unregisterCollider('lab_wall_east');
+      CollisionSystem.unregisterCollider('lab_holo_table');
+    };
+  }, [position]);
+
+  useFrame((_, delta) => {
     if (holoTableRef.current) {
       holoTableRef.current.rotation.y += delta * 0.8;
     }
@@ -18,7 +35,10 @@ export default function UndergroundLab({ position = [0, 0, -26] }) {
 
   return (
     <group position={position}>
-      {/* Bunker Flooring Plate */}
+      {/* Bunker Flooring Plate (Solid Rapier Slab) */}
+      <RigidBody type="fixed" colliders={false} friction={0.85}>
+        <CuboidCollider args={[13, 0.25, 10]} position={[0, -0.26, 0]} />
+      </RigidBody>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
         <planeGeometry args={[26, 20]} />
         <meshStandardMaterial color="#0a0f1d" roughness={0.5} metalness={0.7} />
@@ -26,24 +46,30 @@ export default function UndergroundLab({ position = [0, 0, -26] }) {
 
       {/* Lab Perimeter Enclosure Walls */}
       {/* Back Wall */}
-      <mesh position={[0, 4, -10]} receiveShadow>
-        <boxGeometry args={[26, 8, 1]} />
-        <meshStandardMaterial color="#0f172a" roughness={0.6} metalness={0.5} />
-      </mesh>
+      <RigidBody type="fixed" colliders="cuboid" position={[0, 4, -10]}>
+        <mesh receiveShadow>
+          <boxGeometry args={[26, 8, 1]} />
+          <meshStandardMaterial color="#0f172a" roughness={0.6} metalness={0.5} />
+        </mesh>
+      </RigidBody>
       {/* West Wall */}
-      <mesh position={[-13, 4, 0]} receiveShadow>
-        <boxGeometry args={[1, 8, 20]} />
-        <meshStandardMaterial color="#0f172a" roughness={0.6} metalness={0.5} />
-      </mesh>
+      <RigidBody type="fixed" colliders="cuboid" position={[-13, 4, 0]}>
+        <mesh receiveShadow>
+          <boxGeometry args={[1, 8, 20]} />
+          <meshStandardMaterial color="#0f172a" roughness={0.6} metalness={0.5} />
+        </mesh>
+      </RigidBody>
       {/* East Wall */}
-      <mesh position={[13, 4, 0]} receiveShadow>
-        <boxGeometry args={[1, 8, 20]} />
-        <meshStandardMaterial color="#0f172a" roughness={0.6} metalness={0.5} />
-      </mesh>
+      <RigidBody type="fixed" colliders="cuboid" position={[13, 4, 0]}>
+        <mesh receiveShadow>
+          <boxGeometry args={[1, 8, 20]} />
+          <meshStandardMaterial color="#0f172a" roughness={0.6} metalness={0.5} />
+        </mesh>
+      </RigidBody>
 
       {/* --- SERVER RACKS (West Side) --- */}
       {[-6, -3, 0, 3, 6].map((z, idx) => (
-        <group key={`server_${idx}`} position={[-11.5, 2.5, z]}>
+        <RigidBody key={`server_${idx}`} type="fixed" colliders="cuboid" position={[-11.5, 2.5, z]}>
           <mesh castShadow>
             <boxGeometry args={[1.2, 5, 2]} />
             <meshStandardMaterial color="#0b101c" roughness={0.3} metalness={0.9} />
@@ -53,7 +79,7 @@ export default function UndergroundLab({ position = [0, 0, -26] }) {
             <planeGeometry args={[0.05, 4.4]} />
             <meshBasicMaterial color={idx % 2 === 0 ? '#00D9FF' : '#7047FF'} />
           </mesh>
-        </group>
+        </RigidBody>
       ))}
 
       {/* --- HIGH-VOLTAGE CONDUIT PIPES (Ceiling) --- */}
@@ -66,11 +92,14 @@ export default function UndergroundLab({ position = [0, 0, -26] }) {
 
       {/* --- CENTRAL HOLOGRAPHIC PROJECTION TABLE --- */}
       <group position={[0, 0, 0]}>
-        {/* Table Base */}
-        <mesh position={[0, 0.5, 0]} castShadow>
-          <cylinderGeometry args={[2.2, 2.6, 1.0, 24]} />
-          <meshStandardMaterial color="#111827" roughness={0.4} metalness={0.8} />
-        </mesh>
+        <RigidBody type="fixed" colliders={false}>
+          <CylinderCollider args={[0.5, 2.4]} position={[0, 0.5, 0]} />
+          {/* Table Base */}
+          <mesh position={[0, 0.5, 0]} castShadow>
+            <cylinderGeometry args={[2.2, 2.6, 1.0, 24]} />
+            <meshStandardMaterial color="#111827" roughness={0.4} metalness={0.8} />
+          </mesh>
+        </RigidBody>
 
         {/* Holo Projector Glass Inset */}
         <mesh position={[0, 1.02, 0]}>

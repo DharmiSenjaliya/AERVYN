@@ -1,6 +1,5 @@
-import { useRef, useEffect, useState, Suspense, Component } from 'react';
+import { useRef, useEffect, useState, useCallback } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { useGLTF } from '@react-three/drei';
 import { RigidBody, CapsuleCollider, useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
 import CharacterController from './CharacterController';
@@ -15,34 +14,8 @@ import CombatManager from '../combat/CombatManager';
 import TutorialManager from '../systems/TutorialManager';
 import CollisionSystem from '../systems/CollisionSystem';
 import { usePBRMaterialProps } from '../materials/PBRMaterialLibrary';
-import { normalizeModelMaterials } from '../assets/AssetLoader';
-
-class CharacterModelBoundary extends Component {
-  constructor(props) {
-    super(props);
-    this.state = { hasError: false };
-  }
-  static getDerivedStateFromError() {
-    return { hasError: true };
-  }
-  render() {
-    if (this.state.hasError) {
-      return this.props.fallback;
-    }
-    return this.props.children;
-  }
-}
-
-function ExternalGltfCharacter({ modelUrl, onClipsLoaded }) {
-  const { scene, animations } = useGLTF(modelUrl);
-  useEffect(() => {
-    normalizeModelMaterials(scene, { url: modelUrl });
-    if (animations && animations.length > 0 && onClipsLoaded) {
-      onClipsLoaded(animations);
-    }
-  }, [scene, modelUrl, animations, onClipsLoaded]);
-  return <primitive object={scene} castShadow receiveShadow />;
-}
+import ProductionModel from '../assets/ProductionModel';
+import { getAssetUrl } from '../assets/ProductionAssetRegistry';
 
 function gatherMovementInput(mobileInput) {
   const desktopInput = DesktopControls.getMovementVector();
@@ -72,7 +45,7 @@ function gatherMovementInput(mobileInput) {
 }
 
 /**
- * Shared 3D Character Visual Rig + THREE.AnimationMixer Driver
+ * Shared 3D Character Visual Rig + 14-State THREE.AnimationMixer Driver
  */
 function PlayerRigContent({
   visualRootRef,
@@ -81,6 +54,8 @@ function PlayerRigContent({
   isHeavyAttacking,
   isBlocking,
   isDodgingVisual,
+  isHitReacting,
+  isDead,
   animStateRef,
   isMovingRef,
   deltaRef
@@ -92,6 +67,10 @@ function PlayerRigContent({
   const [externalClips, setExternalClips] = useState(null);
   const metalArmorMat = usePBRMaterialProps('weatheredMetal', [1, 1]);
   const clothMat = usePBRMaterialProps('characterCloth', [1, 1]);
+
+  const handleClipsLoaded = useCallback((clips) => {
+    setExternalClips(clips);
+  }, []);
 
   useEffect(() => {
     const root = visualRootRef.current;
@@ -109,9 +88,17 @@ function PlayerRigContent({
     const delta = Math.min(rawDelta, 0.05);
     const time = state.clock.elapsedTime;
 
-    // Drive real THREE.AnimationMixer clip transitions
-    const desiredState = isAttacking
+    // Drive real 14-state THREE.AnimationMixer clip crossfades
+    const desiredState = isDead
+      ? 'death'
+      : isHitReacting
+      ? 'hit'
+      : isHeavyAttacking
+      ? 'heavy_attack'
+      : isAttacking
       ? 'attack'
+      : isDodgingVisual
+      ? 'dodge'
       : isBlocking
       ? 'block'
       : animStateRef.current || 'idle';
@@ -310,17 +297,16 @@ function PlayerRigContent({
     </>
   );
 
+  const resolvedModelUrl = getAssetUrl('hero_protagonist', modelUrl);
+
   return (
     <group ref={visualRootRef}>
-      {modelUrl ? (
-        <CharacterModelBoundary fallback={proceduralRig}>
-          <Suspense fallback={proceduralRig}>
-            <ExternalGltfCharacter modelUrl={modelUrl} onClipsLoaded={setExternalClips} />
-          </Suspense>
-        </CharacterModelBoundary>
-      ) : (
-        proceduralRig
-      )}
+      <ProductionModel
+        assetKey="hero_protagonist"
+        modelUrl={resolvedModelUrl}
+        onClipsLoaded={handleClipsLoaded}
+        fallback={proceduralRig}
+      />
     </group>
   );
 }
@@ -342,9 +328,18 @@ function RapierPlayerCharacter({ playerRef, mobileInput, modelUrl }) {
   const [isHeavyAttacking, setIsHeavyAttacking] = useState(false);
   const [isBlocking, setIsBlocking] = useState(false);
   const [isDodgingVisual, setIsDodgingVisual] = useState(false);
+  const [isHitReacting, setIsHitReacting] = useState(false);
+  const [isDead, setIsDead] = useState(() => (GameState.getState().player?.health ?? 100) <= 0);
 
   useEffect(() => {
     const handleInteractEvent = () => controller.current.triggerInteractAnimation();
+    const handleDamageEvent = () => {
+      setIsHitReacting(true);
+      setTimeout(() => setIsHitReacting(false), 280);
+    };
+    const unsubHealth = GameState.subscribe((state) => {
+      setIsDead((state.player?.health ?? 100) <= 0);
+    });
     const handleAttackEvent = () => {
       const posArr = GameState.state.player.position || [0, 0, 21.5];
       const fired = CombatManager.triggerAttack(
@@ -393,6 +388,10 @@ function RapierPlayerCharacter({ playerRef, mobileInput, modelUrl }) {
       rigidBodyRef.current.setTranslation({ x: p[0], y: Math.max(0.35, p[1] + 0.3), z: p[2] }, true);
       rigidBodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true);
     };
+    const handleKnockback = (e) => {
+      const { dirX = 0, dirZ = 1, strength = 6.0, lift = 2.0 } = e.detail || {};
+      controller.current.applyKnockback(dirX, dirZ, strength, lift);
+    };
 
     window.addEventListener('aervyn:player-interact', handleInteractEvent);
     window.addEventListener('aervyn:player-attack', handleAttackEvent);
@@ -400,16 +399,21 @@ function RapierPlayerCharacter({ playerRef, mobileInput, modelUrl }) {
     window.addEventListener('aervyn:combat-block-start', handleBlockStart);
     window.addEventListener('aervyn:combat-block-end', handleBlockEnd);
     window.addEventListener('aervyn:player-dodge', handleDodgeEvent);
+    window.addEventListener('aervyn:player-damage', handleDamageEvent);
+    window.addEventListener('aervyn:player-knockback', handleKnockback);
     window.addEventListener('aervyn:progress-loaded', handleSyncSpawn);
     window.addEventListener('aervyn:respawn-player', handleSyncSpawn);
 
     return () => {
+      unsubHealth();
       window.removeEventListener('aervyn:player-interact', handleInteractEvent);
       window.removeEventListener('aervyn:player-attack', handleAttackEvent);
       window.removeEventListener('aervyn:player-heavy-attack', handleHeavyAttackEvent);
       window.removeEventListener('aervyn:combat-block-start', handleBlockStart);
       window.removeEventListener('aervyn:combat-block-end', handleBlockEnd);
       window.removeEventListener('aervyn:player-dodge', handleDodgeEvent);
+      window.removeEventListener('aervyn:player-damage', handleDamageEvent);
+      window.removeEventListener('aervyn:player-knockback', handleKnockback);
       window.removeEventListener('aervyn:progress-loaded', handleSyncSpawn);
       window.removeEventListener('aervyn:respawn-player', handleSyncSpawn);
     };
@@ -504,6 +508,8 @@ function RapierPlayerCharacter({ playerRef, mobileInput, modelUrl }) {
           isHeavyAttacking={isHeavyAttacking}
           isBlocking={isBlocking}
           isDodgingVisual={isDodgingVisual}
+          isHitReacting={isHitReacting}
+          isDead={isDead}
           animStateRef={animStateRef}
           isMovingRef={isMovingRef}
           deltaRef={deltaRef}
@@ -527,9 +533,18 @@ function KinematicPlayerCharacter({ playerRef, mobileInput, modelUrl }) {
   const [isHeavyAttacking, setIsHeavyAttacking] = useState(false);
   const [isBlocking, setIsBlocking] = useState(false);
   const [isDodgingVisual, setIsDodgingVisual] = useState(false);
+  const [isHitReacting, setIsHitReacting] = useState(false);
+  const [isDead, setIsDead] = useState(() => (GameState.getState().player?.health ?? 100) <= 0);
 
   useEffect(() => {
     const handleInteractEvent = () => controller.current.triggerInteractAnimation();
+    const handleDamageEvent = () => {
+      setIsHitReacting(true);
+      setTimeout(() => setIsHitReacting(false), 280);
+    };
+    const unsubHealth = GameState.subscribe((state) => {
+      setIsDead((state.player?.health ?? 100) <= 0);
+    });
     const handleAttackEvent = () => {
       const fired = CombatManager.triggerAttack(
         playerRef.current?.position,
@@ -577,14 +592,17 @@ function KinematicPlayerCharacter({ playerRef, mobileInput, modelUrl }) {
     window.addEventListener('aervyn:combat-block-start', handleBlockStart);
     window.addEventListener('aervyn:combat-block-end', handleBlockEnd);
     window.addEventListener('aervyn:player-dodge', handleDodgeEvent);
+    window.addEventListener('aervyn:player-damage', handleDamageEvent);
 
     return () => {
+      unsubHealth();
       window.removeEventListener('aervyn:player-interact', handleInteractEvent);
       window.removeEventListener('aervyn:player-attack', handleAttackEvent);
       window.removeEventListener('aervyn:player-heavy-attack', handleHeavyAttackEvent);
       window.removeEventListener('aervyn:combat-block-start', handleBlockStart);
       window.removeEventListener('aervyn:combat-block-end', handleBlockEnd);
       window.removeEventListener('aervyn:player-dodge', handleDodgeEvent);
+      window.removeEventListener('aervyn:player-damage', handleDamageEvent);
     };
   }, [playerRef]);
 
@@ -633,6 +651,8 @@ function KinematicPlayerCharacter({ playerRef, mobileInput, modelUrl }) {
         isHeavyAttacking={isHeavyAttacking}
         isBlocking={isBlocking}
         isDodgingVisual={isDodgingVisual}
+        isHitReacting={isHitReacting}
+        isDead={isDead}
         animStateRef={animStateRef}
         isMovingRef={isMovingRef}
         deltaRef={deltaRef}
@@ -645,7 +665,7 @@ export default function PlayerCharacter({
   playerRef,
   mobileInput = null,
   modelUrl = null,
-  physicsMode = 'kinematic'
+  physicsMode = 'rapier'
 }) {
   if (physicsMode === 'rapier') {
     return (

@@ -17,7 +17,9 @@ const MATERIAL_DEFAULTS = {
   ancientWood: { color: '#DFC9B0', roughness: 0.85, metalness: 0.04, normalScale: 0.85, aoMapIntensity: 0.75 },
   weatheredMetal: { color: '#E2E8F0', roughness: 0.36, metalness: 0.84, normalScale: 0.55, aoMapIntensity: 0.6 },
   characterCloth: { color: '#CAD8EE', roughness: 0.82, metalness: 0.08, normalScale: 0.5, aoMapIntensity: 0.65 },
-  waterNormal: { color: '#1E6F9F', roughness: 0.12, metalness: 0.78, normalScale: 0.6, aoMapIntensity: 0.2 }
+  waterNormal: { color: '#1E6F9F', roughness: 0.12, metalness: 0.78, normalScale: 0.6, aoMapIntensity: 0.2 },
+  brokenConcrete: { color: '#CBD5E1', roughness: 0.9, metalness: 0.05, normalScale: 0.9, aoMapIntensity: 0.82 },
+  celestialMarble: { color: '#FAF6EB', roughness: 0.42, metalness: 0.28, normalScale: 0.62, aoMapIntensity: 0.55 }
 };
 
 export function usePBRMaterialProps(type = 'ancientStone', [repeatX = 1, repeatY = 1] = [1, 1], overrides = {}) {

@@ -1,11 +1,39 @@
-import React, { useRef } from 'react';
+import { useRef, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { RigidBody, CylinderCollider, CuboidCollider } from '@react-three/rapier';
+import GameState from '../../../engine/GameState';
+import CollisionSystem from '../../../systems/CollisionSystem';
+
+const NEXUS_PERIMETER_BARRIERS = Array.from({ length: 16 }, (_, idx) => {
+  const angle = (idx * Math.PI * 2) / 16;
+  const x = Math.sin(angle) * 14.3;
+  const z = Math.cos(angle) * 14.3;
+  // Keep North ramp corridor (z < 0) and South light-bridge corridor (z > 0) open
+  const isNorthOpening = z < -10 && Math.abs(x) < 3.4;
+  const isSouthOpening = z > 10 && Math.abs(x) < 3.0;
+  return { idx, angle, x, z, isOpen: isNorthOpening || isSouthOpening };
+}).filter((s) => !s.isOpen);
+
+const ARRIVAL_PERIMETER_BARRIERS = Array.from({ length: 10 }, (_, idx) => {
+  const angle = (idx * Math.PI * 2) / 10;
+  const x = Math.sin(angle) * 6.2;
+  const z = 20 + Math.cos(angle) * 6.2;
+  const isNorthBridgeExit = z < 16.5 && Math.abs(x) < 2.8;
+  return { idx, angle, x, z, isOpen: isNorthBridgeExit };
+}).filter((s) => !s.isOpen);
+
+const ALTAR_PERIMETER_BARRIERS = Array.from({ length: 12 }, (_, idx) => {
+  const angle = (idx * Math.PI * 2) / 12;
+  const x = Math.sin(angle) * 7.4;
+  const z = -18 + Math.cos(angle) * 7.4;
+  const isSouthRampEntry = z > -13 && Math.abs(x) < 3.2;
+  return { idx, angle, x, z, isOpen: isSouthRampEntry };
+}).filter((s) => !s.isOpen);
 
 /**
  * World 4: The Zero Horizon - Environmental Nexus
- * Transcendent celestial sanctuary outside linear time.
- * Features the Central Convergence Nexus, Ethereal Light Bridge,
- * and Three Temporal Reflection Mirrors representing Worlds 1, 2, and 3.
+ * Transcendent celestial sanctuary with full Rapier floating island, bridge,
+ * sloped ramp, and perimeter containment physics.
  */
 export default function ZeroHorizon() {
   const ringRef1 = useRef();
@@ -15,7 +43,21 @@ export default function ZeroHorizon() {
   const mirrorRef2 = useRef();
   const mirrorRef3 = useRef();
 
+  useEffect(() => {
+    CollisionSystem.clear();
+    // Register Epoch Keystones and Bridge guard boundaries for camera ray & enemy navigation
+    CollisionSystem.registerBoxCollider('w4_keystone_antiquity', -7.4, -4.6, 1.6, 4.4, 0, 3.2);
+    CollisionSystem.registerBoxCollider('w4_keystone_quantum', 4.6, 7.4, 1.6, 4.4, 0, 3.2);
+    CollisionSystem.registerBoxCollider('w4_keystone_singularity', -1.4, 1.4, -7.4, -4.6, 0, 3.2);
+    CollisionSystem.registerBoxCollider('w4_mirror_west', -19.8, -14.2, -2.8, 2.8, 0, 6);
+    CollisionSystem.registerBoxCollider('w4_mirror_east', 14.2, 19.8, -2.8, 2.8, 0, 6);
+    CollisionSystem.registerBoxCollider('w4_nexus_dais', -12.5, 12.5, -12.5, 12.5, -1, 0);
+
+    return () => CollisionSystem.clear();
+  }, []);
+
   useFrame((_, delta) => {
+    if (GameState.getState().currentScene !== 'playing') return;
     if (ringRef1.current) ringRef1.current.rotation.z += delta * 0.15;
     if (ringRef2.current) ringRef2.current.rotation.x += delta * 0.12;
     if (ringRef3.current) ringRef3.current.rotation.y += delta * 0.18;
@@ -27,7 +69,19 @@ export default function ZeroHorizon() {
 
   return (
     <group>
-      {/* 1. Central Convergence Nexus Platform */}
+      {/* 1. Central Convergence Nexus Platform (Fixed Rapier Floor + Perimeter Containment) */}
+      <RigidBody type="fixed" colliders={false} friction={0.85} restitution={0}>
+        <CylinderCollider args={[0.4, 14.5]} position={[0, -0.4, 0]} />
+        <CylinderCollider args={[0.2, 3.5]} position={[0, 0.1, 0]} />
+        {NEXUS_PERIMETER_BARRIERS.map((seg) => (
+          <CuboidCollider
+            key={`w4_nexus_guard_${seg.idx}`}
+            args={[2.9, 2.2, 0.35]}
+            position={[seg.x, 2.0, seg.z]}
+            rotation={[0, seg.angle, 0]}
+          />
+        ))}
+      </RigidBody>
       <mesh position={[0, -0.4, 0]} receiveShadow>
         <cylinderGeometry args={[14, 15, 0.8, 32]} />
         <meshStandardMaterial color="#0A0818" roughness={0.3} metalness={0.8} />
@@ -52,6 +106,17 @@ export default function ZeroHorizon() {
       </mesh>
 
       {/* 2. Arrival Sanctuary Platform (South: [0, 2, 20]) */}
+      <RigidBody type="fixed" colliders={false} friction={0.85}>
+        <CylinderCollider args={[0.4, 6.2]} position={[0, 1.6, 20]} />
+        {ARRIVAL_PERIMETER_BARRIERS.map((seg) => (
+          <CuboidCollider
+            key={`w4_arr_guard_${seg.idx}`}
+            args={[2.1, 2.0, 0.35]}
+            position={[seg.x, 3.8, seg.z]}
+            rotation={[0, seg.angle, 0]}
+          />
+        ))}
+      </RigidBody>
       <mesh position={[0, 1.6, 20]} receiveShadow>
         <cylinderGeometry args={[6, 6.5, 0.8, 24]} />
         <meshStandardMaterial color="#0E0C22" roughness={0.3} metalness={0.8} />
@@ -62,43 +127,74 @@ export default function ZeroHorizon() {
       </mesh>
 
       {/* Ethereal Light Bridge connecting Arrival [0, 2, 20] to Nexus [0, 0, 0] */}
-      <mesh position={[0, 1.0, 10]} rotation={[0.08, 0, 0]} receiveShadow>
-        <boxGeometry args={[4, 0.3, 19]} />
-        <meshStandardMaterial
-          color="#38BDF8"
-          emissive="#0284C7"
-          emissiveIntensity={0.6}
-          roughness={0.1}
-          metalness={0.6}
-          transparent
-          opacity={0.85}
-        />
-      </mesh>
+      <RigidBody type="fixed" colliders="cuboid" position={[0, 0.92, 10]} rotation={[0.105, 0, 0]} friction={0.9}>
+        <mesh receiveShadow>
+          <boxGeometry args={[4, 0.3, 19.6]} />
+          <meshStandardMaterial
+            color="#38BDF8"
+            emissive="#0284C7"
+            emissiveIntensity={0.6}
+            roughness={0.1}
+            metalness={0.6}
+            transparent
+            opacity={0.85}
+          />
+        </mesh>
+      </RigidBody>
       {/* Light Bridge Guard Rails */}
-      <mesh position={[-2.1, 1.5, 10]} rotation={[0.08, 0, 0]}>
-        <boxGeometry args={[0.2, 0.8, 19]} />
-        <meshStandardMaterial color="#F5B942" emissive="#D97706" emissiveIntensity={0.8} metalness={0.9} />
-      </mesh>
-      <mesh position={[2.1, 1.5, 10]} rotation={[0.08, 0, 0]}>
-        <boxGeometry args={[0.2, 0.8, 19]} />
-        <meshStandardMaterial color="#F5B942" emissive="#D97706" emissiveIntensity={0.8} metalness={0.9} />
-      </mesh>
+      <RigidBody type="fixed" colliders="cuboid" position={[-2.1, 1.42, 10]} rotation={[0.105, 0, 0]}>
+        <mesh>
+          <boxGeometry args={[0.2, 0.9, 19.6]} />
+          <meshStandardMaterial color="#F5B942" emissive="#D97706" emissiveIntensity={0.8} metalness={0.9} />
+        </mesh>
+      </RigidBody>
+      <RigidBody type="fixed" colliders="cuboid" position={[2.1, 1.42, 10]} rotation={[0.105, 0, 0]}>
+        <mesh>
+          <boxGeometry args={[0.2, 0.9, 19.6]} />
+          <meshStandardMaterial color="#F5B942" emissive="#D97706" emissiveIntensity={0.8} metalness={0.9} />
+        </mesh>
+      </RigidBody>
 
-      {/* 3. North Core Dais (Leading to the Primordial Chrono Core at [0, 3, -18]) */}
-      <mesh position={[0, 2.0, -10]} rotation={[-0.12, 0, 0]} receiveShadow>
-        <boxGeometry args={[5, 0.4, 15]} />
-        <meshStandardMaterial
-          color="#F5B942"
-          emissive="#B45309"
-          emissiveIntensity={0.5}
-          roughness={0.2}
-          metalness={0.8}
-          transparent
-          opacity={0.9}
-        />
-      </mesh>
+      {/* 3. North Core Ramp (Leading smoothly from Nexus y=0 up to Primordial Altar Dais y=3.2 at [0, 3, -18]) */}
+      <RigidBody type="fixed" colliders="cuboid" position={[0, 1.5, -10]} rotation={[-0.2, 0, 0]} friction={0.9}>
+        <mesh receiveShadow>
+          <boxGeometry args={[5, 0.4, 16.5]} />
+          <meshStandardMaterial
+            color="#F5B942"
+            emissive="#B45309"
+            emissiveIntensity={0.5}
+            roughness={0.2}
+            metalness={0.8}
+            transparent
+            opacity={0.9}
+          />
+        </mesh>
+      </RigidBody>
+      <RigidBody type="fixed" colliders="cuboid" position={[-2.6, 2.0, -10]} rotation={[-0.2, 0, 0]}>
+        <mesh>
+          <boxGeometry args={[0.2, 1.0, 16.5]} />
+          <meshStandardMaterial color="#F5B942" emissive="#D97706" emissiveIntensity={0.7} metalness={0.9} />
+        </mesh>
+      </RigidBody>
+      <RigidBody type="fixed" colliders="cuboid" position={[2.6, 2.0, -10]} rotation={[-0.2, 0, 0]}>
+        <mesh>
+          <boxGeometry args={[0.2, 1.0, 16.5]} />
+          <meshStandardMaterial color="#F5B942" emissive="#D97706" emissiveIntensity={0.7} metalness={0.9} />
+        </mesh>
+      </RigidBody>
 
-      {/* Primordial Core Altar Dais at [0, 3, -18] */}
+      {/* Primordial Core Altar Dais at [0, 3, -18] with Perimeter Containment */}
+      <RigidBody type="fixed" colliders={false} friction={0.85}>
+        <CylinderCollider args={[0.6, 7.5]} position={[0, 2.6, -18]} />
+        {ALTAR_PERIMETER_BARRIERS.map((seg) => (
+          <CuboidCollider
+            key={`w4_altar_guard_${seg.idx}`}
+            args={[2.1, 2.0, 0.35]}
+            position={[seg.x, 4.8, seg.z]}
+            rotation={[0, seg.angle, 0]}
+          />
+        ))}
+      </RigidBody>
       <mesh position={[0, 2.6, -18]} receiveShadow>
         <cylinderGeometry args={[7, 8, 1.2, 32]} />
         <meshStandardMaterial color="#0A0818" roughness={0.2} metalness={0.9} />

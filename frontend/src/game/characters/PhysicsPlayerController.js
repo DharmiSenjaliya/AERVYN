@@ -10,18 +10,16 @@ import * as THREE from 'three';
 import GameState from '../engine/GameState';
 import AudioSystem from '../systems/AudioSystem';
 import * as Math3D from '../math/Math3D';
+import {
+  SHARED_PHYSICS_CONSTANTS,
+  getWorldPhysicsProfile,
+  detectWorldSurfaceType
+} from '../physics/WorldPhysicsConfig';
 
 function emitVFX(eventName, detail) {
   if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
     window.dispatchEvent(new CustomEvent(eventName, { detail }));
   }
-}
-
-function detectSurfaceType(x, z, y) {
-  if (x >= 12.2 && x <= 16.0 && z >= -2.5 && z <= 12.5 && y <= 0.45) return 'water';
-  if (Math.abs(Math.abs(x) - 6.8) < 1.3 && Math.abs(z - 22.8) < 1.3) return 'wood';
-  if (Math.abs(x) > 25.5 && !(x >= 26 && x <= 44 && z >= -26 && z <= -6)) return 'grass';
-  return 'stone';
 }
 
 export class PhysicsPlayerController {
@@ -35,12 +33,13 @@ export class PhysicsPlayerController {
     this.canDoubleJump = true;
 
     this.facingQuat = new THREE.Quaternion();
-    this.targetQuat = new THREE.Quaternion();
-    this.characterRotation = 0;
+    Math3D.directionToQuaternion(0, -1, this.facingQuat);
+    this.targetQuat = this.facingQuat.clone();
+    this.characterRotation = Math.PI;
 
     this.slopeAngleRad = 0;
     this.surfaceNormal = new THREE.Vector3(0, 1, 0);
-    this.maxWalkableSlopeRad = (44 * Math.PI) / 180;
+    this.maxWalkableSlopeRad = (SHARED_PHYSICS_CONSTANTS.maxWalkableSlopeDeg * Math.PI) / 180;
 
     this.landingTimer = 0;
     this.landingDuration = 0.24;
@@ -53,6 +52,8 @@ export class PhysicsPlayerController {
     this.isDodging = false;
     this.dodgeTimer = 0;
     this.dodgeDir = new THREE.Vector3(0, 0, -1);
+    this.knockbackTimer = 0;
+    this.knockbackVel = new THREE.Vector3(0, 0, 0);
 
     this.stamina = GameState.state.player.stamina ?? 100;
     this.maxStamina = GameState.state.player.maxStamina ?? 100;
@@ -70,6 +71,14 @@ export class PhysicsPlayerController {
   triggerInteractAnimation() {
     this.isInteracting = true;
     this.interactTimer = 0.55;
+  }
+
+  applyKnockback(dirX = 0, dirZ = 1, strength = 6.0, lift = 2.0) {
+    if (this.isDodging) return;
+    const len = Math.hypot(dirX, dirZ) || 1;
+    const clampedStrength = Math3D.clamp(strength, 1.0, 7.5);
+    this.knockbackVel.set((dirX / len) * clampedStrength, Math3D.clamp(lift, 0, 3.0), (dirZ / len) * clampedStrength);
+    this.knockbackTimer = 0.22;
   }
 
   triggerDodge(visualGroup) {
@@ -141,13 +150,16 @@ export class PhysicsPlayerController {
   }
 
   respawnAtCheckpoint(body) {
-    const cp = GameState.getState().checkpoint?.position || [0, 0.4, 21.5];
-    const safeY = Math.max(0.45, (cp[1] || 0) + 0.45);
-    body.setTranslation({ x: cp[0] || 0, y: safeY, z: cp[2] ?? 21.5 }, true);
+    const gs = GameState.getState();
+    const profile = getWorldPhysicsProfile(gs.worldId);
+    const cp = gs.checkpoint?.position || profile.spawn;
+    const safeY = Math.max(0.35, (cp[1] || 0) + 0.45);
+    body.setTranslation({ x: cp[0] || 0, y: safeY, z: cp[2] ?? profile.spawn[2] }, true);
     body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     body.setAngvel({ x: 0, y: 0, z: 0 }, true);
 
     this.velocity.set(0, 0, 0);
+    this.knockbackTimer = 0;
     this.isGrounded = false;
     this.peakFallSpeed = 0;
 
@@ -177,7 +189,7 @@ export class PhysicsPlayerController {
     this.prevJumpPressed = Boolean(jump);
 
     if (jumpJustPressed) {
-      this.jumpBufferTimer = 0.12;
+      this.jumpBufferTimer = SHARED_PHYSICS_CONSTANTS.jumpBuffer;
     } else {
       this.jumpBufferTimer = Math.max(0, this.jumpBufferTimer - delta);
     }
@@ -190,6 +202,9 @@ export class PhysicsPlayerController {
     if (this.isDodging) {
       this.dodgeTimer -= delta;
       if (this.dodgeTimer <= 0) this.isDodging = false;
+    }
+    if (this.knockbackTimer > 0) {
+      this.knockbackTimer = Math.max(0, this.knockbackTimer - delta);
     }
     if (this.landingTimer > 0) {
       this.landingTimer = Math.max(0, this.landingTimer - delta);
@@ -204,7 +219,7 @@ export class PhysicsPlayerController {
     this.slopeAngleRad = groundInfo.slopeRad;
 
     if (this.isGrounded) {
-      this.coyoteTimer = 0.12;
+      this.coyoteTimer = SHARED_PHYSICS_CONSTANTS.coyoteTime;
       this.canDoubleJump = true;
     } else {
       this.coyoteTimer = Math.max(0, this.coyoteTimer - delta);
@@ -229,7 +244,14 @@ export class PhysicsPlayerController {
     }
 
     // 3. Fall Out-of-Bounds / Chasm Respawn
-    if (!Number.isFinite(pos.x) || !Number.isFinite(pos.y) || !Number.isFinite(pos.z) || pos.y < -6.5) {
+    const activeWorldId = GameState.state.worldId || 'world_1';
+    const worldProfile = getWorldPhysicsProfile(activeWorldId);
+    if (
+      !Number.isFinite(pos.x) ||
+      !Number.isFinite(pos.y) ||
+      !Number.isFinite(pos.z) ||
+      pos.y < worldProfile.fallThresholdY
+    ) {
       this.respawnAtCheckpoint(body);
       return 'fall';
     }
@@ -257,7 +279,7 @@ export class PhysicsPlayerController {
 
     const rawMag = Math.sqrt(forward * forward + right * right);
     const analogScale = isMoving ? Math.min(1, rawMag) : 0;
-    const maxSpeed = (canSprint ? 9.6 : 5.5) * analogScale;
+    const maxSpeed = (canSprint ? SHARED_PHYSICS_CONSTANTS.sprintSpeed : SHARED_PHYSICS_CONSTANTS.walkSpeed) * analogScale;
 
     if (isMoving) {
       const invLen = 1 / (rawMag || 1);
@@ -286,7 +308,7 @@ export class PhysicsPlayerController {
       }
 
       if (this.isGrounded) {
-        const surface = detectSurfaceType(pos.x, pos.z, pos.y);
+        const surface = detectWorldSurfaceType(activeWorldId, pos.x, pos.z, pos.y);
         AudioSystem.playFootstep(canSprint, surface);
         this._footstepVfxTimer -= delta;
         if (this._footstepVfxTimer <= 0) {
@@ -307,7 +329,15 @@ export class PhysicsPlayerController {
     let nextVy = linvel.y;
     let nextVz;
 
-    if (this.isDodging) {
+    if (this.knockbackTimer > 0) {
+      body.setGravityScale(1, true);
+      nextVx = Math3D.damp(linvel.x, this.knockbackVel.x, 18.0, delta);
+      nextVz = Math3D.damp(linvel.z, this.knockbackVel.z, 18.0, delta);
+      if (this.knockbackVel.y > 0) {
+        nextVy = Math.max(nextVy, this.knockbackVel.y);
+        this.knockbackVel.y = 0;
+      }
+    } else if (this.isDodging) {
       nextVx = this.dodgeDir.x * 16.5;
       nextVz = this.dodgeDir.z * 16.5;
       body.setGravityScale(1, true);
@@ -354,7 +384,7 @@ export class PhysicsPlayerController {
     // 7. Jumping & Chrono Double-Jump Impulse
     if (this.jumpBufferTimer > 0 && this.coyoteTimer > 0) {
       body.setGravityScale(1, true);
-      nextVy = 10.6;
+      nextVy = SHARED_PHYSICS_CONSTANTS.jumpSpeed;
       this.isGrounded = false;
       this.coyoteTimer = 0;
       this.jumpBufferTimer = 0;
@@ -366,7 +396,7 @@ export class PhysicsPlayerController {
     } else if (jumpJustPressed && !this.isGrounded && this.canDoubleJump && this.stamina >= 12) {
       // Compatible Chrono Double Jump when airborne
       body.setGravityScale(1, true);
-      nextVy = 9.4;
+      nextVy = SHARED_PHYSICS_CONSTANTS.doubleJumpSpeed;
       this.canDoubleJump = false;
       this.jumpBufferTimer = 0;
       this.stamina = Math.max(0, this.stamina - 12);

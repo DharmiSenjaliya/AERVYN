@@ -1,7 +1,9 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import * as THREE from 'three';
 import { RigidBody } from '@react-three/rapier';
 import useGraphicsSettings from '../engine/useGraphicsSettings';
 import { usePBRMaterialProps } from '../materials/PBRMaterialLibrary';
+import ProductionModel from '../assets/ProductionModel';
 
 /**
  * AERVYN: Echoes of Time - World 1 Environment Details
@@ -84,23 +86,32 @@ export default function AncientEnvironmentDetails() {
         </RigidBody>
       ))}
 
-      {/* 3. Ancient Runic Flagstones with Subtle Gold Inlay */}
-      {runicPavers.map((paver, idx) => (
-        <group key={`paver-${idx}`} position={paver.pos}>
-          <mesh receiveShadow>
-            <boxGeometry args={paver.scale} />
-            <meshStandardMaterial {...stoneMat} color="#7e796d" roughness={0.84} />
-          </mesh>
-          {/* Subtle Golden Runic Center Inlay */}
-          <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[0.3, 0.42, 16]} />
-            <meshBasicMaterial
-              color="#F5B942"
-              transparent={true}
-              opacity={0.42}
-            />
-          </mesh>
-        </group>
+      {/* 3. Ancient Runic Flagstones (Instanced GPU Draw Call Optimization) */}
+      <RunicPaverInstances pavers={runicPavers} stoneMat={stoneMat} />
+
+      {/* 3b. Production Ruin Pillar Backdrop Slots (GLTF-ready with procedural plinth fallback) */}
+      {[
+        { pos: [-12.5, 0, -17.5], rot: [0, 0.35, 0] },
+        { pos: [12.5, 0, -17.5], rot: [0, -0.4, 0] }
+      ].map((ruin, idx) => (
+        <ProductionModel
+          key={`ruin-pillar-${idx}`}
+          assetKey="env_ancient_ruin_pillar"
+          position={ruin.pos}
+          rotation={ruin.rot}
+          fallback={
+            <group>
+              <mesh position={[0, 1.5, 0]} castShadow receiveShadow>
+                <cylinderGeometry args={[0.42, 0.52, 3.0, 10]} />
+                <meshStandardMaterial {...mossyMat} color="#828275" roughness={0.9} />
+              </mesh>
+              <mesh position={[0, 3.1, 0]} castShadow>
+                <boxGeometry args={[1.1, 0.3, 1.1]} />
+                <meshStandardMaterial {...stoneMat} color="#969083" roughness={0.88} />
+              </mesh>
+            </group>
+          }
+        />
       ))}
 
       {/* 4. Ceremonial Braziers with Physical Pedestal Colliders */}
@@ -131,6 +142,44 @@ export default function AncientEnvironmentDetails() {
           </group>
         </RigidBody>
       ))}
+    </group>
+  );
+}
+
+function RunicPaverInstances({ pavers, stoneMat }) {
+  const slabRef = useRef();
+  const ringRef = useRef();
+
+  useEffect(() => {
+    if (!slabRef.current || !ringRef.current) return;
+    const dummy = new THREE.Object3D();
+    pavers.forEach((paver, i) => {
+      dummy.position.set(paver.pos[0], paver.pos[1], paver.pos[2]);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(paver.scale[0], paver.scale[1], paver.scale[2]);
+      dummy.updateMatrix();
+      slabRef.current.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(paver.pos[0], paver.pos[1] + 0.03, paver.pos[2]);
+      dummy.rotation.set(-Math.PI / 2, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      ringRef.current.setMatrixAt(i, dummy.matrix);
+    });
+    slabRef.current.instanceMatrix.needsUpdate = true;
+    ringRef.current.instanceMatrix.needsUpdate = true;
+  }, [pavers]);
+
+  return (
+    <group>
+      <instancedMesh ref={slabRef} args={[null, null, pavers.length]} receiveShadow>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial {...stoneMat} color="#7e796d" roughness={0.84} />
+      </instancedMesh>
+      <instancedMesh ref={ringRef} args={[null, null, pavers.length]}>
+        <ringGeometry args={[0.3, 0.42, 16]} />
+        <meshBasicMaterial color="#F5B942" transparent opacity={0.42} />
+      </instancedMesh>
     </group>
   );
 }
