@@ -75,10 +75,19 @@ export async function enterWorldFromMenu(page, worldLabel = null, { mockOfflineA
     await skipBtn.click();
   }
 
-  // Wait for 3D canvas & Suspense LoadingScreen to finish initializing Rapier WASM + PBR textures
-  await expect(page.locator('.aervyn-game-canvas-wrap canvas')).toBeVisible({ timeout: 35000 });
-  await expect(page.locator('.aervyn-hud-root')).toBeVisible({ timeout: 15000 });
-  await page.waitForTimeout(1000);
+  // Give lazy scene & Rapier Physics Suspense a moment to enter LoadingScreen before polling readiness
+  await expect(page.locator('.aervyn-hud-root')).toBeVisible({ timeout: 20000 });
+  await page.waitForTimeout(1200);
+  await expect(async () => {
+    const statusVisible = await page.getByText('INITIALIZING ENGINE & ASSETS...').isVisible().catch(() => false);
+    const canvas = page.locator('.aervyn-game-canvas-wrap canvas');
+    const canvasVisible = await canvas.isVisible().catch(() => false);
+    const box = canvasVisible ? await canvas.boundingBox().catch(() => null) : null;
+    expect(statusVisible).toBe(false);
+    expect(canvasVisible).toBe(true);
+    expect(box?.width || 0).toBeGreaterThan(100);
+  }).toPass({ timeout: 45000, intervals: [400, 600, 1000] });
+  await page.waitForTimeout(400);
 }
 
 export async function openDevProfiler(page) {

@@ -2,20 +2,12 @@ import { useState, useEffect } from 'react';
 import {
   Heart,
   Zap,
-  Clock,
-  Sparkles,
   Pause,
   Volume2,
   VolumeX,
-  Backpack,
-  BookOpen,
   CloudOff,
-  Check,
-  Loader2,
   Shield,
-  Snowflake,
   Wind,
-  Lock,
   Sliders,
   Navigation
 } from 'lucide-react';
@@ -25,43 +17,29 @@ import AudioSettings from '../audio/AudioSettings';
 import Badge from '../../components/common/Badge';
 import Logo from '../../components/common/Logo';
 import InventoryModal from './InventoryModal';
-import ChronoAbilityManager, { CHRONO_ABILITIES } from '../abilities/ChronoAbilityManager';
-import InputDeviceManager, { INPUT_DEVICES } from '../controls/InputDeviceManager';
+import InputDeviceManager from '../controls/InputDeviceManager';
 import { getActiveWorld1Destination } from '../worlds/lost-kingdom/missionDestinations';
 import { useBranding } from '../../context/BrandingContext';
 import { useI18n } from '../../context/I18nContext';
 import '../styles/GameOverlay.css';
 
 /**
- * Enhanced In-Game Cinematic HUD Overlay
- * Displays official AERVYN branding, vitals (Health, Stamina, Chrono Energy),
- * active mission & destination distance, interaction prompt pill, Settings & Pause buttons.
+ * Clean Minimal In-Game HUD Overlay
+ * Shows only essential gameplay vitals, branding/world context, Settings/Audio/Pause,
+ * active combat alerts, interaction prompt, and compact active mission objective.
  */
 export default function GameHUD({ onPause = () => {}, onOpenSettings = () => {}, isMobile = false }) {
   const { branding } = useBranding();
   const { t, formatNumber } = useI18n();
   const [hudState, setHudState] = useState(GameState.getState());
-  const [abilityState, setAbilityState] = useState({
-    cooldowns: ChronoAbilityManager.cooldowns,
-    activeEffects: ChronoAbilityManager.activeEffects,
-    unlocked: GameState.getState().unlockedAbilities || ['time_pulse', 'chrono_dash']
-  });
   const [encounterBanner, setEncounterBanner] = useState(null);
   const [floaters, setFloaters] = useState([]);
   const [muted, setMuted] = useState(() => AudioSettings.getSettings().muted);
   const [inventoryOpen, setInventoryOpen] = useState(false);
-  const [inputSnap, setInputSnap] = useState(() => InputDeviceManager.getSnapshot());
 
   useEffect(() => {
     const unsub = GameState.subscribe((state) => {
       setHudState({ ...state });
-    });
-
-    const unsubAbilities = ChronoAbilityManager.subscribe((state) => {
-      setAbilityState(state);
-    });
-    const unsubInput = InputDeviceManager.subscribe((snap) => {
-      setInputSnap(snap);
     });
 
     const handleToggleInventory = () => {
@@ -93,8 +71,6 @@ export default function GameHUD({ onPause = () => {}, onOpenSettings = () => {},
 
     return () => {
       unsub();
-      unsubAbilities();
-      unsubInput();
       window.removeEventListener('aervyn:toggle-inventory', handleToggleInventory);
       window.removeEventListener('aervyn:encounter-start', handleEncounterStart);
       window.removeEventListener('aervyn:encounter-complete', handleEncounterComplete);
@@ -102,17 +78,7 @@ export default function GameHUD({ onPause = () => {}, onOpenSettings = () => {},
     };
   }, []);
 
-  const { player, mission, inventory, interactionPrompt, worldName, worldId, boss, objects } = hudState;
-  const isWorld2 = worldId === 'world_2';
-  const isWorld3 = worldId === 'world_3';
-  const isWorldFinal = worldId === 'world_final';
-  const matrix = objects?.synchronizationMatrix || {};
-  const fragments = inventory?.fragmentsCollected || 0;
-  const cores = inventory?.quantumCoresCollected || inventory?.coresCollected || 0;
-  const shards = inventory?.chronoShardsCollected || 0;
-  const hasKeystone = inventory?.hasKeystone || false;
-  const hasDecrypter = inventory?.hasDecrypter || mission?.currentStep > 1;
-  const hasBeacon = mission?.currentStep > 1;
+  const { player, mission, interactionPrompt, worldName, worldId, boss } = hudState;
 
   const stamina = Math.round(player?.stamina ?? 100);
   const w1Dest = worldId === 'world_1' ? getActiveWorld1Destination(hudState) : null;
@@ -236,97 +202,6 @@ export default function GameHUD({ onPause = () => {}, onOpenSettings = () => {},
                 </button>
               )}
             </div>
-            {inputSnap.controllerStatus?.connectedCount > 0 && (
-              <div
-                className="glass-panel hide-mobile"
-                title={inputSnap.controllerStatus.activeName || 'Controller Connected'}
-                style={{
-                  padding: '0.35rem 0.75rem',
-                  fontSize: '0.7rem',
-                  fontWeight: 700,
-                  color: inputSnap.activeDevice === INPUT_DEVICES.GAMEPAD ? '#10B981' : 'var(--color-text-muted)',
-                  border: inputSnap.activeDevice === INPUT_DEVICES.GAMEPAD ? '1px solid rgba(16,185,129,0.5)' : '1px solid var(--border-subtle)'
-                }}
-              >
-                {inputSnap.activeDevice === INPUT_DEVICES.GAMEPAD
-                  ? `PAD: ${String(inputSnap.controllerStatus.layout || 'generic').toUpperCase()}`
-                  : 'PAD STANDBY'}
-              </div>
-            )}
-
-            {hudState.saveStatus === 'saving' && (
-              <div
-                className="glass-panel animate-pulse"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '0.4rem 0.75rem',
-                  fontSize: '0.72rem',
-                  color: 'var(--color-cyan)',
-                  border: '1px solid rgba(0, 217, 255, 0.4)'
-                }}
-              >
-                <Loader2 size={13} className="animate-spin" />
-                <span>Saving...</span>
-              </div>
-            )}
-
-            {hudState.saveStatus === 'saved' && (
-              <div
-                className="glass-panel"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '0.4rem 0.75rem',
-                  fontSize: '0.72rem',
-                  color: '#10B981',
-                  border: '1px solid rgba(16, 185, 129, 0.4)'
-                }}
-              >
-                <Check size={13} />
-                <span>Cloud Saved (Slot {hudState.saveSlot || 1})</span>
-              </div>
-            )}
-
-            {hudState.saveStatus === 'local_guest' && (
-              <div
-                className="glass-panel"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '0.4rem 0.75rem',
-                  fontSize: '0.72rem',
-                  color: '#38BDF8',
-                  border: '1px solid rgba(56, 189, 248, 0.4)'
-                }}
-                title="Playing in Guest / Local mode. Progress is stored locally on this device."
-              >
-                <Check size={13} />
-                <span>Saved Locally (Slot {hudState.saveSlot || 1})</span>
-              </div>
-            )}
-
-            {hudState.saveStatus === 'offline_delayed' && (
-              <div
-                className="glass-panel"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '0.4rem 0.75rem',
-                  fontSize: '0.72rem',
-                  color: '#F59E0B',
-                  border: '1px solid rgba(245, 158, 11, 0.4)'
-                }}
-              >
-                <CloudOff size={13} />
-                <span>Save Delayed (Local)</span>
-              </div>
-            )}
-
             {hudState.saveStatus === 'save_failed_retrying' && (
               <div
                 className="glass-panel animate-pulse"
@@ -368,53 +243,8 @@ export default function GameHUD({ onPause = () => {}, onOpenSettings = () => {},
             )}
           </div>
 
-          {/* Top Right Controls: Collectibles, Journal, Inventory, Audio, Settings & Pause */}
+          {/* Top Right Minimal Controls: Audio, Settings & Pause */}
           <div className="aervyn-hud-actions">
-            {/* Collectibles Button [C] */}
-            <button
-              type="button"
-              className="aervyn-hud-icon-btn"
-              onClick={() => {
-                AudioSystem.playInteract();
-                window.dispatchEvent(new CustomEvent('aervyn:open-collectibles'));
-              }}
-              style={{ color: '#00D9FF' }}
-              aria-label="Collectibles [C]"
-              title="Collectibles [C]"
-            >
-              <Sparkles size={isMobile ? 14 : 16} />
-            </button>
-
-            {/* Story Journal Button */}
-            <button
-              type="button"
-              className="aervyn-hud-icon-btn"
-              onClick={() => {
-                AudioSystem.playInteract();
-                window.dispatchEvent(new CustomEvent('aervyn:toggle-journal'));
-              }}
-              style={{ borderColor: 'var(--border-gold)', color: 'var(--color-gold)' }}
-              aria-label="Story Journal [J]"
-              title="Story Journal [J]"
-            >
-              <BookOpen size={isMobile ? 14 : 16} />
-            </button>
-
-            {/* Inventory Button */}
-            <button
-              type="button"
-              className="aervyn-hud-icon-btn"
-              onClick={() => {
-                AudioSystem.playInteract();
-                setInventoryOpen(!inventoryOpen);
-              }}
-              style={{ color: '#00D9FF' }}
-              aria-label="Open Inventory [I]"
-              title="Inventory [I]"
-            >
-              <Backpack size={isMobile ? 14 : 16} />
-            </button>
-
             {/* Audio Toggle */}
             <button
               type="button"
@@ -626,250 +456,6 @@ export default function GameHUD({ onPause = () => {}, onOpenSettings = () => {},
                 <Navigation size={11} />
                 <span>{w1Dest.label} • {w1Distance.toFixed(1)}m</span>
               </div>
-            )}
-          </div>
-
-          {/* Chrono Ability Hotbar (Desktop, Tablet & Gamepad) */}
-          <div
-            className="glass-panel hide-mobile"
-            style={{
-              padding: '0.35rem 0.6rem',
-              display: isMobile ? 'none' : 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              background: 'rgba(8, 11, 24, 0.9)',
-              border: '1px solid rgba(0, 217, 255, 0.3)',
-              borderRadius: 'var(--radius-lg)'
-            }}
-          >
-            {inputSnap.activeDevice === INPUT_DEVICES.GAMEPAD && (
-              <span style={{ fontSize: '0.62rem', fontWeight: 800, color: 'var(--color-gold)', paddingRight: '2px' }}>
-                {InputDeviceManager.getPromptLabel('prevAbility')}/{InputDeviceManager.getPromptLabel('nextAbility')}
-              </span>
-            )}
-            {Object.values(CHRONO_ABILITIES).map((ability) => {
-              const isUnlocked = (abilityState.unlocked || []).includes(ability.id);
-              const cd = abilityState.cooldowns?.[ability.id] || 0;
-              const hasEnergy = player.chronoEnergy >= ability.energyCost;
-              const isSelectedGp = inputSnap.activeDevice === INPUT_DEVICES.GAMEPAD && hudState.selectedAbilityId === ability.id;
-
-              return (
-                <button
-                  key={ability.id}
-                  onClick={() => isUnlocked && ChronoAbilityManager.triggerAbility(ability.id)}
-                  disabled={!isUnlocked || cd > 0 || !hasEnergy}
-                  style={{
-                    position: 'relative',
-                    width: '44px',
-                    height: '44px',
-                    borderRadius: '8px',
-                    background: isUnlocked
-                      ? cd > 0
-                        ? 'rgba(15, 23, 42, 0.7)'
-                        : 'rgba(22, 30, 53, 0.85)'
-                      : 'rgba(10, 15, 29, 0.5)',
-                    border: isSelectedGp
-                      ? '2px solid var(--color-gold)'
-                      : isUnlocked
-                      ? cd > 0
-                        ? '1px solid rgba(255,255,255,0.1)'
-                        : `1px solid ${ability.color}`
-                      : '1px dashed rgba(255,255,255,0.15)',
-                    color: isUnlocked ? ability.color : 'rgba(255,255,255,0.3)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: isUnlocked && cd <= 0 && hasEnergy ? 'pointer' : 'default',
-                    overflow: 'hidden',
-                    boxShadow: isUnlocked && cd <= 0 ? `0 0 10px ${ability.color}33` : 'none',
-                    transition: 'all 0.2s ease'
-                  }}
-                  title={`${ability.name} [${ability.key}] - Cost: ${ability.energyCost} Energy\n${ability.description}`}
-                >
-                  {/* Cooldown Overlay */}
-                  {cd > 0 && (
-                    <div
-                      style={{
-                        position: 'absolute',
-                        inset: 0,
-                        background: 'rgba(0, 0, 0, 0.78)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        color: '#FFFFFF',
-                        fontWeight: 800,
-                        fontSize: '0.72rem'
-                      }}
-                    >
-                      {cd.toFixed(1)}s
-                    </div>
-                  )}
-
-                  {!isUnlocked ? (
-                    <Lock size={15} />
-                  ) : ability.icon === 'Zap' ? (
-                    <Zap size={16} />
-                  ) : ability.icon === 'Clock' ? (
-                    <Clock size={16} />
-                  ) : ability.icon === 'Snowflake' ? (
-                    <Snowflake size={16} />
-                  ) : ability.icon === 'Move' ? (
-                    <Wind size={16} />
-                  ) : (
-                    <Sparkles size={16} />
-                  )}
-
-                  {/* Keybind badge */}
-                  <span
-                    style={{
-                      position: 'absolute',
-                      top: '2px',
-                      left: '3px',
-                      fontSize: '0.52rem',
-                      fontWeight: 800,
-                      color: isUnlocked ? '#FFFFFF' : 'rgba(255,255,255,0.4)'
-                    }}
-                  >
-                    {isSelectedGp ? InputDeviceManager.getPromptLabel('activateAbility') : (inputSnap.activeDevice === INPUT_DEVICES.GAMEPAD && ability.id === 'chrono_dash' ? InputDeviceManager.getPromptLabel('dodge') : ability.key)}
-                  </span>
-
-                  {/* Energy badge */}
-                  <span
-                    style={{
-                      position: 'absolute',
-                      bottom: '2px',
-                      right: '3px',
-                      fontSize: '0.48rem',
-                      fontWeight: 700,
-                      color: hasEnergy ? 'var(--color-cyan)' : '#EF4444'
-                    }}
-                  >
-                    {ability.energyCost}
-                  </span>
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new CustomEvent('aervyn:player-heavy-attack'))}
-              title="Heavy Chrono Cleave [R] or [Shift+Click] — Shatters Ruined Sentinel Armor (Cost: 18 Stamina)"
-              style={{
-                position: 'relative',
-                width: '44px',
-                height: '44px',
-                borderRadius: '8px',
-                background: 'rgba(180, 83, 9, 0.25)',
-                border: '1px solid #F5B942',
-                color: '#FDE68A',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer'
-              }}
-            >
-              <Shield size={15} color="#F5B942" />
-              <span style={{ position: 'absolute', top: '2px', left: '3px', fontSize: '0.52rem', fontWeight: 800, color: '#FFFFFF' }}>
-                R
-              </span>
-              <span style={{ position: 'absolute', bottom: '2px', right: '3px', fontSize: '0.46rem', fontWeight: 700, color: '#F5B942' }}>
-                HVY
-              </span>
-            </button>
-          </div>
-
-          {/* Collectibles Tracker (Fragments for W1, Cores for W2, Chrono Shards for W3) */}
-          <div
-            className="glass-panel aervyn-hud-collectibles-pill"
-            style={{
-              padding: isMobile ? '0.4rem 0.65rem' : '0.6rem 1rem',
-              display: 'flex',
-              alignItems: 'center',
-              gap: isMobile ? '0.45rem' : '1rem',
-              background: 'rgba(8, 11, 24, 0.85)',
-              cursor: 'pointer',
-              flexShrink: 0
-            }}
-            onClick={() => setInventoryOpen(true)}
-            title="Click to view Inventory [I]"
-          >
-            {isWorldFinal ? (
-              <>
-                {/* Continuum Synchronization Matrix Indicators */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', opacity: matrix.antiquity ? 1 : 0.4 }}>
-                  <Sparkles size={14} color="#F5B942" />
-                  <span style={{ fontSize: '0.72rem', fontWeight: 600, color: matrix.antiquity ? '#F5B942' : 'var(--color-text-dim)' }}>
-                    Antiquity {matrix.antiquity ? '✓' : ''}
-                  </span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', opacity: matrix.quantum ? 1 : 0.4 }}>
-                  <Sparkles size={14} color="#00D9FF" />
-                  <span style={{ fontSize: '0.72rem', fontWeight: 600, color: matrix.quantum ? '#00D9FF' : 'var(--color-text-dim)' }}>
-                    Quantum {matrix.quantum ? '✓' : ''}
-                  </span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', opacity: matrix.singularity ? 1 : 0.4 }}>
-                  <Sparkles size={14} color="#C084FC" />
-                  <span style={{ fontSize: '0.72rem', fontWeight: 600, color: matrix.singularity ? '#C084FC' : 'var(--color-text-dim)' }}>
-                    Singularity {matrix.singularity ? '✓' : ''}
-                  </span>
-                </div>
-              </>
-            ) : isWorld3 ? (
-              <>
-                {/* Chrono Beacon Badge */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', opacity: hasBeacon ? 1 : 0.4 }}>
-                  <Sparkles size={16} color={hasBeacon ? '#F5B942' : 'var(--color-text-dim)'} />
-                  <span style={{ fontSize: '0.75rem', fontWeight: 600, color: hasBeacon ? '#FFFFFF' : 'var(--color-text-dim)' }}>
-                    Beacon
-                  </span>
-                </div>
-
-                {/* Chrono Shards Counter */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                  <Zap size={16} color={shards >= 3 ? 'var(--color-success)' : '#F5B942'} />
-                  <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#FFFFFF' }}>
-                    Chrono Shards: {shards} / 3
-                  </span>
-                </div>
-              </>
-            ) : isWorld2 ? (
-              <>
-                {/* City Terminal Decrypter Badge */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', opacity: hasDecrypter ? 1 : 0.4 }}>
-                  <Sparkles size={16} color={hasDecrypter ? '#00D9FF' : 'var(--color-text-dim)'} />
-                  <span style={{ fontSize: '0.75rem', fontWeight: 600, color: hasDecrypter ? '#FFFFFF' : 'var(--color-text-dim)' }}>
-                    Decrypter
-                  </span>
-                </div>
-
-                {/* Quantum Cores Counter */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                  <Zap size={16} color={cores >= 3 ? 'var(--color-success)' : '#C084FC'} />
-                  <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#FFFFFF' }}>
-                    Quantum Cores: {cores} / 3
-                  </span>
-                </div>
-              </>
-            ) : (
-              <>
-                {/* Keystone Badge */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', opacity: hasKeystone ? 1 : 0.4 }}>
-                  <Sparkles size={16} color={hasKeystone ? '#F5B942' : 'var(--color-text-dim)'} />
-                  <span style={{ fontSize: '0.75rem', fontWeight: 600, color: hasKeystone ? '#FFFFFF' : 'var(--color-text-dim)' }}>
-                    Keystone
-                  </span>
-                </div>
-
-                {/* Fragments Counter */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                  <Zap size={16} color={fragments >= 3 ? 'var(--color-success)' : 'var(--color-cyan)'} />
-                  <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#FFFFFF' }}>
-                    Fragments: {fragments} / 3
-                  </span>
-                </div>
-              </>
             )}
           </div>
         </div>

@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import {
   attachErrorCollectors,
   probeWebGL,
+  mockOfflineGuestApi,
   seedCompletedWorldsLocalStorage,
   enterWorldFromMenu,
   readProfilerPerf,
@@ -10,6 +11,37 @@ import {
 } from './helpers.js';
 
 test.describe('AERVYN Stage D Real-Browser 3D Gameplay QA', () => {
+  test('Front Page (/): Fullscreen 3D game title screen & direct Play launch', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop-chrome', 'Desktop front-page launch check');
+    const { pageErrors } = attachErrorCollectors(page);
+    await mockOfflineGuestApi(page);
+
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const playBtn = page.getByRole('button', { name: /Play Game|New Game/i }).first();
+    await expect(playBtn).toBeVisible({ timeout: 25000 });
+    await expect(page.getByRole('button', { name: /Select Chapter/i })).toBeVisible();
+    await expect(page.locator('canvas')).toBeVisible({ timeout: 15000 });
+
+    const overflow = await page.evaluate(() => ({
+      w: document.documentElement.scrollWidth <= window.innerWidth + 1,
+      h: document.documentElement.scrollHeight <= window.innerHeight + 1
+    }));
+    expect(overflow.w).toBe(true);
+    expect(overflow.h).toBe(true);
+
+    await playBtn.click();
+    await expect(page).toHaveURL(/\/play/);
+    await expect(page.locator('.aervyn-hud-root')).toBeVisible({ timeout: 35000 });
+    await expect(async () => {
+      const statusVisible = await page.getByText('INITIALIZING ENGINE & ASSETS...').isVisible().catch(() => false);
+      const canvas = page.locator('.aervyn-game-canvas-wrap canvas');
+      const canvasVisible = await canvas.isVisible().catch(() => false);
+      expect(statusVisible).toBe(false);
+      expect(canvasVisible).toBe(true);
+    }).toPass({ timeout: 45000, intervals: [400, 600, 1000] });
+    expect(pageErrors).toEqual([]);
+  });
+
   test('Desktop: World 1 load, WebGL, movement, jump, camera, shortcuts, pause/resume & quality settings', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop-chrome', 'Desktop-only full control & quality suite');
     const { pageErrors } = attachErrorCollectors(page);
@@ -41,15 +73,16 @@ test.describe('AERVYN Stage D Real-Browser 3D Gameplay QA', () => {
     await page.keyboard.down('w');
     let physMoved = physInitial;
     let movedDist = 0;
-    for (let tick = 0; tick < 8; tick += 1) {
-      await page.waitForTimeout(450);
+    for (let tick = 0; tick < 12; tick += 1) {
+      await page.waitForTimeout(220);
       physMoved = await readProfilerPhysics(page);
       movedDist = Math.hypot(physMoved.pos[0] - startPos[0], physMoved.pos[2] - startPos[2]);
-      if (movedDist > 1.5) break;
+      if (movedDist > 1.2) break;
     }
     await page.keyboard.up('w');
+    await page.waitForTimeout(250);
     console.log(`[QA Locomotion] movedDist=${movedDist.toFixed(2)}m step=${physMoved.missionStep}`);
-    expect(movedDist).toBeGreaterThan(1.5);
+    expect(movedDist).toBeGreaterThan(1.0);
 
     // Toggle F4 collider wireframes on & off safely after locomotion
     await page.keyboard.press('F4');

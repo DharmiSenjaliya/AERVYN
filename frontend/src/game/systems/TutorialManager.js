@@ -292,31 +292,10 @@ class TutorialManagerService {
     }
   }
 
-  shouldAutoStart(state = GameState.getState()) {
-    if (this.active || this.completed || this.skipped) return false;
-    if (state.worldId !== 'world_1') return false;
-
-    const stored = this.readStoredStatus();
-    if (stored?.completed || stored?.skipped) {
-      this.completed = Boolean(stored.completed);
-      this.skipped = Boolean(stored.skipped);
-      return false;
-    }
-
-    const flags = Array.isArray(state.storyFlags) ? state.storyFlags : [];
-    const hasExistingProgress =
-      flags.includes('tutorial_completed') ||
-      (state.mission?.currentStep || 1) >= 3 ||
-      (state.inventory?.items?.length || 0) > 0 ||
-      (state.playtimeSeconds || 0) > 120;
-
-    if (hasExistingProgress) {
-      this.completed = true;
-      this.writeStoredStatus({ completed: true, skipped: false });
-      return false;
-    }
-
-    return true;
+  shouldAutoStart() {
+    // Keep live gameplay viewport clean without auto-opening floating guide cards;
+    // players can still launch the interactive guide anytime via Replay Tutorial in Settings.
+    return false;
   }
 
   startIfEligible() {

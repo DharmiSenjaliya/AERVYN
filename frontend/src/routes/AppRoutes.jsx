@@ -72,7 +72,8 @@ const AdminOperationsPage = lazy(() => import('../pages/admin/AdminOperationsPag
 const AdminPrivacyPage = lazy(() => import('../pages/admin/AdminPrivacyPage'));
 const AdminLocalizationPage = lazy(() => import('../pages/admin/AdminLocalizationPage'));
 
-// 3D Game Engine View & Launcher
+// 3D Game Engine View, Title Screen & Launcher
+const GameHomePage = lazy(() => import('../pages/game/GameHomePage'));
 const GameView = lazy(() => import('../pages/game/GameView'));
 const GameLauncherPage = lazy(() => import('../pages/launcher/GameLauncherPage'));
 
@@ -104,9 +105,14 @@ export default function AppRoutes() {
   return (
     <Suspense fallback={<LoadingScreen fullScreen={true} message="LOADING MODULE..." />}>
       <Routes>
-        {/* 1. Public Website & Story Pages */}
+        {/* 0. Primary Video Game Entry Title Screen (Fullscreen Live 3D) */}
+        <Route path="/" element={<GameLayout />}>
+          <Route index element={<GameHomePage />} />
+        </Route>
+
+        {/* 1. Public Showcase & Story Info Pages */}
         <Route element={<PublicLayout />}>
-          <Route path="/" element={<LandingPage />} />
+          <Route path="/showcase" element={<LandingPage />} />
           <Route path="/product" element={<ProductInfoPage />} />
           <Route path="/presentation" element={<BuyerPresentationPage />} />
           <Route path="/brochure" element={<ProductBrochurePage />} />

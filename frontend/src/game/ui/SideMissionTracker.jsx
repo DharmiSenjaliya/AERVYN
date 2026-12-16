@@ -1,22 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Compass,
   CheckCircle2,
   Circle,
-  Award,
-  ChevronRight,
   X,
   RotateCcw,
-  Sparkles,
-  ShieldAlert,
-  HelpCircle,
   Zap
 } from 'lucide-react';
 import SideMissionManager from '../systems/SideMissionManager';
 import GameState from '../engine/GameState';
-import AudioSystem from '../systems/AudioSystem';
-import Badge from '../../components/common/Badge';
-import Button from '../../components/common/Button';
 
 export default function SideMissionTracker({ isMobile = false }) {
   const [snapshot, setSnapshot] = useState(SideMissionManager.getSnapshot());
@@ -60,10 +52,6 @@ export default function SideMissionTracker({ isMobile = false }) {
     };
   }, []);
 
-  const activeMission = snapshot.activeSideMission;
-  const currentObjIndex = activeMission?.current_objective_index || 0;
-  const currentObjective = activeMission?.objectives?.[currentObjIndex] || activeMission?.objectives?.[0];
-
   const filteredMissions = snapshot.sideMissions.filter((m) => {
     if (filter === 'available') return m.status === 'available';
     if (filter === 'active') return m.status === 'active';
@@ -77,52 +65,7 @@ export default function SideMissionTracker({ isMobile = false }) {
 
   return (
     <>
-      {/* 1. HUD Floating Side Mission Card (collapsible / compact) */}
-      {activeMission && (
-        <div
-          onClick={() => {
-            AudioSystem.playInteract?.();
-            setModalOpen(true);
-          }}
-          className="glass-panel"
-          style={{
-            position: 'fixed',
-            top: isMobile ? '5.5rem' : '6.5rem',
-            right: '1.25rem',
-            maxWidth: isMobile ? '240px' : '300px',
-            padding: '0.65rem 0.85rem',
-            borderRadius: 'var(--radius-sm)',
-            borderLeft: '3px solid var(--color-purple, #A855F7)',
-            cursor: 'pointer',
-            zIndex: 400,
-            background: 'rgba(15, 23, 42, 0.88)',
-            backdropFilter: 'blur(10px)',
-            transition: 'transform 0.2s ease, border-color 0.2s ease'
-          }}
-          title="Press [O] to view side quests"
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
-            <span style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.08em', color: '#C084FC', textTransform: 'uppercase' }}>
-              SIDE MISSION [O]
-            </span>
-            <span style={{ fontSize: '0.65rem', color: 'var(--color-text-muted)' }}>
-              {currentObjIndex + 1}/{activeMission.objectives?.length || 1}
-            </span>
-          </div>
-
-          <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#FFFFFF', marginBottom: '0.2rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {activeMission.title}
-          </div>
-
-          {currentObjective && (
-            <div style={{ fontSize: '0.74rem', color: '#CBD5E1', lineHeight: 1.3 }}>
-              {currentObjective.text}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* 2. Full Side Missions Log Modal */}
+      {/* Full Side Missions Log Modal (triggered via [O] shortcut or Pause Menu) */}
       {modalOpen && (
         <div
           style={{

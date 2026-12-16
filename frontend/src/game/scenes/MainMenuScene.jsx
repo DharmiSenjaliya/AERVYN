@@ -17,6 +17,7 @@ import {
 import Logo from '../../components/common/Logo';
 import Button from '../../components/common/Button';
 import Modal from '../../components/common/Modal';
+import TitleBackdrop3D from './TitleBackdrop3D';
 import GameSettings from '../ui/GameSettings';
 import StoryJournalModal from '../ui/StoryJournalModal';
 import WorldSelectModal from '../ui/WorldSelectModal';
@@ -30,9 +31,53 @@ import SaveSystem from '../systems/SaveSystem';
  */
 export default function MainMenuScene({ onStartGame = () => {}, onContinueGame = () => {} }) {
   const navigate = useNavigate();
-  const [modalOpen, setModalOpen] = useState(null); // 'worlds' | 'missions' | 'achievements' | 'settings' | 'credits'
+  const [modalOpen, setModalOpen] = useState(null); // 'worlds' | 'codex' | 'missions' | 'achievements' | 'settings' | 'credits'
   const [showJournal, setShowJournal] = useState(false);
   const [missionWorldTab, setMissionWorldTab] = useState('world_1');
+
+  const primaryCtaStyle = (highlight = false) => ({
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '0.55rem',
+    minWidth: '172px',
+    padding: '0.8rem 1.65rem',
+    borderRadius: '6px',
+    border: highlight
+      ? '1px solid rgba(0, 217, 255, 0.8)'
+      : '1px solid rgba(245, 185, 66, 0.72)',
+    background: highlight
+      ? 'linear-gradient(135deg, rgba(0, 217, 255, 0.25) 0%, rgba(14, 116, 144, 0.35) 100%)'
+      : 'linear-gradient(135deg, rgba(245, 185, 66, 0.22) 0%, rgba(180, 83, 9, 0.3) 100%)',
+    backdropFilter: 'blur(12px)',
+    color: '#FFFFFF',
+    fontSize: '0.9rem',
+    fontWeight: 800,
+    letterSpacing: '0.13em',
+    textTransform: 'uppercase',
+    cursor: 'pointer',
+    boxShadow: highlight
+      ? '0 0 24px rgba(0, 217, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18)'
+      : '0 0 22px rgba(245, 185, 66, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.18)'
+  });
+
+  const secondaryPillStyle = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '0.45rem',
+    padding: '0.5rem 0.95rem',
+    borderRadius: '999px',
+    border: '1px solid rgba(148, 163, 184, 0.28)',
+    background: 'rgba(8, 12, 26, 0.68)',
+    backdropFilter: 'blur(10px)',
+    color: '#E2E8F0',
+    fontSize: '0.75rem',
+    fontWeight: 700,
+    letterSpacing: '0.08em',
+    textTransform: 'uppercase',
+    cursor: 'pointer'
+  };
 
   const handleSelectWorld = (worldId) => {
     AudioSystem.playPortalActivate();
@@ -57,167 +102,138 @@ export default function MainMenuScene({ onStartGame = () => {}, onContinueGame =
     <div
       style={{
         position: 'fixed',
-        top: 0,
-        left: 0,
-        width: '100vw',
-        height: '100dvh',
-        backgroundColor: '#080B18',
-        backgroundImage: 'radial-gradient(circle at center, rgba(22, 140, 255, 0.15) 0%, rgba(112, 71, 255, 0.08) 40%, #080B18 80%)',
+        inset: 0,
+        width: '100%',
+        height: '100%',
         zIndex: 100,
         display: 'flex',
         flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'flex-start',
-        padding: '1rem',
+        justifyContent: 'space-between',
         boxSizing: 'border-box',
-        overflowX: 'hidden',
-        overflowY: 'auto'
+        overflow: 'hidden'
       }}
     >
-      {/* Background Animated Time Ring FX */}
-      <div
-        className="animate-spin-slow"
-        style={{
-          position: 'absolute',
-          width: '540px',
-          height: '540px',
-          borderRadius: '50%',
-          border: '2px dashed rgba(0, 217, 255, 0.2)',
-          boxShadow: '0 0 45px rgba(0, 217, 255, 0.15)',
-          pointerEvents: 'none',
-          zIndex: 1
-        }}
-      />
-      <div
-        className="animate-spin-reverse"
-        style={{
-          position: 'absolute',
-          width: '420px',
-          height: '420px',
-          borderRadius: '50%',
-          border: '1px solid rgba(112, 71, 255, 0.25)',
-          pointerEvents: 'none',
-          zIndex: 1
-        }}
-      />
+      {/* Full-Bleed Key-Art + Live WebGL Particle Backdrop */}
+      <TitleBackdrop3D />
 
-      {/* Main Menu Box */}
+      {/* Top Bar */}
       <div
-        className="glass-panel-heavy"
         style={{
           position: 'relative',
           zIndex: 10,
-          width: '100%',
-          maxWidth: '440px',
-          margin: 'auto',
-          padding: 'clamp(1.15rem, 3vw, 2.25rem) clamp(1.1rem, 3vw, 2rem)',
-          textAlign: 'center',
-          borderColor: 'var(--border-cyan)',
-          boxShadow: 'var(--shadow-glow-cyan)'
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: '1rem 1.25rem'
         }}
       >
-        {/* Official Brand Logo */}
-        <div style={{ marginBottom: '1rem' }}>
-          <Logo size="lg" glow={true} showTagline={true} />
+        <div
+          style={{
+            padding: '0.35rem 0.75rem',
+            borderRadius: '999px',
+            background: 'rgba(6, 10, 22, 0.68)',
+            backdropFilter: 'blur(10px)',
+            border: '1px solid rgba(0, 217, 255, 0.28)',
+            fontSize: '0.68rem',
+            fontWeight: 800,
+            letterSpacing: '0.16em',
+            color: '#7DD3FC',
+            textTransform: 'uppercase'
+          }}
+        >
+          ECHOES OF TIME • SLOT {SaveSystem.getSlot()}
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'center', gap: '6px', marginBottom: '1.25rem' }}>
-          <span
-            style={{
-              padding: '0.2rem 0.65rem',
-              borderRadius: '4px',
-              background: 'rgba(0, 217, 255, 0.08)',
-              border: '1px solid rgba(0, 217, 255, 0.3)',
-              fontSize: '0.72rem',
-              color: 'var(--color-cyan)',
-              fontWeight: 700,
-              letterSpacing: '0.05em'
-            }}
-          >
-            ACTIVE CLOUD SLOT {SaveSystem.getSlot()}
-          </span>
-        </div>
+        <button
+          type="button"
+          onClick={() => { AudioSystem.playInteract(); navigate('/'); }}
+          style={secondaryPillStyle}
+        >
+          <ArrowLeft size={14} color="#CBD5E1" />
+          <span>Title Screen</span>
+        </button>
+      </div>
 
-        {/* Menu Actions */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-          <Button
-            variant="cyan"
-            fullWidth
-            size="sm"
-            icon={Sparkles}
-            onClick={() => {
-              AudioSystem.playInteract();
-              navigate('/launcher');
-            }}
-            style={{
-              background: 'linear-gradient(135deg, rgba(22, 140, 255, 0.25), rgba(0, 217, 255, 0.18))',
-              borderColor: 'var(--border-cyan)'
-            }}
-          >
-            Open Premium Game Launcher
-          </Button>
-
-          <Button
-            variant="cyan"
-            fullWidth
-            size="md"
-            icon={Play}
+      {/* Bottom-Anchored Game Menu Dock */}
+      <div
+        style={{
+          position: 'relative',
+          zIndex: 10,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: '0.85rem',
+          padding: '0 1rem 1.85rem 1rem'
+        }}
+      >
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '0.75rem' }}>
+          <button
+            type="button"
             onClick={handleNewGame}
-            style={{ fontWeight: 800 }}
+            style={primaryCtaStyle(true)}
           >
-            New Game
-          </Button>
+            <Play size={16} color="#00D9FF" fill="#00D9FF" />
+            <span>New Game</span>
+          </button>
 
-          <Button
-            variant="primary"
-            fullWidth
-            size="md"
-            icon={RotateCcw}
+          <button
+            type="button"
             onClick={handleContinue}
+            style={primaryCtaStyle(false)}
           >
-            Continue Game
-          </Button>
+            <RotateCcw size={16} color="#F5B942" />
+            <span>Continue Game</span>
+          </button>
+        </div>
 
-          <Button
-            variant="secondary"
-            fullWidth
-            size="sm"
-            icon={Globe}
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '0.55rem' }}>
+          <button
+            type="button"
             onClick={() => { AudioSystem.playInteract(); setModalOpen('worlds'); }}
+            style={secondaryPillStyle}
           >
-            Select World
-          </Button>
+            <Globe size={14} color="#38BDF8" />
+            <span>Select World</span>
+          </button>
 
-          <Button
-            variant="secondary"
-            fullWidth
-            size="sm"
-            icon={Scroll}
-            onClick={() => { AudioSystem.playInteract(); setModalOpen('missions'); }}
+          <button
+            type="button"
+            onClick={() => { AudioSystem.playInteract(); setModalOpen('codex'); }}
+            style={secondaryPillStyle}
           >
-            Story Missions
-          </Button>
+            <BookOpen size={14} color="#F5B942" />
+            <span>Codex &amp; Progression</span>
+          </button>
 
-          <Button
-            variant="secondary"
-            fullWidth
-            size="sm"
-            icon={Award}
-            onClick={() => { AudioSystem.playInteract(); setModalOpen('achievements'); }}
+          <button
+            type="button"
+            onClick={() => { AudioSystem.playInteract(); setModalOpen('settings'); }}
+            style={secondaryPillStyle}
           >
-            Achievements
-          </Button>
+            <Sliders size={14} color="#CBD5E1" />
+            <span>Settings</span>
+          </button>
+        </div>
+      </div>
 
-          <Button
-            variant="gold"
-            fullWidth
-            size="sm"
-            icon={BookOpen}
-            onClick={() => { AudioSystem.playInteract(); setShowJournal(true); }}
-          >
+      {/* --- MODALS --- */}
+      {/* 0. Chrono Codex & Progression Sub-Menu */}
+      <Modal
+        isOpen={modalOpen === 'codex'}
+        onClose={() => setModalOpen(null)}
+        title="Codex & Progression"
+        maxWidth="420px"
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+          <Button variant="gold" fullWidth size="sm" icon={BookOpen} onClick={() => { AudioSystem.playInteract(); setModalOpen(null); setShowJournal(true); }}>
             Story Journal
           </Button>
-
+          <Button variant="secondary" fullWidth size="sm" icon={Scroll} onClick={() => { AudioSystem.playInteract(); setModalOpen('missions'); }}>
+            Story Missions
+          </Button>
+          <Button variant="secondary" fullWidth size="sm" icon={Award} onClick={() => { AudioSystem.playInteract(); setModalOpen('achievements'); }}>
+            Achievements
+          </Button>
           <Button
             variant="secondary"
             fullWidth
@@ -225,12 +241,12 @@ export default function MainMenuScene({ onStartGame = () => {}, onContinueGame =
             icon={Compass}
             onClick={() => {
               AudioSystem.playInteract();
+              setModalOpen(null);
               window.dispatchEvent(new CustomEvent('aervyn:open-collectibles'));
             }}
           >
             Collectibles & Secrets
           </Button>
-
           <Button
             variant="secondary"
             fullWidth
@@ -238,12 +254,12 @@ export default function MainMenuScene({ onStartGame = () => {}, onContinueGame =
             icon={Sparkles}
             onClick={() => {
               AudioSystem.playInteract();
+              setModalOpen(null);
               window.dispatchEvent(new CustomEvent('aervyn:open-world-completion'));
             }}
           >
             World Mastery & Completion
           </Button>
-
           <Button
             variant="secondary"
             fullWidth
@@ -251,12 +267,12 @@ export default function MainMenuScene({ onStartGame = () => {}, onContinueGame =
             icon={RotateCcw}
             onClick={() => {
               AudioSystem.playInteract();
+              setModalOpen(null);
               window.dispatchEvent(new CustomEvent('aervyn:open-replay'));
             }}
           >
             Replay Protocols & Trials
           </Button>
-
           <Button
             variant="secondary"
             fullWidth
@@ -264,49 +280,18 @@ export default function MainMenuScene({ onStartGame = () => {}, onContinueGame =
             icon={Flame}
             onClick={() => {
               AudioSystem.playInteract();
+              setModalOpen(null);
               window.dispatchEvent(new CustomEvent('aervyn:open-ng-plus'));
             }}
-            style={{
-              borderColor: 'rgba(239, 68, 68, 0.4)',
-              color: '#F87171'
-            }}
+            style={{ borderColor: 'rgba(239, 68, 68, 0.4)', color: '#F87171' }}
           >
             New Game+ Protocol
           </Button>
-
-          <Button
-            variant="secondary"
-            fullWidth
-            size="sm"
-            icon={Sliders}
-            onClick={() => { AudioSystem.playInteract(); setModalOpen('settings'); }}
-          >
-            Settings
-          </Button>
-
-          <Button
-            variant="ghost"
-            fullWidth
-            size="sm"
-            icon={Users}
-            onClick={() => { AudioSystem.playInteract(); setModalOpen('credits'); }}
-          >
+          <Button variant="ghost" fullWidth size="sm" icon={Users} onClick={() => { AudioSystem.playInteract(); setModalOpen('credits'); }}>
             Credits
           </Button>
-
-          <Button
-            variant="ghost"
-            fullWidth
-            size="sm"
-            icon={ArrowLeft}
-            onClick={() => { AudioSystem.playInteract(); navigate('/'); }}
-          >
-            Back to Website
-          </Button>
         </div>
-      </div>
-
-      {/* --- MODALS --- */}
+      </Modal>
       {/* 1. Worlds Select Modal */}
       <WorldSelectModal
         isOpen={modalOpen === 'worlds'}

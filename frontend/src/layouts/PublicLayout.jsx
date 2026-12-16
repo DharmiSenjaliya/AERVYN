@@ -23,13 +23,13 @@ export default function PublicLayout() {
   const location = useLocation();
 
   const navLinks = [
-    { label: t('nav.home', 'Home'), path: '/' },
+    { label: t('nav.home', 'Game'), path: '/' },
     { label: t('nav.trailer', 'Trailer'), path: '/trailer' },
-    { label: t('nav.worlds', 'Worlds'), path: '/#worlds' },
-    { label: t('nav.gallery', 'Gallery'), path: '/#gallery' },
+    { label: t('nav.worlds', 'Worlds'), path: '/showcase#worlds' },
+    { label: t('nav.gallery', 'Gallery'), path: '/showcase#gallery' },
     { label: t('nav.presentation', 'Presentation'), path: '/presentation' },
     { label: t('nav.demo', 'Demo'), path: '/demo' },
-    { label: t('nav.inquiries', 'Inquiries'), path: '/#inquiry' },
+    { label: t('nav.inquiries', 'Inquiries'), path: '/showcase#inquiry' },
   ];
 
   const handleNavClick = () => {
