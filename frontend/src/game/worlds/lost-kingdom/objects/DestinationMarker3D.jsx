@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import GameState from '../../../engine/GameState';
 import TutorialManager from '../../../systems/TutorialManager';
-import { getActiveWorld1Destination } from '../missionDestinations';
+import { getActiveWorldDestination } from '../../../systems/WorldDestinations';
 
 /**
  * 3D Destination Waypoint Beacon for World 1 ("The Forgotten Awakening")
@@ -11,7 +11,7 @@ import { getActiveWorld1Destination } from '../missionDestinations';
  */
 export default function DestinationMarker3D() {
   const [tutActive, setTutActive] = useState(() => TutorialManager.getSnapshot().active);
-  const [dest, setDest] = useState(() => getActiveWorld1Destination(GameState.getState()));
+  const [dest, setDest] = useState(() => getActiveWorldDestination(GameState.getState()));
   const ringRef = useRef();
   const crystalRef = useRef();
 
@@ -20,7 +20,7 @@ export default function DestinationMarker3D() {
       setTutActive(Boolean(snap.active));
     });
     const unsubGame = GameState.subscribe((state) => {
-      setDest(getActiveWorld1Destination(state));
+      setDest(getActiveWorldDestination(state));
     });
     return () => {
       unsubTut();
@@ -52,16 +52,16 @@ export default function DestinationMarker3D() {
   return (
     <group position={[x, y + 0.06, z]}>
       <mesh ref={ringRef} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[1.3, 1.6, 32]} />
-        <meshBasicMaterial color={color} transparent opacity={0.75} side={THREE.DoubleSide} />
+        <ringGeometry args={[1.35, 1.75, 32]} />
+        <meshBasicMaterial color={color} transparent opacity={0.85} side={THREE.DoubleSide} />
       </mesh>
-      <mesh position={[0, 4.5, 0]}>
-        <cylinderGeometry args={[0.16, 0.55, 9, 16, 1, true]} />
-        <meshBasicMaterial color={color} transparent opacity={0.14} side={THREE.DoubleSide} depthWrite={false} />
+      <mesh position={[0, 7.0, 0]}>
+        <cylinderGeometry args={[0.2, 0.72, 14, 16, 1, true]} />
+        <meshBasicMaterial color={color} transparent opacity={0.22} side={THREE.DoubleSide} depthWrite={false} />
       </mesh>
       <mesh ref={crystalRef} position={[0, 3.2, 0]}>
-        <octahedronGeometry args={[0.26, 0]} />
-        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={2.0} roughness={0.2} metalness={0.8} />
+        <octahedronGeometry args={[0.32, 0]} />
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={2.2} roughness={0.2} metalness={0.8} />
       </mesh>
     </group>
   );

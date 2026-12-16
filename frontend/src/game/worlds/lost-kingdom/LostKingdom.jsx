@@ -106,7 +106,19 @@ export default function LostKingdom() {
         position={[0, 0, -8]}
       />
 
-      {/* 5. Courtyard Combat Encounter */}
+      {/* 5. Early Courtyard Vanguard + Main Courtyard Combat Encounter */}
+      <EncounterManager
+        encounterId="w1_bridge_vanguard"
+        worldId="lost_kingdom"
+        encounterTitle="Bridge Vanguard Scout"
+        triggerPosition={[0, 0, 8.8]}
+        triggerRadius={5.2}
+        xpReward={80}
+        enemies={[
+          { id: 'w1_vanguard_1', type: 'temporal_guardian', position: [2.2, 0, 7.0] }
+        ]}
+      />
+
       <EncounterManager
         encounterId="w1_courtyard_sentinels"
         worldId="lost_kingdom"

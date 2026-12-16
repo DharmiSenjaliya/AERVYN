@@ -44,9 +44,8 @@ export default function GameDebugOverlay() {
       <div
         style={{
           position: 'fixed',
-          top: '0.45rem',
-          left: '50%',
-          transform: 'translateX(-50%)',
+          top: '3.6rem',
+          right: '1rem',
           zIndex: 950,
           pointerEvents: 'auto'
         }}

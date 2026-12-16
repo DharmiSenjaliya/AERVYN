@@ -18,7 +18,7 @@ import Badge from '../../components/common/Badge';
 import Logo from '../../components/common/Logo';
 import InventoryModal from './InventoryModal';
 import InputDeviceManager from '../controls/InputDeviceManager';
-import { getActiveWorld1Destination } from '../worlds/lost-kingdom/missionDestinations';
+import { getActiveWorldDestination, computeCompassBearing } from '../systems/WorldDestinations';
 import { useBranding } from '../../context/BrandingContext';
 import { useI18n } from '../../context/I18nContext';
 import '../styles/GameOverlay.css';
@@ -33,6 +33,10 @@ export default function GameHUD({ onPause = () => {}, onOpenSettings = () => {},
   const { t, formatNumber } = useI18n();
   const [hudState, setHudState] = useState(GameState.getState());
   const [encounterBanner, setEncounterBanner] = useState(null);
+  const [objectiveBanner, setObjectiveBanner] = useState(null);
+  const [pointerLocked, setPointerLocked] = useState(() =>
+    typeof document !== 'undefined' ? Boolean(document.pointerLockElement) : false
+  );
   const [floaters, setFloaters] = useState([]);
   const [muted, setMuted] = useState(() => AudioSettings.getSettings().muted);
   const [inventoryOpen, setInventoryOpen] = useState(false);
@@ -41,6 +45,19 @@ export default function GameHUD({ onPause = () => {}, onOpenSettings = () => {},
     const unsub = GameState.subscribe((state) => {
       setHudState({ ...state });
     });
+
+    const handlePointerLock = () => {
+      setPointerLocked(Boolean(document.pointerLockElement));
+    };
+
+    const handleObjectiveUpdated = (e) => {
+      const detail = e.detail;
+      if (!detail?.text) return;
+      setObjectiveBanner(detail);
+      setTimeout(() => {
+        setObjectiveBanner((prev) => (prev?.step === detail.step ? null : prev));
+      }, 2800);
+    };
 
     const handleToggleInventory = () => {
       setInventoryOpen((prev) => !prev);
@@ -64,6 +81,8 @@ export default function GameHUD({ onPause = () => {}, onOpenSettings = () => {},
       }, 1000);
     };
 
+    document.addEventListener('pointerlockchange', handlePointerLock);
+    window.addEventListener('aervyn:objective-updated', handleObjectiveUpdated);
     window.addEventListener('aervyn:toggle-inventory', handleToggleInventory);
     window.addEventListener('aervyn:encounter-start', handleEncounterStart);
     window.addEventListener('aervyn:encounter-complete', handleEncounterComplete);
@@ -71,6 +90,8 @@ export default function GameHUD({ onPause = () => {}, onOpenSettings = () => {},
 
     return () => {
       unsub();
+      document.removeEventListener('pointerlockchange', handlePointerLock);
+      window.removeEventListener('aervyn:objective-updated', handleObjectiveUpdated);
       window.removeEventListener('aervyn:toggle-inventory', handleToggleInventory);
       window.removeEventListener('aervyn:encounter-start', handleEncounterStart);
       window.removeEventListener('aervyn:encounter-complete', handleEncounterComplete);
@@ -78,20 +99,22 @@ export default function GameHUD({ onPause = () => {}, onOpenSettings = () => {},
     };
   }, []);
 
-  const { player, mission, interactionPrompt, worldName, worldId, boss } = hudState;
+  const { player, mission, interactionPrompt, worldName, boss } = hudState;
 
   const stamina = Math.round(player?.stamina ?? 100);
-  const w1Dest = worldId === 'world_1' ? getActiveWorld1Destination(hudState) : null;
-  const w1Distance =
-    w1Dest && Array.isArray(player?.position)
-      ? Math.hypot(player.position[0] - w1Dest.position[0], player.position[2] - w1Dest.position[2])
+  const activeDest = getActiveWorldDestination(hudState);
+  const bearing =
+    activeDest && Array.isArray(player?.position)
+      ? computeCompassBearing(player.position, hudState.cameraYaw ?? 0, activeDest.position)
       : null;
 
   return (
     <>
       <div className="aervyn-hud-root">
-        {/* 1. TOP BAR */}
-        <div className="aervyn-hud-topbar">
+        {/* TOP STACK: Vitals/Branding + Compass + Alerts (keeps middle viewport clear) */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+          {/* 1. TOP BAR */}
+          <div className="aervyn-hud-topbar">
           {/* Vitals (Health, Stamina & Chrono Energy) */}
           <div className="glass-panel aervyn-hud-vitals">
             {/* Health */}
@@ -294,6 +317,107 @@ export default function GameHUD({ onPause = () => {}, onOpenSettings = () => {},
           </div>
         </div>
 
+        {/* LIVE TOP-CENTER OBJECTIVE COMPASS (All 4 Worlds) */}
+        {activeDest && bearing && !boss?.active && (
+          <div
+            style={{
+              alignSelf: 'center',
+              marginTop: isMobile ? '0.25rem' : '0.35rem',
+              padding: isMobile ? '0.28rem 0.75rem' : '0.36rem 1rem',
+              borderRadius: '999px',
+              background: 'rgba(6, 10, 22, 0.78)',
+              backdropFilter: 'blur(8px)',
+              border: `1px solid ${activeDest.color || '#00D9FF'}66`,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.5rem',
+              pointerEvents: 'none',
+              maxWidth: '92vw'
+            }}
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill={activeDest.color || '#F5B942'}
+              style={{
+                flexShrink: 0,
+                transform: `rotate(${Math.round(bearing.relativeDeg)}deg)`,
+                transition: 'transform 0.1s linear'
+              }}
+              aria-hidden="true"
+            >
+              <path d="M12 2L19 20L12 16L5 20L12 2Z" />
+            </svg>
+            <span
+              style={{
+                fontSize: isMobile ? '0.68rem' : '0.76rem',
+                fontWeight: 700,
+                color: '#FFFFFF',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis'
+              }}
+            >
+              {activeDest.label}
+            </span>
+            <span
+              style={{
+                fontSize: isMobile ? '0.65rem' : '0.72rem',
+                fontWeight: 800,
+                color: activeDest.color || '#00D9FF',
+                whiteSpace: 'nowrap',
+                flexShrink: 0
+              }}
+            >
+              {bearing.directionHint} • {bearing.distance.toFixed(0)}m
+            </span>
+          </div>
+        )}
+
+        {/* SMART DESKTOP AIM ONBOARDING HINT (Auto-dismisses once clicked/aimed or after Step 2) */}
+        {!isMobile && !pointerLocked && (mission?.currentStep || 1) <= 2 && !encounterBanner && (
+          <div
+            style={{
+              alignSelf: 'center',
+              marginTop: '0.3rem',
+              padding: '0.28rem 0.9rem',
+              borderRadius: '999px',
+              background: 'rgba(15, 23, 42, 0.76)',
+              border: '1px solid rgba(56, 189, 248, 0.35)',
+              fontSize: '0.7rem',
+              fontWeight: 600,
+              color: '#BAE6FD',
+              pointerEvents: 'none'
+            }}
+          >
+            Click anywhere on the 3D view to aim camera with Mouse • Move with [WASD] • Jump with [SPACE]
+          </div>
+        )}
+
+        {/* OBJECTIVE UPDATED CELEBRATION BANNER */}
+        {objectiveBanner && !encounterBanner && (
+          <div
+            className="glass-panel"
+            style={{
+              alignSelf: 'center',
+              marginTop: '0.35rem',
+              padding: '0.42rem 1.25rem',
+              borderRadius: 'var(--radius-full)',
+              border: '1px solid var(--color-cyan)',
+              background: 'rgba(6, 78, 59, 0.85)',
+              boxShadow: '0 0 18px rgba(0, 217, 255, 0.35)',
+              pointerEvents: 'none',
+              maxWidth: '90vw',
+              textAlign: 'center'
+            }}
+          >
+            <span style={{ fontWeight: 800, fontSize: isMobile ? '0.72rem' : '0.8rem', color: '#A7F3D0' }}>
+              NEW OBJECTIVE ({objectiveBanner.step}/{mission.totalSteps}): {objectiveBanner.text}
+            </span>
+          </div>
+        )}
+
         {/* BOSS HEALTH BAR (Mission 6 Boss Encounter) */}
         {boss?.active && (
           <div
@@ -386,9 +510,12 @@ export default function GameHUD({ onPause = () => {}, onOpenSettings = () => {},
             </span>
           </div>
         )}
+        </div>
 
-        {/* 2. CENTER INTERACTION PROMPT PILL */}
-        {interactionPrompt && hudState.settings?.interactionHints !== false && (
+        {/* BOTTOM STACK: Interaction Prompt + Mission & Controls */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+          {/* 2. INTERACTION PROMPT PILL */}
+          {interactionPrompt && hudState.settings?.interactionHints !== false && (
           <div
             style={{
               alignSelf: 'center',
@@ -451,13 +578,32 @@ export default function GameHUD({ onPause = () => {}, onOpenSettings = () => {},
             <p style={{ fontSize: isMobile ? '0.7rem' : '0.82rem', color: '#FFFFFF', lineHeight: 1.35, margin: 0 }}>
               {mission.currentObjective}
             </p>
-            {w1Dest && typeof w1Distance === 'number' && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.35rem', fontSize: '0.68rem', color: w1Dest.color || '#F5B942', fontWeight: 700 }}>
+            {activeDest && bearing && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.35rem', fontSize: '0.68rem', color: activeDest.color || '#F5B942', fontWeight: 700 }}>
                 <Navigation size={11} />
-                <span>{w1Dest.label} • {w1Distance.toFixed(1)}m</span>
+                <span>{activeDest.label} • {bearing.distance.toFixed(1)}m</span>
               </div>
             )}
           </div>
+
+          {/* Subtle Desktop Quick-Controls Strip */}
+          {!isMobile && (
+            <div
+              className="glass-panel hide-mobile"
+              style={{
+                padding: '0.4rem 0.85rem',
+                fontSize: '0.68rem',
+                fontWeight: 600,
+                color: '#CBD5E1',
+                letterSpacing: '0.03em',
+                background: 'rgba(6, 10, 22, 0.72)',
+                border: '1px solid rgba(148, 163, 184, 0.22)'
+              }}
+            >
+              [WASD] Move • [Space] Jump • [Click/F] Attack • [R] Heavy • [E] Interact • [Q] Dodge
+            </div>
+          )}
+        </div>
         </div>
       </div>
 

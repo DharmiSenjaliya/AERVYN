@@ -1,5 +1,4 @@
 import enLocale from './locales/en.json';
-import guLocale from './locales/gu.json';
 import { formatLocalizedDate, formatLocalizedDateTime, formatLocalizedNumber, formatLocalizedDecimal, formatLocalizedPercent } from './formatting';
 import { getLanguageMeta } from './supportedLanguages';
 
@@ -29,11 +28,11 @@ function interpolate(str, params) {
 
 class I18nRuntimeStore {
   constructor() {
-    this.language = 'gu';
-    this.subtitleLanguage = 'gu';
+    this.language = 'en';
+    this.subtitleLanguage = 'en';
     this.direction = 'ltr';
-    this.uiBundle = guLocale;
-    this.subtitleBundle = guLocale;
+    this.uiBundle = enLocale;
+    this.subtitleBundle = enLocale;
     this.uiOverrides = {};
     this.subtitleOverrides = {};
     this.listeners = new Set();

@@ -24,7 +24,6 @@ import {
 import Logo from '../components/common/Logo';
 import Button from '../components/common/Button';
 import Badge from '../components/common/Badge';
-import LanguageSwitcher from '../components/common/LanguageSwitcher';
 import { useAuth } from '../context/AuthContext';
 import { useAudio } from '../context/AudioContext';
 import { useI18n } from '../context/I18nContext';
@@ -189,7 +188,6 @@ export default function PlayerLayout() {
 
           {/* Quick Play CTA & User Menu */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-            <LanguageSwitcher compact />
             <Link to="/launcher" onClick={playClick}>
               <Button variant="cyan" size="sm" icon={Play}>
                 {t('nav.playNow', 'Launch Game')}

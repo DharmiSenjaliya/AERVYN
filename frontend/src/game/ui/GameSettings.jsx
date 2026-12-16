@@ -11,7 +11,6 @@ import {
   Check,
   Keyboard,
   Trash2,
-  Globe,
   Gamepad
 } from 'lucide-react';
 import Button from '../../components/common/Button';
@@ -34,16 +33,7 @@ import { DEFAULT_KEYBINDINGS } from '../../i18n/accessibilitySync';
  * Categories: Gameplay, Graphics, Audio, Controls, Accessibility & Language, Account, Data & Privacy
  */
 export default function GameSettings({ onClose = () => {} }) {
-  const {
-    t,
-    language,
-    subtitleLanguage,
-    languages,
-    setLanguage,
-    setSubtitleLanguage,
-    restoreDefaultLanguage,
-    updateAccessibility
-  } = useI18n();
+  const { t, updateAccessibility } = useI18n();
   const [activeCategory, setActiveCategory] = useState('gameplay');
   const [controlsModalOpen, setControlsModalOpen] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState(false);
@@ -316,7 +306,7 @@ export default function GameSettings({ onClose = () => {} }) {
     { id: 'audio', label: t('settings.tabs.audio', 'Audio'), icon: Volume2 },
     { id: 'controls', label: t('settings.tabs.controls', 'Controls'), icon: Sliders },
     { id: 'controller', label: t('settings.tabs.controller', 'Controller'), icon: Gamepad },
-    { id: 'accessibility', label: t('settings.tabs.accessibility', 'Accessibility & Language'), icon: Eye },
+    { id: 'accessibility', label: t('settings.tabs.accessibility', 'Accessibility'), icon: Eye },
     { id: 'account', label: t('settings.tabs.account', 'Account'), icon: User },
     { id: 'data', label: t('settings.tabs.data', 'Data & Privacy'), icon: Shield }
   ];
@@ -1012,86 +1002,9 @@ export default function GameSettings({ onClose = () => {} }) {
           />
         )}
 
-        {/* 5. ACCESSIBILITY & LANGUAGE */}
+        {/* 5. ACCESSIBILITY */}
         {activeCategory === 'accessibility' && (
           <>
-            {/* Language & Subtitle Localization Controls */}
-            <div style={{ padding: '0.85rem', borderRadius: 'var(--radius-sm)', background: 'rgba(22, 140, 255, 0.08)', border: '1px solid var(--border-cyan)', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.86rem', fontWeight: 700, color: 'var(--color-cyan)' }}>
-                  <Globe size={15} />
-                  {t('settings.languageSection', 'Language & Localization')}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => restoreDefaultLanguage()}
-                  style={{
-                    background: 'transparent',
-                    border: '1px solid var(--border-subtle)',
-                    color: 'var(--color-text-secondary)',
-                    padding: '0.22rem 0.55rem',
-                    borderRadius: '4px',
-                    fontSize: '0.7rem',
-                    cursor: 'pointer'
-                  }}
-                >
-                  {t('settings.restoreDefaultLanguage', 'Restore Default (English)')}
-                </button>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
-                <div>
-                  <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#FFFFFF' }}>{t('settings.uiLanguage', 'Interface Language')}</div>
-                  <div style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)' }}>Applies instantly without reloading 3D scene</div>
-                </div>
-                <select
-                  aria-label={t('settings.uiLanguage', 'Interface Language')}
-                  value={language}
-                  onChange={(e) => setLanguage(e.target.value)}
-                  style={{
-                    background: 'rgba(15, 23, 42, 0.95)',
-                    border: '1px solid var(--border-cyan)',
-                    color: '#FFFFFF',
-                    padding: '0.35rem 0.65rem',
-                    borderRadius: '4px',
-                    fontSize: '0.78rem'
-                  }}
-                >
-                  {languages.map((lang) => (
-                    <option key={lang.code} value={lang.code}>
-                      {lang.nativeName} — {lang.name} ({lang.direction.toUpperCase()})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
-                <div>
-                  <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#FFFFFF' }}>{t('settings.subtitleLanguage', 'Subtitle Language')}</div>
-                  <div style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)' }}>Keep dialogue & cutscene subtitles separate if preferred</div>
-                </div>
-                <select
-                  aria-label={t('settings.subtitleLanguage', 'Subtitle Language')}
-                  value={subtitleLanguage}
-                  onChange={(e) => setSubtitleLanguage(e.target.value)}
-                  style={{
-                    background: 'rgba(15, 23, 42, 0.95)',
-                    border: '1px solid var(--border-subtle)',
-                    color: '#FFFFFF',
-                    padding: '0.35rem 0.65rem',
-                    borderRadius: '4px',
-                    fontSize: '0.78rem'
-                  }}
-                >
-                  {languages.map((lang) => (
-                    <option key={lang.code} value={lang.code}>
-                      {lang.nativeName} ({lang.code.toUpperCase()})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF' }}>{t('accessibility.textScale', 'Interface Text Size Scale')}</div>

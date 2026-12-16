@@ -23,7 +23,6 @@ import AudioSystem from '../systems/AudioSystem';
 import SaveSystem from '../systems/SaveSystem';
 import GameSettings from './GameSettings';
 import ControlsModal from './ControlsModal';
-import LanguageSwitcher from '../../components/common/LanguageSwitcher';
 import { useI18n } from '../../context/I18nContext';
 
 /**
@@ -121,7 +120,6 @@ export default function PauseMenu({ onResume = () => {}, onExitToMenu = () => {}
         <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.4rem' }}>
           <Badge variant="cyan" size="sm">{t('menu.continuumPaused', 'CONTINUUM SUSPENDED')}</Badge>
           <Badge variant="violet" size="sm">SLOT {activeSlot}</Badge>
-          <LanguageSwitcher compact showDirectionBadge />
         </div>
 
         <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginBottom: '1.5rem' }}>

@@ -613,6 +613,15 @@ class GameStateManager {
           completedObjectives: completed
         }
       });
+
+      if (stepNumber >= 2 && stepDesc && typeof window !== 'undefined') {
+        AudioSystem.playUISuccess?.();
+        window.dispatchEvent(
+          new CustomEvent('aervyn:objective-updated', {
+            detail: { step: stepNumber, text: stepDesc }
+          })
+        );
+      }
     }
   }
 
