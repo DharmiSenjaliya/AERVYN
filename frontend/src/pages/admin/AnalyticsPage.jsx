@@ -1,18 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   BarChart3,
-  Clock,
   Users,
   Globe,
   RotateCcw,
   Sparkles,
   AlertTriangle,
-  Award,
   Download,
   RefreshCw,
   ShieldAlert,
-  Layers,
-  Activity,
   GitBranch,
   Swords,
 } from 'lucide-react';
@@ -59,7 +55,7 @@ export default function AnalyticsPage() {
   const [exportType, setExportType] = useState('events');
   const [msg, setMsg] = useState(null);
 
-  const buildRangeParams = (refresh = false) => {
+  const buildRangeParams = useCallback((refresh = false) => {
     const params = { range };
     if (range === 'custom' && startDate && endDate) {
       params.start_date = startDate;
@@ -67,10 +63,11 @@ export default function AnalyticsPage() {
     }
     if (refresh) params.refresh = 1;
     return params;
-  };
+  }, [range, startDate, endDate]);
 
-  const fetchOverview = async (refresh = false) => {
+  const fetchOverview = useCallback(async (refresh = false) => {
     if (range === 'custom' && (!startDate || !endDate)) return;
+    await Promise.resolve();
     try {
       setLoading(true);
       const res = await api.get('/admin/analytics', { params: buildRangeParams(refresh) });
@@ -82,14 +79,15 @@ export default function AnalyticsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [range, startDate, endDate, buildRangeParams]);
 
-  const fetchSection = async (secId, refresh = false) => {
+  const fetchSection = useCallback(async (secId, refresh = false) => {
     if (secId === 'overview') return;
     if (range === 'custom' && (!startDate || !endDate)) return;
 
     // Combine releases & alerts nicely under the 'releases' tab
     const apiSections = secId === 'releases' ? ['releases', 'alerts'] : [secId];
+    await Promise.resolve();
     setSectionLoading(true);
     try {
       const results = await Promise.all(
@@ -113,23 +111,72 @@ export default function AnalyticsPage() {
         return next;
       });
     } catch {
+      // Preserve last loaded section data on transient fetch error
     } finally {
       setSectionLoading(false);
     }
-  };
+  }, [range, startDate, endDate, cohortPeriod, cohortBy, buildRangeParams]);
 
   useEffect(() => {
-    fetchOverview(false);
-    if (activeSection !== 'overview') {
-      fetchSection(activeSection, false);
-    }
-  }, [range, startDate, endDate]);
+    let active = true;
+    const loadOverview = async () => {
+      if (range === 'custom' && (!startDate || !endDate)) return;
+      try {
+        const res = await api.get('/admin/analytics', { params: buildRangeParams(false) });
+        if (active && res.data?.success) {
+          setOverviewData(res.data);
+        }
+      } catch {
+        if (active) setMsg({ type: 'error', text: 'Unable to load analytics window.' });
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    loadOverview();
+    return () => {
+      active = false;
+    };
+  }, [range, startDate, endDate, buildRangeParams]);
 
   useEffect(() => {
-    if (activeSection !== 'overview') {
-      fetchSection(activeSection, false);
-    }
-  }, [activeSection, cohortPeriod, cohortBy]);
+    if (activeSection === 'overview') return undefined;
+    if (range === 'custom' && (!startDate || !endDate)) return undefined;
+    let active = true;
+    const apiSections = activeSection === 'releases' ? ['releases', 'alerts'] : [activeSection];
+    const loadSection = async () => {
+      try {
+        const results = await Promise.all(
+          apiSections.map((s) =>
+            api.get(`/admin/analytics/section/${s}`, {
+              params: { ...buildRangeParams(false), period: cohortPeriod, cohort_by: cohortBy },
+            })
+          )
+        );
+        if (!active) return;
+        setSectionData((prev) => {
+          const next = { ...prev };
+          results.forEach((res, idx) => {
+            if (res.data?.success) {
+              next[apiSections[idx]] = {
+                freshness: res.data.data_freshness,
+                cached_at_utc: res.data.cached_at_utc,
+                data: res.data.data,
+              };
+            }
+          });
+          return next;
+        });
+      } catch {
+        // Keep existing section snapshot if refresh fails
+      } finally {
+        if (active) setSectionLoading(false);
+      }
+    };
+    loadSection();
+    return () => {
+      active = false;
+    };
+  }, [activeSection, range, startDate, endDate, cohortPeriod, cohortBy, buildRangeParams]);
 
   const handleExport = async (format) => {
     playClick();
@@ -159,7 +206,9 @@ export default function AnalyticsPage() {
     try {
       await api.post(`/admin/analytics/errors/${id}/resolve`);
       fetchSection('errors', true);
-    } catch {}
+    } catch {
+      setMsg({ type: 'error', text: 'Unable to update error status.' });
+    }
   };
 
   const handleAckAlert = async (id) => {
@@ -167,14 +216,14 @@ export default function AnalyticsPage() {
     try {
       await api.post(`/admin/analytics/alerts/${id}/acknowledge`);
       fetchSection('releases', true);
-    } catch {}
+    } catch {
+      setMsg({ type: 'error', text: 'Unable to acknowledge alert.' });
+    }
   };
 
   const summary = overviewData?.summary || {};
   const activePlayers = overviewData?.active_players || {};
   const technical = overviewData?.technical || {};
-  const funnel = overviewData?.gameplay_funnel || {};
-  const commercial = overviewData?.commercial || {};
   const worldPopularity = overviewData?.world_popularity || [];
   const endings = overviewData?.endings || { ending_a: 0, ending_b: 0, ending_a_rate: 0, ending_b_rate: 0, total: 0 };
   const dropoffs = overviewData?.dropoffs || [];
@@ -364,10 +413,6 @@ export default function AnalyticsPage() {
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span style={{ color: 'var(--color-text-secondary)' }}>Saves Created / Failed / Conflicts</span>
                     <strong style={{ color: '#FFFFFF' }}>{technical.save_created ?? 0} / {technical.save_failed ?? 0} / {technical.save_conflict ?? 0}</strong>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: 'var(--color-text-secondary)' }}>Commercial Inquiries / Demo Completed</span>
-                    <strong style={{ color: '#F5B942' }}>{commercial.buyer_inquiries ?? 0} / {commercial.demo_completed ?? 0}</strong>
                   </div>
                   <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', marginTop: '0.25rem' }}>
                     {activePlayers.activity_definition}

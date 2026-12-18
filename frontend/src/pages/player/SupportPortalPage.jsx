@@ -1,23 +1,35 @@
 import { useState, useEffect } from 'react';
 import { LifeBuoy, Plus, Send, CheckCircle2, RotateCcw } from 'lucide-react';
+import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
 import api from '../../services/api';
 
 const CATEGORIES = [
-  'Installation', 'Deployment', 'Gameplay', 'Admin', 'API', 'Database',
-  'Performance', 'Security', 'White-label', 'Customization', 'Billing/Commercial',
-  'Documentation', 'Other'
+  'Gameplay', 'Performance', 'Account', 'Installation', 'API',
+  'Security', 'Other'
 ];
 
+const fieldStyle = {
+  width: '100%',
+  padding: '0.6rem 0.8rem',
+  borderRadius: 'var(--radius-sm)',
+  background: '#080B18',
+  border: '1px solid var(--border-subtle)',
+  color: '#FFFFFF',
+  fontSize: '0.82rem',
+  outline: 'none',
+  boxSizing: 'border-box'
+};
+
 /**
- * Authenticated Buyer / Post-Sale Support Portal (/player/support)
- * Strictly scoped to tickets owned by the logged-in account (IDOR protected server-side; internal notes never exposed).
+ * Authenticated Player Support Portal (/player/support)
+ * Strictly scoped to tickets owned by the logged-in account.
  */
 export default function SupportPortalPage() {
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [form, setForm] = useState({ subject: '', category: 'Installation', priority: 'P2', buyer_company: '', description: '' });
+  const [form, setForm] = useState({ subject: '', category: 'Gameplay', priority: 'P2', buyer_company: '', description: '' });
   const [attachment, setAttachment] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [replyText, setReplyText] = useState({});
@@ -68,7 +80,7 @@ export default function SupportPortalPage() {
       });
       if (res.data?.success) {
         setMsg({ type: 'success', text: `Support ticket ${res.data.ticket?.ticket_code} created.` });
-        setForm({ subject: '', category: 'Installation', priority: 'P2', buyer_company: '', description: '' });
+        setForm({ subject: '', category: 'Gameplay', priority: 'P2', buyer_company: '', description: '' });
         setAttachment(null);
         loadTickets();
       }
@@ -92,92 +104,147 @@ export default function SupportPortalPage() {
   };
 
   return (
-    <div style={{ maxWidth: '1080px', margin: '0 auto', padding: '2rem 1.25rem' }}>
-      <div className="flex items-center gap-3 mb-6">
-        <LifeBuoy className="w-7 h-7 text-cyan-400" />
+    <div style={{ maxWidth: '1080px', margin: '0 auto', padding: '1.5rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+        <LifeBuoy size={28} color="#00D9FF" />
         <div>
-          <h1 className="text-2xl font-bold text-white m-0">Buyer &amp; Platform Support Portal</h1>
-          <p className="text-xs text-gray-400 m-0">Submit installation, deployment, white-label, or technical tickets securely scoped to your account.</p>
+          <h1 style={{ fontSize: '1.6rem', fontWeight: 800, color: '#FFFFFF', margin: 0 }}>Player Support Portal</h1>
+          <p style={{ fontSize: '0.84rem', color: 'var(--color-text-muted)', margin: '0.2rem 0 0 0' }}>
+            Submit gameplay, performance, or account support tickets linked to your profile.
+          </p>
         </div>
       </div>
 
       {msg && (
-        <div className={`mb-5 p-3 rounded text-xs border ${msg.type === 'success' ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300' : 'bg-rose-950/40 border-rose-500/40 text-rose-300'}`}>
+        <div
+          style={{
+            padding: '0.75rem 1rem',
+            borderRadius: 'var(--radius-sm)',
+            fontSize: '0.82rem',
+            background: msg.type === 'success' ? 'rgba(16, 185, 129, 0.14)' : 'rgba(239, 68, 68, 0.14)',
+            border: `1px solid ${msg.type === 'success' ? 'rgba(16, 185, 129, 0.45)' : 'rgba(239, 68, 68, 0.45)'}`,
+            color: msg.type === 'success' ? '#6EE7B7' : '#FCA5A5'
+          }}
+        >
           {msg.text}
         </div>
       )}
 
       {/* Create Ticket Card */}
-      <form onSubmit={handleSubmit} className="glass-panel p-5 mb-8 space-y-4 text-xs">
-        <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2 m-0">
-          <Plus className="w-4 h-4 text-cyan-400" /> New Support Request
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-          <input type="text" required minLength={4} placeholder="Subject *" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} className="sm:col-span-2 p-2.5 rounded bg-[#080B18] border border-gray-800 text-white" />
-          <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="p-2.5 rounded bg-[#080B18] border border-gray-800 text-white">
-            {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-          <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className="p-2.5 rounded bg-[#080B18] border border-gray-800 text-white">
-            <option value="P0">P0 — Critical Outage</option>
-            <option value="P1">P1 — Major Issue</option>
-            <option value="P2">P2 — Moderate Issue</option>
-            <option value="P3">P3 — Minor / Question</option>
-          </select>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <input type="text" placeholder="Company / Organization (Optional)" value={form.buyer_company} onChange={(e) => setForm({ ...form, buyer_company: e.target.value })} className="p-2.5 rounded bg-[#080B18] border border-gray-800 text-white" />
-          <input type="file" accept=".jpg,.jpeg,.png,.pdf,.txt,.log,.json" onChange={(e) => setAttachment(e.target.files?.[0] || null)} className="p-2 rounded bg-[#080B18] border border-gray-800 text-gray-300" />
-        </div>
-        <textarea required minLength={10} rows={3} placeholder="Describe environment, steps to reproduce, and expected outcome *" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full p-2.5 rounded bg-[#080B18] border border-gray-800 text-white" />
-        <div className="flex justify-end">
-          <Button type="submit" variant="cyan" size="sm" icon={Send} disabled={submitting}>
-            {submitting ? 'Submitting...' : 'Submit Ticket'}
-          </Button>
-        </div>
-      </form>
+      <Card>
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+          <h2 style={{ fontSize: '0.92rem', fontWeight: 700, color: '#FFFFFF', textTransform: 'uppercase', letterSpacing: '0.06em', display: 'flex', alignItems: 'center', gap: '0.45rem', margin: 0 }}>
+            <Plus size={16} color="#00D9FF" /> New Support Request
+          </h2>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem' }}>
+            <input
+              type="text"
+              required
+              minLength={4}
+              placeholder="Subject *"
+              value={form.subject}
+              onChange={(e) => setForm({ ...form, subject: e.target.value })}
+              style={fieldStyle}
+            />
+            <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} style={fieldStyle}>
+              {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} style={fieldStyle}>
+              <option value="P0">P0 — Critical Issue</option>
+              <option value="P1">P1 — Major Issue</option>
+              <option value="P2">P2 — Moderate Issue</option>
+              <option value="P3">P3 — Minor / Question</option>
+            </select>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
+            <input
+              type="text"
+              placeholder="Device / Platform (Optional)"
+              value={form.buyer_company}
+              onChange={(e) => setForm({ ...form, buyer_company: e.target.value })}
+              style={fieldStyle}
+            />
+            <input
+              type="file"
+              accept=".jpg,.jpeg,.png,.pdf,.txt,.log,.json"
+              onChange={(e) => setAttachment(e.target.files?.[0] || null)}
+              style={{ ...fieldStyle, padding: '0.45rem 0.7rem', color: 'var(--color-text-secondary)' }}
+            />
+          </div>
+
+          <textarea
+            required
+            minLength={10}
+            rows={3}
+            placeholder="Describe what happened, steps to reproduce, and expected outcome *"
+            value={form.description}
+            onChange={(e) => setForm({ ...form, description: e.target.value })}
+            style={{ ...fieldStyle, resize: 'vertical' }}
+          />
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <Button type="submit" variant="cyan" size="sm" icon={Send} disabled={submitting}>
+              {submitting ? 'Submitting...' : 'Submit Ticket'}
+            </Button>
+          </div>
+        </form>
+      </Card>
 
       {/* Own Tickets List */}
-      <div className="space-y-4">
-        <h2 className="text-sm font-bold text-white uppercase tracking-wider">Your Tickets ({tickets.length})</h2>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+        <h2 style={{ fontSize: '0.92rem', fontWeight: 700, color: '#FFFFFF', textTransform: 'uppercase', letterSpacing: '0.06em', margin: 0 }}>
+          Your Tickets ({tickets.length})
+        </h2>
+
         {loading ? (
-          <div className="p-6 text-center text-gray-400 text-xs">Loading tickets...</div>
+          <Card style={{ padding: '2rem', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '0.84rem' }}>
+            Loading tickets...
+          </Card>
         ) : tickets.length === 0 ? (
-          <div className="glass-panel p-6 text-center text-gray-400 text-xs">No support tickets submitted under your account yet.</div>
+          <Card style={{ padding: '2rem', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '0.84rem' }}>
+            No support tickets submitted under your account yet.
+          </Card>
         ) : (
           tickets.map((t) => (
-            <div key={t.id} className="glass-panel p-5 text-xs space-y-3">
-              <div className="flex flex-wrap justify-between items-center gap-2">
+            <Card key={t.id} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.82rem' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
                 <div>
-                  <span className="font-mono text-cyan-300 mr-2">{t.ticket_code}</span>
-                  <strong className="text-white text-sm">{t.subject}</strong>
-                  <span className="text-gray-400 ml-2">({t.category})</span>
+                  <span style={{ fontFamily: 'monospace', color: '#00D9FF', marginRight: '0.5rem' }}>{t.ticket_code}</span>
+                  <strong style={{ color: '#FFFFFF', fontSize: '0.92rem' }}>{t.subject}</strong>
+                  <span style={{ color: 'var(--color-text-muted)', marginLeft: '0.5rem' }}>({t.category})</span>
                 </div>
-                <div className="flex items-center gap-2">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                   <Badge variant={t.priority === 'P0' || t.priority === 'P1' ? 'danger' : 'gold'} size="sm">{t.priority}</Badge>
                   <Badge variant={t.status === 'RESOLVED' || t.status === 'CLOSED' ? 'green' : 'cyan'} size="sm">{t.status}</Badge>
                 </div>
               </div>
-              <p className="text-gray-300 m-0">{t.description}</p>
+
+              <p style={{ color: 'var(--color-text-secondary)', margin: 0 }}>{t.description}</p>
+
               {t.buyer_visible_response && (
-                <div className="p-3 rounded bg-cyan-950/30 border border-cyan-500/30 text-cyan-100">
-                  <strong className="block text-cyan-300 mb-1">Official Support Response ({t.request_classification} / {t.billing_assessment}):</strong>
+                <div style={{ padding: '0.75rem', borderRadius: 'var(--radius-sm)', background: 'rgba(0, 217, 255, 0.08)', border: '1px solid var(--border-cyan)', color: '#E0F2FE' }}>
+                  <strong style={{ display: 'block', color: '#00D9FF', marginBottom: '0.25rem' }}>Official Support Response:</strong>
                   {t.buyer_visible_response}
                 </div>
               )}
+
               {(t.replies || []).length > 0 && (
-                <div className="space-y-1 pl-3 border-l border-gray-800 text-gray-400">
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', paddingLeft: '0.75rem', borderLeft: '2px solid var(--border-subtle)', color: 'var(--color-text-muted)' }}>
                   {t.replies.map((r, i) => (
-                    <div key={i}><strong className="text-gray-200">{r.author_name}:</strong> {r.message}</div>
+                    <div key={i}><strong style={{ color: 'var(--color-text-secondary)' }}>{r.author_name}:</strong> {r.message}</div>
                   ))}
                 </div>
               )}
-              <div className="flex flex-wrap gap-2 pt-2 border-t border-gray-800">
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', paddingTop: '0.6rem', borderTop: '1px solid var(--border-subtle)' }}>
                 <input
                   type="text"
                   placeholder="Write a reply..."
                   value={replyText[t.id] || ''}
                   onChange={(e) => setReplyText({ ...replyText, [t.id]: e.target.value })}
-                  className="flex-1 min-w-[200px] p-2 rounded bg-[#080B18] border border-gray-800 text-white"
+                  style={{ ...fieldStyle, flex: '1 1 200px' }}
                 />
                 <Button variant="outline" size="sm" onClick={() => handleReplyAction(t.id, 'reply')}>Reply</Button>
                 {t.status !== 'CLOSED' ? (
@@ -186,7 +253,7 @@ export default function SupportPortalPage() {
                   <Button variant="ghost" size="sm" icon={RotateCcw} onClick={() => handleReplyAction(t.id, 'reopen')}>Reopen</Button>
                 )}
               </div>
-            </div>
+            </Card>
           ))
         )}
       </div>

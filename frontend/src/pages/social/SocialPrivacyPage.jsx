@@ -1,6 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../services/api';
+import Card from '../../components/common/Card';
+import Button from '../../components/common/Button';
+import Badge from '../../components/common/Badge';
 import {
   Shield,
   Lock,
@@ -20,6 +23,18 @@ import {
   FileCheck,
   XCircle
 } from 'lucide-react';
+
+const inputStyle = {
+  width: '100%',
+  padding: '0.55rem 0.8rem',
+  background: '#080B18',
+  border: '1px solid var(--border-subtle)',
+  borderRadius: 'var(--radius-sm)',
+  color: '#FFFFFF',
+  fontSize: '0.82rem',
+  outline: 'none',
+  boxSizing: 'border-box'
+};
 
 export default function SocialPrivacyPage() {
   const [settings, setSettings] = useState({
@@ -232,77 +247,73 @@ export default function SocialPrivacyPage() {
     { key: 'show_selected_ending', title: 'Final Ending Visibility', desc: 'Show your selected campaign ending publicly.', icon: Sparkles },
     { key: 'show_challenge_statistics', title: 'Challenge Statistics', desc: 'Display challenge wins and competitive stats.', icon: Swords },
     { key: 'allow_optional_analytics', title: 'Optional Gameplay Analytics Consent', desc: 'Allow optional pseudonymous UX/balancing telemetry beyond essential save security.', icon: FileCheck },
-    { key: 'allow_marketing_emails', title: 'Optional Release & Product Updates', desc: 'Opt-in to occasional expansion and live season announcements.', icon: Shield }
+    { key: 'allow_marketing_emails', title: 'Optional Release & Update Notices', desc: 'Opt-in to occasional expansion and live season announcements.', icon: Shield }
   ];
 
   const activeDeletion = deletionRequests.find((d) => ['PENDING', 'SCHEDULED'].includes(d.status));
 
   return (
-    <div className="space-y-8 max-w-4xl mx-auto">
-      <div className="bg-slate-900/60 p-6 rounded-2xl border border-slate-800 flex flex-wrap items-start justify-between gap-4">
-        <div className="flex items-start gap-4">
-          <div className="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400">
-            <Shield className="w-6 h-6" />
+    <div style={{ maxWidth: '920px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      <Card style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.85rem' }}>
+          <div style={{ padding: '0.7rem', borderRadius: 'var(--radius-sm)', background: 'rgba(0, 217, 255, 0.1)', border: '1px solid var(--border-cyan)', color: '#00D9FF' }}>
+            <Shield size={22} />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-white tracking-wide">Privacy, Consents & Data Governance</h1>
-            <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-              Control social visibility, manage optional consents, export a copy of your account data, or schedule verified account deletion.
+            <h1 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#FFFFFF', margin: 0 }}>Privacy &amp; Data Controls</h1>
+            <p style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)', margin: '0.25rem 0 0 0', lineHeight: 1.5 }}>
+              Control social visibility, manage optional consents, export your account data, or schedule account deletion.
             </p>
           </div>
         </div>
-        <div className="flex gap-3 text-xs">
-          <Link to="/privacy" className="text-cyan-400 hover:underline">Privacy Policy</Link>
-          <Link to="/terms" className="text-cyan-400 hover:underline">Terms</Link>
-          <Link to="/cookies" className="text-cyan-400 hover:underline">Cookies</Link>
+        <div style={{ display: 'flex', gap: '0.85rem', fontSize: '0.78rem' }}>
+          <Link to="/privacy">Privacy Policy</Link>
+          <Link to="/terms">Terms</Link>
+          <Link to="/cookies">Cookies</Link>
         </div>
-      </div>
+      </Card>
 
       {error && (
-        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
+        <div style={{ padding: '0.85rem 1rem', borderRadius: 'var(--radius-sm)', background: 'rgba(239, 68, 68, 0.14)', border: '1px solid rgba(239, 68, 68, 0.4)', color: '#FCA5A5', fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <AlertCircle size={16} />
           <span>{error}</span>
         </div>
       )}
 
       {saveSuccess && (
-        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2">
-          <Check className="w-4 h-4 shrink-0" />
+        <div style={{ padding: '0.85rem 1rem', borderRadius: 'var(--radius-sm)', background: 'rgba(16, 185, 129, 0.14)', border: '1px solid rgba(16, 185, 129, 0.4)', color: '#6EE7B7', fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <Check size={16} />
           <span>{saveSuccess}</span>
         </div>
       )}
 
       {deletionStatus === 'PENDING' && activeDeletion && (
-        <div className="p-5 rounded-2xl bg-amber-500/10 border border-amber-500/40 flex flex-wrap items-center justify-between gap-4">
+        <Card style={{ borderColor: 'rgba(245, 185, 66, 0.45)', background: 'rgba(245, 185, 66, 0.08)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
           <div>
-            <h3 className="text-sm font-bold text-amber-300">Account Deletion Scheduled ({activeDeletion.deletion_code})</h3>
-            <p className="text-xs text-slate-300 mt-1">
+            <h3 style={{ margin: 0, fontSize: '0.95rem', color: '#F5B942' }}>Account Deletion Scheduled ({activeDeletion.deletion_code})</h3>
+            <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>
               Permanent execution is scheduled for {scheduledFor ? new Date(scheduledFor).toLocaleString() : 'end of grace period'}.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => handleCancelDeletion(activeDeletion.id)}
-            className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white border border-slate-600 flex items-center gap-1.5"
-          >
-            <XCircle className="w-4 h-4 text-emerald-400" /> Cancel Deletion
-          </button>
-        </div>
+          <Button variant="secondary" size="sm" icon={XCircle} onClick={() => handleCancelDeletion(activeDeletion.id)}>
+            Cancel Deletion
+          </Button>
+        </Card>
       )}
 
       {/* Privacy & Consent Toggles */}
-      <div className="bg-slate-900/40 p-6 rounded-2xl border border-slate-800/80 space-y-5">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-          <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-            <Lock className="w-4 h-4 text-cyan-400" />
-            <span>Visibility & Consent Controls</span>
+      <Card>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '0.85rem', marginBottom: '1rem' }}>
+          <h2 style={{ margin: 0, fontSize: '0.92rem', fontWeight: 700, color: '#FFFFFF', textTransform: 'uppercase', letterSpacing: '0.06em', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <Lock size={16} color="#00D9FF" />
+            <span>Visibility &amp; Consent Controls</span>
           </h2>
         </div>
 
         {loading ? (
-          <div className="p-8 text-center text-slate-400 text-xs">Loading privacy configuration...</div>
+          <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '0.82rem' }}>Loading privacy configuration...</div>
         ) : (
-          <div className="space-y-3">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
             {controls.map((item) => {
               const Icon = item.icon;
               const isEnabled = !!settings[item.key];
@@ -310,179 +321,181 @@ export default function SocialPrivacyPage() {
                 <div
                   key={item.key}
                   onClick={() => handleToggle(item.key)}
-                  className={`p-4 rounded-xl border cursor-pointer transition-all flex items-center justify-between gap-4 ${
-                    isEnabled ? 'bg-slate-900/60 border-slate-700/80 hover:border-cyan-500/40' : 'bg-slate-950/40 border-slate-900 opacity-75'
-                  }`}
+                  style={{
+                    padding: '0.85rem 1rem',
+                    borderRadius: 'var(--radius-sm)',
+                    border: `1px solid ${isEnabled ? 'var(--border-cyan)' : 'var(--border-subtle)'}`,
+                    background: isEnabled ? 'rgba(22, 30, 53, 0.7)' : 'rgba(8, 11, 24, 0.55)',
+                    opacity: isEnabled ? 1 : 0.78,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '1rem'
+                  }}
                 >
-                  <div className="flex items-center gap-3.5">
-                    <div className={`p-2 rounded-lg border ${isEnabled ? 'bg-cyan-500/10 border-cyan-500/30 text-cyan-400' : 'bg-slate-800 border-slate-700 text-slate-500'}`}>
-                      <Icon className="w-4 h-4" />
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
+                    <div style={{ padding: '0.5rem', borderRadius: 'var(--radius-sm)', background: isEnabled ? 'rgba(0, 217, 255, 0.1)' : 'rgba(255, 255, 255, 0.04)', border: `1px solid ${isEnabled ? 'var(--border-cyan)' : 'var(--border-subtle)'}`, color: isEnabled ? '#00D9FF' : 'var(--color-text-dim)' }}>
+                      <Icon size={16} />
                     </div>
                     <div>
-                      <h4 className="text-sm font-semibold text-white">{item.title}</h4>
-                      <p className="text-xs text-slate-400 mt-0.5">{item.desc}</p>
+                      <h4 style={{ margin: 0, fontSize: '0.88rem', fontWeight: 600, color: '#FFFFFF' }}>{item.title}</h4>
+                      <p style={{ margin: '0.15rem 0 0 0', fontSize: '0.76rem', color: 'var(--color-text-muted)' }}>{item.desc}</p>
                     </div>
                   </div>
-                  <div className={`w-12 h-6 rounded-full transition-colors relative flex items-center p-0.5 shrink-0 ${isEnabled ? 'bg-cyan-500' : 'bg-slate-800'}`}>
-                    <div className={`w-5 h-5 rounded-full bg-slate-950 shadow-md transition-transform ${isEnabled ? 'translate-x-6' : 'translate-x-0'}`} />
+                  <div
+                    style={{
+                      width: '46px',
+                      height: '24px',
+                      borderRadius: '9999px',
+                      background: isEnabled ? '#00D9FF' : '#1E293B',
+                      padding: '2px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: isEnabled ? 'flex-end' : 'flex-start',
+                      flexShrink: 0
+                    }}
+                  >
+                    <div style={{ width: '20px', height: '20px', borderRadius: '50%', background: '#080B18' }} />
                   </div>
                 </div>
               );
             })}
 
-            <div className="pt-3 flex justify-end">
-              <button
-                type="button"
-                onClick={handleSaveSettings}
-                disabled={saving}
-                className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-bold text-xs uppercase tracking-wider disabled:opacity-50"
-              >
-                <Check className="w-4 h-4" />
-                <span>{saving ? 'Saving...' : 'Save Privacy & Consent Preferences'}</span>
-              </button>
+            <div style={{ paddingTop: '0.75rem', display: 'flex', justifyContent: 'flex-end' }}>
+              <Button variant="cyan" size="sm" icon={Check} onClick={handleSaveSettings} disabled={saving}>
+                {saving ? 'Saving...' : 'Save Privacy & Consent Preferences'}
+              </Button>
             </div>
           </div>
         )}
-      </div>
+      </Card>
 
       {/* Personal Data Export */}
-      <div className="bg-slate-900/40 p-6 rounded-2xl border border-slate-800/80 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
+      <Card style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '0.85rem' }}>
           <div>
-            <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-              <Download className="w-4 h-4 text-cyan-400" />
-              <span>Personal Data Access & Export (JSON)</span>
+            <h2 style={{ margin: 0, fontSize: '0.92rem', fontWeight: 700, color: '#FFFFFF', textTransform: 'uppercase', letterSpacing: '0.06em', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <Download size={16} color="#00D9FF" />
+              <span>Personal Data Access &amp; Export (JSON)</span>
             </h2>
-            <p className="text-xs text-slate-400 mt-1">
-              Download your account profile, world progress, achievements, collectibles, inventory, settings, and support history. Links expire after 72 hours.
+            <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.78rem', color: 'var(--color-text-muted)' }}>
+              Download your profile, world progress, achievements, collectibles, inventory, settings, and support history. Links expire after 72 hours.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={handleRequestExport}
-            disabled={exporting}
-            className="px-4 py-2 rounded-lg bg-cyan-500/20 border border-cyan-500/50 text-cyan-300 hover:bg-cyan-500/30 text-xs font-semibold"
-          >
+          <Button variant="outline" size="sm" onClick={handleRequestExport} disabled={exporting}>
             {exporting ? 'Generating...' : 'Request Data Export'}
-          </button>
+          </Button>
         </div>
 
         {dataRequests.length === 0 ? (
-          <p className="text-xs text-slate-500">No personal data export requests created yet.</p>
+          <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--color-text-dim)' }}>No personal data export requests created yet.</p>
         ) : (
-          <div className="space-y-2">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             {dataRequests.map((req) => (
-              <div key={req.id} className="p-3 rounded-xl bg-slate-950/60 border border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div key={req.id} style={{ padding: '0.75rem', borderRadius: 'var(--radius-sm)', background: '#080B18', border: '1px solid var(--border-subtle)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', fontSize: '0.8rem' }}>
                 <div>
-                  <span className="font-bold text-white">{req.request_code}</span>{' '}
-                  <span className="text-slate-400">({req.request_type}) &bull; {req.status}</span>
+                  <strong style={{ color: '#FFFFFF' }}>{req.request_code}</strong>{' '}
+                  <span style={{ color: 'var(--color-text-muted)' }}>({req.request_type}) • {req.status}</span>
                   {req.export && (
-                    <div className="text-[11px] text-slate-500 mt-0.5">
-                      {req.export.file_size_bytes} bytes &bull; Expires {req.export.expires_at ? new Date(req.export.expires_at).toLocaleString() : 'N/A'} &bull; Downloads: {req.export.download_count}
+                    <div style={{ fontSize: '0.74rem', color: 'var(--color-text-dim)', marginTop: '0.2rem' }}>
+                      {req.export.file_size_bytes} bytes • Expires {req.export.expires_at ? new Date(req.export.expires_at).toLocaleString() : 'N/A'} • Downloads: {req.export.download_count}
                     </div>
                   )}
                 </div>
                 {req.export && req.export.status === 'READY' && (
-                  <button
-                    type="button"
-                    onClick={() => handleDownloadExport(req.export.id)}
-                    disabled={downloadingId === req.export.id}
-                    className="px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-semibold"
-                  >
+                  <Button variant="success" size="xs" onClick={() => handleDownloadExport(req.export.id)} disabled={downloadingId === req.export.id}>
                     {downloadingId === req.export.id ? 'Downloading...' : 'Download JSON'}
-                  </button>
+                  </Button>
                 )}
               </div>
             ))}
           </div>
         )}
-      </div>
+      </Card>
 
       {/* Consent Ledger */}
-      <div className="bg-slate-900/40 p-6 rounded-2xl border border-slate-800/80 space-y-3">
-        <h2 className="text-sm font-bold text-white uppercase tracking-wider">Recorded Consent Ledger ({consents.length})</h2>
+      <Card style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+        <h2 style={{ margin: 0, fontSize: '0.92rem', fontWeight: 700, color: '#FFFFFF', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+          Recorded Consent Ledger ({consents.length})
+        </h2>
         {consents.length === 0 ? (
-          <p className="text-xs text-slate-500">No explicit optional or registration consent records logged yet.</p>
+          <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--color-text-dim)' }}>No explicit optional or registration consent records logged yet.</p>
         ) : (
-          <div className="space-y-1.5 text-xs">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '0.8rem' }}>
             {consents.slice(0, 8).map((c) => (
-              <div key={c.id} className="flex flex-wrap justify-between gap-2 p-2.5 rounded-lg bg-slate-950/50 border border-slate-900">
-                <span className="text-white font-medium">{c.category}</span>
-                <span className={c.granted ? 'text-emerald-400' : 'text-amber-400'}>
+              <div key={c.id} style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '0.5rem', padding: '0.6rem 0.75rem', borderRadius: 'var(--radius-sm)', background: '#080B18', border: '1px solid var(--border-subtle)' }}>
+                <span style={{ color: '#FFFFFF', fontWeight: 600 }}>{c.category}</span>
+                <Badge variant={c.granted ? 'success' : 'warning'} size="sm">
                   {c.granted ? 'GRANTED' : 'WITHDRAWN'} (v{c.policy_version})
-                </span>
-                <span className="text-slate-500">{new Date(c.created_at).toLocaleString()}</span>
+                </Badge>
+                <span style={{ color: 'var(--color-text-dim)' }}>{new Date(c.created_at).toLocaleString()}</span>
               </div>
             ))}
           </div>
         )}
-      </div>
+      </Card>
 
       {/* Blocked Players */}
-      <div className="bg-slate-900/40 p-6 rounded-2xl border border-slate-800/80 space-y-4">
-        <div className="border-b border-slate-800 pb-3">
-          <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-            <UserX className="w-4 h-4 text-rose-400" />
+      <Card style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+        <div style={{ borderBottom: '1px solid var(--border-subtle)', paddingBottom: '0.65rem' }}>
+          <h2 style={{ margin: 0, fontSize: '0.92rem', fontWeight: 700, color: '#FFFFFF', textTransform: 'uppercase', letterSpacing: '0.06em', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <UserX size={16} color="#EF4444" />
             <span>Blocked Players ({blockedUsers.length})</span>
           </h2>
         </div>
         {blockedUsers.length === 0 ? (
-          <p className="text-xs text-slate-500">No blocked accounts.</p>
+          <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--color-text-dim)' }}>No blocked accounts.</p>
         ) : (
-          <div className="divide-y divide-slate-800/60">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             {blockedUsers.map((entry) => {
               const u = entry.blocked_user || {};
               const targetId = u.id || entry.blocked_user_id;
               return (
-                <div key={entry.id} className="py-2.5 flex items-center justify-between text-xs">
-                  <span className="text-white font-semibold">{u.name || `User #${targetId}`}</span>
-                  <button
-                    type="button"
-                    onClick={() => handleUnblock(targetId)}
-                    disabled={unblockingId === targetId}
-                    className="px-3 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300"
-                  >
+                <div key={entry.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.55rem 0', borderBottom: '1px solid rgba(255, 255, 255, 0.06)', fontSize: '0.82rem' }}>
+                  <span style={{ color: '#FFFFFF', fontWeight: 600 }}>{u.name || `User #${targetId}`}</span>
+                  <Button variant="secondary" size="xs" onClick={() => handleUnblock(targetId)} disabled={unblockingId === targetId}>
                     {unblockingId === targetId ? 'Updating...' : 'Unblock'}
-                  </button>
+                  </Button>
                 </div>
               );
             })}
           </div>
         )}
-      </div>
+      </Card>
 
-      {/* Account Deletion Workflow & Progress Impact Warning */}
-      <div className="bg-rose-950/20 p-6 rounded-2xl border border-rose-500/30 space-y-4">
-        <div className="border-b border-rose-500/20 pb-3">
-          <h2 className="text-sm font-bold text-rose-300 uppercase tracking-wider flex items-center gap-2">
-            <Trash2 className="w-4 h-4" />
-            <span>Account Deletion & Game Progress Handling</span>
+      {/* Account Deletion Workflow */}
+      <Card style={{ borderColor: 'rgba(239, 68, 68, 0.35)', background: 'rgba(127, 29, 29, 0.14)', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div style={{ borderBottom: '1px solid rgba(239, 68, 68, 0.25)', paddingBottom: '0.75rem' }}>
+          <h2 style={{ margin: 0, fontSize: '0.92rem', fontWeight: 700, color: '#FCA5A5', textTransform: 'uppercase', letterSpacing: '0.06em', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <Trash2 size={16} />
+            <span>Account Deletion &amp; Game Progress Handling</span>
           </h2>
-          <p className="text-xs text-slate-300 mt-1">
+          <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>
             {deletionImpact?.recovery_notice || 'After the 14-day grace window executes, saved progress and account identity cannot be recovered.'}
           </p>
         </div>
 
         {deletionImpact?.permanently_deleted && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px] text-slate-300">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.55rem', fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>
             {Object.entries(deletionImpact.permanently_deleted).map(([k, msg]) => (
-              <div key={k} className="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800">
-                <strong className="text-rose-300 uppercase">{k.replace(/_/g, ' ')}:</strong> {msg}
+              <div key={k} style={{ padding: '0.6rem 0.75rem', borderRadius: 'var(--radius-sm)', background: '#080B18', border: '1px solid var(--border-subtle)' }}>
+                <strong style={{ color: '#FCA5A5', textTransform: 'uppercase' }}>{k.replace(/_/g, ' ')}:</strong> {msg}
               </div>
             ))}
           </div>
         )}
 
         {!activeDeletion && (
-          <form onSubmit={handleRequestDeletion} className="space-y-3 pt-2">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <form onSubmit={handleRequestDeletion} style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.7rem' }}>
               <input
                 type="password"
                 value={delPassword}
                 onChange={(e) => setDelPassword(e.target.value)}
                 placeholder="Confirm current password"
                 required
-                className="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white"
+                style={inputStyle}
               />
               <input
                 type="text"
@@ -490,7 +503,7 @@ export default function SocialPrivacyPage() {
                 onChange={(e) => setDelPhrase(e.target.value)}
                 placeholder='Type "DELETE MY ACCOUNT"'
                 required
-                className="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white"
+                style={inputStyle}
               />
             </div>
             <input
@@ -498,18 +511,16 @@ export default function SocialPrivacyPage() {
               value={delReason}
               onChange={(e) => setDelReason(e.target.value)}
               placeholder="Optional reason for account deletion"
-              className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white"
+              style={inputStyle}
             />
-            <button
-              type="submit"
-              disabled={deleting}
-              className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold uppercase tracking-wider disabled:opacity-50"
-            >
-              {deleting ? 'Scheduling...' : 'Schedule Account Deletion (14-Day Grace Period)'}
-            </button>
+            <div>
+              <Button type="submit" variant="danger" size="sm" disabled={deleting}>
+                {deleting ? 'Scheduling...' : 'Schedule Account Deletion (14-Day Grace Period)'}
+              </Button>
+            </div>
           </form>
         )}
-      </div>
+      </Card>
     </div>
   );
 }

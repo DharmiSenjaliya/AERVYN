@@ -12,19 +12,11 @@ import SocialLayout from '../layouts/SocialLayout';
 
 // Public & Auth Pages (Code-Split)
 const LandingPage = lazy(() => import('../pages/public/LandingPage'));
-const ProductInfoPage = lazy(() => import('../pages/public/ProductInfoPage'));
-const BuyerPresentationPage = lazy(() => import('../pages/public/BuyerPresentationPage'));
-const ProductBrochurePage = lazy(() => import('../pages/public/ProductBrochurePage'));
 const TrailerPage = lazy(() => import('../pages/public/TrailerPage'));
 const LegalPoliciesPage = lazy(() => import('../pages/public/LegalPoliciesPage'));
 const LoginPage = lazy(() => import('../pages/auth/LoginPage'));
 const RegisterPage = lazy(() => import('../pages/auth/RegisterPage'));
 const AdminLoginPage = lazy(() => import('../pages/auth/AdminLoginPage'));
-
-// Commercial Buyer Demo Mode
-const BuyerDemoHubPage = lazy(() => import('../pages/buyer-demo/BuyerDemoHubPage'));
-const BuyerDemoPage = lazy(() => import('../pages/demo/BuyerDemoPage'));
-const DemoCompletionPage = lazy(() => import('../pages/demo/DemoCompletionPage'));
 
 // Player Pages
 const DashboardPage = lazy(() => import('../pages/player/DashboardPage'));
@@ -46,7 +38,7 @@ const SocialLeaderboardPage = lazy(() => import('../pages/social/SocialLeaderboa
 const SocialNotificationsPage = lazy(() => import('../pages/social/SocialNotificationsPage'));
 const SocialPrivacyPage = lazy(() => import('../pages/social/SocialPrivacyPage'));
 
-// Admin Pages
+// Admin Pages (Aligned 1-to-1 with Player Gameplay & Portal Features)
 const AdminDashboardPage = lazy(() => import('../pages/admin/AdminDashboardPage'));
 const PlayerManagementPage = lazy(() => import('../pages/admin/PlayerManagementPage'));
 const WorldManagementPage = lazy(() => import('../pages/admin/WorldManagementPage'));
@@ -55,22 +47,11 @@ const CollectibleManagementPage = lazy(() => import('../pages/admin/CollectibleM
 const AnalyticsPage = lazy(() => import('../pages/admin/AnalyticsPage'));
 const GameSessionsPage = lazy(() => import('../pages/admin/GameSessionsPage'));
 const FeedbackManagementPage = lazy(() => import('../pages/admin/FeedbackManagementPage'));
-const AdminUsersPage = lazy(() => import('../pages/admin/AdminUsersPage'));
-const ActivityLogsPage = lazy(() => import('../pages/admin/ActivityLogsPage'));
 const AdminSettingsPage = lazy(() => import('../pages/admin/AdminSettingsPage'));
-const MediaManagementPage = lazy(() => import('../pages/admin/MediaManagementPage'));
 const AdminSocialPage = lazy(() => import('../pages/admin/AdminSocialPage'));
-const AdminInquiriesPage = lazy(() => import('../pages/admin/AdminInquiriesPage'));
-const AdminBuyerDemoPage = lazy(() => import('../pages/admin/AdminBuyerDemoPage'));
-const AdminLicensingPage = lazy(() => import('../pages/admin/AdminLicensingPage'));
-const AdminBrandingPage = lazy(() => import('../pages/admin/AdminBrandingPage'));
-const AdminProductContentPage = lazy(() => import('../pages/admin/AdminProductContentPage'));
 const AdminSideContentPage = lazy(() => import('../pages/admin/AdminSideContentPage'));
 const AdminLiveOpsPage = lazy(() => import('../pages/admin/AdminLiveOpsPage'));
 const AdminExpansionsPage = lazy(() => import('../pages/admin/AdminExpansionsPage'));
-const AdminOperationsPage = lazy(() => import('../pages/admin/AdminOperationsPage'));
-const AdminPrivacyPage = lazy(() => import('../pages/admin/AdminPrivacyPage'));
-const AdminLocalizationPage = lazy(() => import('../pages/admin/AdminLocalizationPage'));
 
 // 3D Game Engine View, Title Screen & Launcher
 const GameHomePage = lazy(() => import('../pages/game/GameHomePage'));
@@ -110,12 +91,9 @@ export default function AppRoutes() {
           <Route index element={<GameHomePage />} />
         </Route>
 
-        {/* 1. Public Showcase & Story Info Pages */}
+        {/* 1. Public Showcase & Auth Pages */}
         <Route element={<PublicLayout />}>
           <Route path="/showcase" element={<LandingPage />} />
-          <Route path="/product" element={<ProductInfoPage />} />
-          <Route path="/presentation" element={<BuyerPresentationPage />} />
-          <Route path="/brochure" element={<ProductBrochurePage />} />
           <Route path="/trailer" element={<TrailerPage />} />
           <Route path="/privacy" element={<LegalPoliciesPage />} />
           <Route path="/terms" element={<LegalPoliciesPage />} />
@@ -127,12 +105,7 @@ export default function AppRoutes() {
         {/* Clean standalone trailer frame route for embed / scene capture */}
         <Route path="/trailer/stage" element={<TrailerPage />} />
 
-        {/* 2. Standalone Commercial Buyer Demo & Completion Screen */}
-        <Route path="/buyer-demo" element={<BuyerDemoHubPage />} />
-        <Route path="/demo" element={<BuyerDemoPage />} />
-        <Route path="/demo/complete" element={<DemoCompletionPage />} />
-
-        {/* 3. Standalone Admin Login */}
+        {/* 2. Standalone Admin Login */}
         <Route path="/admin/login" element={<AdminLoginPage />} />
 
         {/* Convenience Dashboard Alias */}
@@ -213,25 +186,12 @@ export default function AppRoutes() {
           <Route path="collectibles" element={<CollectibleManagementPage />} />
           <Route path="inventory" element={<CollectibleManagementPage />} />
           <Route path="achievements" element={<CollectibleManagementPage />} />
-          <Route path="assets" element={<MediaManagementPage />} />
           <Route path="sessions" element={<GameSessionsPage />} />
           <Route path="announcements" element={<FeedbackManagementPage />} />
           <Route path="feedback" element={<FeedbackManagementPage />} />
           <Route path="notifications" element={<FeedbackManagementPage />} />
           <Route path="analytics" element={<AnalyticsPage />} />
           <Route path="reports" element={<AnalyticsPage />} />
-          <Route path="inquiries" element={<AdminInquiriesPage />} />
-          <Route path="buyer-demo" element={<AdminBuyerDemoPage />} />
-          <Route path="licensing" element={<AdminLicensingPage />} />
-          <Route path="operations" element={<AdminOperationsPage />} />
-          <Route path="privacy" element={<AdminPrivacyPage />} />
-          <Route path="localization" element={<AdminLocalizationPage />} />
-          <Route path="branding" element={<AdminBrandingPage />} />
-          <Route path="product-content" element={<AdminProductContentPage />} />
-          <Route path="product-settings" element={<AdminBrandingPage />} />
-          <Route path="users" element={<AdminUsersPage />} />
-          <Route path="roles" element={<ActivityLogsPage />} />
-          <Route path="activity-logs" element={<ActivityLogsPage />} />
           <Route path="game-settings" element={<AdminSettingsPage />} />
           <Route path="web-settings" element={<AdminSettingsPage />} />
           <Route path="settings" element={<AdminSettingsPage />} />

@@ -1,41 +1,24 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   Users,
   Globe,
-  Layers,
   Scroll,
-  UserCheck,
-  Skull,
+  Compass,
   Package,
-  Backpack,
-  Award,
-  FolderOpen,
+  Zap,
+  Layers,
+  MessageSquare,
   History,
   Megaphone,
-  Bell,
   BarChart3,
-  FileSpreadsheet,
-  ShieldCheck,
-  Key,
-  Sliders,
   Settings,
-  User,
-  Lock,
   LogOut,
   ChevronLeft,
-  ChevronRight,
   Menu,
   X,
-  Search,
-  ExternalLink,
-  ShieldAlert,
-  Mail,
-  Palette,
-  FileText,
-  Compass,
-  Server
+  ExternalLink
 } from 'lucide-react';
 import Logo from '../components/common/Logo';
 import Badge from '../components/common/Badge';
@@ -44,9 +27,8 @@ import { useAudio } from '../context/AudioContext';
 import { APP_VERSION, APP_ENV } from '../config/appConfig';
 
 /**
- * Professional Admin Panel Layout
- * Features the complete 23-item sidebar, official AERVYN brand logo,
- * collapsible sidebar, admin quick actions, and responsive layout.
+ * Clean Game Admin Panel Layout
+ * Streamlined sidebar with core game administration modules (no duplicate/B2B bloat).
  */
 export default function AdminLayout() {
   const [collapsed, setCollapsed] = useState(false);
@@ -56,41 +38,21 @@ export default function AdminLayout() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Full 23-item admin navigation hierarchy matching specification
+  // Player-aligned game administration navigation (1-to-1 with Player gameplay & portal features)
   const adminNav = [
     { label: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
     { label: 'Players', path: '/admin/players', icon: Users },
-    { label: 'Social Moderation', path: '/admin/social', icon: ShieldAlert },
-    { label: 'Game Worlds', path: '/admin/worlds', icon: Globe },
-    { label: 'Levels', path: '/admin/levels', icon: Layers },
+    { label: 'Worlds & Levels', path: '/admin/worlds', icon: Globe },
     { label: 'Missions', path: '/admin/missions', icon: Scroll },
-    { label: 'Side Quests & Replay', path: '/admin/replayability', icon: Compass },
-    { label: 'Live Ops & Events', path: '/admin/live-ops', icon: Megaphone },
-    { label: 'v1.2 Expansions', path: '/admin/expansions', icon: Layers },
-    { label: 'Characters', path: '/admin/characters', icon: UserCheck },
-    { label: 'Enemies', path: '/admin/enemies', icon: Skull },
-    { label: 'Items & Catalog', path: '/admin/items', icon: Package },
-    { label: 'Inventory Monitor', path: '/admin/inventory', icon: Backpack },
-    { label: 'Achievements', path: '/admin/achievements', icon: Award },
-    { label: 'Game Assets', path: '/admin/assets', icon: FolderOpen },
+    { label: 'Side Quests & Secrets', path: '/admin/side-content', icon: Compass },
+    { label: 'Collectibles & Achievements', path: '/admin/collectibles', icon: Package },
+    { label: 'Live Events', path: '/admin/live-ops', icon: Zap },
+    { label: 'Expansions', path: '/admin/expansions', icon: Layers },
+    { label: 'Social & Friends', path: '/admin/social', icon: MessageSquare },
     { label: 'Game Sessions', path: '/admin/sessions', icon: History },
     { label: 'Support & Feedback', path: '/admin/feedback', icon: Megaphone },
-    { label: 'Buyer Inquiries', path: '/admin/inquiries', icon: Mail },
-    { label: 'Buyer Demo Access', path: '/admin/buyer-demo', icon: Key },
-    { label: 'Licensing & Handover', path: '/admin/licensing', icon: ShieldCheck },
-    { label: 'Operations & Support', path: '/admin/operations', icon: Server },
-    { label: 'Privacy & Governance', path: '/admin/privacy', icon: Lock },
-    { label: 'Localization & Languages', path: '/admin/localization', icon: Globe },
     { label: 'Analytics', path: '/admin/analytics', icon: BarChart3 },
-    { label: 'Reports & CSV', path: '/admin/reports', icon: FileSpreadsheet },
-    { label: 'Admin Accounts', path: '/admin/users', icon: ShieldCheck },
-    { label: 'Activity Logs', path: '/admin/activity-logs', icon: Key },
-    { label: 'Product & Branding', path: '/admin/branding', icon: Palette },
-    { label: 'Marketing CMS', path: '/admin/product-content', icon: FileText },
-    { label: 'Game Settings', path: '/admin/game-settings', icon: Sliders },
-    { label: 'System Settings', path: '/admin/settings', icon: Settings },
-    { label: 'Profile', path: '/admin/profile', icon: User },
-    { label: 'Change Password', path: '/admin/change-password', icon: Lock },
+    { label: 'Settings', path: '/admin/settings', icon: Settings },
     { label: 'Logout', action: 'logout', icon: LogOut, danger: true }
   ];
 
@@ -165,7 +127,7 @@ export default function AdminLayout() {
           </button>
         </div>
 
-        {/* 23 Navigation Items Scroll Area */}
+        {/* Navigation Items */}
         <div
           style={{
             flex: 1,

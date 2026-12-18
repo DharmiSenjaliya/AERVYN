@@ -1,55 +1,66 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../services/api';
-import { 
-  Bell, 
-  CheckCheck, 
-  UserPlus, 
-  Swords, 
-  Trophy, 
-  UserX, 
-  AlertCircle, 
-  Clock, 
-  ExternalLink,
-  Trash2,
-  Filter
+import Card from '../../components/common/Card';
+import Button from '../../components/common/Button';
+import Badge from '../../components/common/Badge';
+import {
+  Bell,
+  CheckCheck,
+  UserPlus,
+  Swords,
+  Trophy,
+  UserX,
+  Clock,
+  ExternalLink
 } from 'lucide-react';
 
 export default function SocialNotificationsPage() {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState('all'); // all | unread | read
+  const [filter, setFilter] = useState('all');
   const [actionLoading, setActionLoading] = useState(false);
-  const [error, setError] = useState(null);
 
-  const fetchNotifications = async () => {
+  const fetchNotifications = useCallback(async () => {
     try {
-      setLoading(true);
       const res = await api.get('/social/notifications');
       if (res.data?.success) {
-        setNotifications(res.data.data.notifications || []);
-        setUnreadCount(res.data.data.unread_count || 0);
+        setNotifications(res.data.data?.notifications || []);
+        setUnreadCount(res.data.data?.unread_count || 0);
       }
-    } catch (err) {
-      console.error('Failed to load notifications:', err);
-      setError('Unable to load social alerts.');
+    } catch {
+      // Keep previous list on transient failure
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchNotifications();
+    let active = true;
+    (async () => {
+      try {
+        const res = await api.get('/social/notifications');
+        if (active && res.data?.success) {
+          setNotifications(res.data.data?.notifications || []);
+          setUnreadCount(res.data.data?.unread_count || 0);
+        }
+      } catch {
+        // Ignore transient network failure
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
   }, []);
 
   const handleMarkAsRead = async (id) => {
     try {
       await api.post(`/social/notifications/${id}/read`);
-      setNotifications(prev => prev.map(n => n.id === id ? { ...n, read_at: new Date().toISOString() } : n));
-      setUnreadCount(prev => Math.max(0, prev - 1));
-    } catch (err) {
-      console.error('Failed to mark read:', err);
+      setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read_at: new Date().toISOString() } : n)));
+      setUnreadCount((prev) => Math.max(0, prev - 1));
+    } catch {
+      // Ignore error
     }
   };
 
@@ -57,10 +68,10 @@ export default function SocialNotificationsPage() {
     try {
       setActionLoading(true);
       await api.post('/social/notifications/read-all');
-      setNotifications(prev => prev.map(n => ({ ...n, read_at: n.read_at || new Date().toISOString() })));
+      setNotifications((prev) => prev.map((n) => ({ ...n, read_at: n.read_at || new Date().toISOString() })));
       setUnreadCount(0);
-    } catch (err) {
-      console.error('Failed to mark all read:', err);
+    } catch {
+      await fetchNotifications();
     } finally {
       setActionLoading(false);
     }
@@ -68,157 +79,156 @@ export default function SocialNotificationsPage() {
 
   const getNotificationIcon = (type) => {
     if (type?.includes('friend')) {
-      if (type.includes('removed')) return <UserX className="w-5 h-5 text-rose-400" />;
-      return <UserPlus className="w-5 h-5 text-cyan-400" />;
+      if (type.includes('removed')) return <UserX size={18} color="#EF4444" />;
+      return <UserPlus size={18} color="#00D9FF" />;
     }
     if (type?.includes('challenge')) {
-      if (type.includes('completed')) return <Trophy className="w-5 h-5 text-amber-400" />;
-      return <Swords className="w-5 h-5 text-violet-400" />;
+      if (type.includes('completed')) return <Trophy size={18} color="#F5B942" />;
+      return <Swords size={18} color="#A78BFA" />;
     }
-    return <Bell className="w-5 h-5 text-blue-400" />;
+    return <Bell size={18} color="#60A5FA" />;
   };
 
   const getActionLink = (type) => {
     if (type?.includes('friend_request')) return { path: '/social/requests', label: 'View Requests' };
     if (type?.includes('friend')) return { path: '/social/friends', label: 'Friends Roster' };
-    if (type?.includes('challenge')) return { path: '/social/challenges', label: 'Open Arena' };
+    if (type?.includes('challenge')) return { path: '/social/challenges', label: 'Open Challenges' };
     return null;
   };
 
-  const filteredNotifications = notifications.filter(item => {
+  const filteredNotifications = notifications.filter((item) => {
     if (filter === 'unread') return !item.read_at;
     if (filter === 'read') return !!item.read_at;
     return true;
   });
 
   return (
-    <div className="space-y-6">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
       {/* Header & Controls */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-slate-900/60 p-5 rounded-2xl border border-slate-800">
+      <Card style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold text-white tracking-wide">Temporal Dispatch Alerts</h1>
-            {unreadCount > 0 && (
-              <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">
-                {unreadCount} Unread
-              </span>
-            )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+            <h1 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#FFFFFF', margin: 0 }}>Social Notifications</h1>
+            {unreadCount > 0 && <Badge variant="cyan" size="sm">{unreadCount} Unread</Badge>}
           </div>
-          <p className="text-xs text-slate-400 mt-1">
-            Real-time telemetry and social transponder updates from fellow operatives across all timelines.
+          <p style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)', margin: '0.25rem 0 0 0' }}>
+            Friend requests, challenge invites, and milestone updates from players.
           </p>
         </div>
 
-        <div className="flex items-center gap-3 w-full sm:w-auto">
-          {/* Filter Pills */}
-          <div className="flex items-center bg-slate-950/80 p-1 rounded-xl border border-slate-800">
-            {['all', 'unread', 'read'].map(key => (
-              <button
-                key={key}
-                onClick={() => setFilter(key)}
-                className={`px-3 py-1 text-xs font-medium rounded-lg capitalize transition-all ${
-                  filter === key 
-                    ? 'bg-cyan-500 text-slate-950 font-bold shadow-sm' 
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                {key}
-              </button>
-            ))}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '0.25rem', padding: '0.25rem', borderRadius: 'var(--radius-sm)', background: '#080B18', border: '1px solid var(--border-subtle)' }}>
+            {['all', 'unread', 'read'].map((key) => {
+              const selected = filter === key;
+              return (
+                <button
+                  key={key}
+                  onClick={() => setFilter(key)}
+                  style={{
+                    padding: '0.35rem 0.7rem',
+                    borderRadius: '6px',
+                    fontSize: '0.76rem',
+                    fontWeight: selected ? 700 : 500,
+                    textTransform: 'capitalize',
+                    background: selected ? '#00D9FF' : 'transparent',
+                    color: selected ? '#080B18' : 'var(--color-text-muted)',
+                    border: 'none',
+                    cursor: 'pointer'
+                  }}
+                >
+                  {key}
+                </button>
+              );
+            })}
           </div>
 
           {unreadCount > 0 && (
-            <button
-              onClick={handleMarkAllRead}
-              disabled={actionLoading}
-              className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition border border-slate-700"
-            >
-              <CheckCheck className="w-4 h-4 text-cyan-400" />
-              <span>Mark All Read</span>
-            </button>
+            <Button variant="secondary" size="sm" icon={CheckCheck} onClick={handleMarkAllRead} disabled={actionLoading}>
+              Mark All Read
+            </Button>
           )}
         </div>
-      </div>
+      </Card>
 
       {/* Notifications List */}
       {loading ? (
-        <div className="p-12 text-center text-slate-400 bg-slate-900/40 rounded-2xl border border-slate-800/80">
-          <div className="inline-block animate-spin w-6 h-6 border-2 border-cyan-500 border-t-transparent rounded-full mb-3" />
-          <p className="text-sm">Synchronizing temporal alerts...</p>
-        </div>
+        <Card style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '0.84rem' }}>
+          Loading notifications...
+        </Card>
       ) : filteredNotifications.length === 0 ? (
-        <div className="p-12 text-center text-slate-400 bg-slate-900/30 rounded-2xl border border-slate-800/60">
-          <Bell className="w-10 h-10 text-slate-600 mx-auto mb-3" />
-          <h3 className="text-sm font-semibold text-slate-300">No Notifications</h3>
-          <p className="text-xs text-slate-500 mt-1">
-            {filter === 'unread' ? 'All dispatches have been acknowledged.' : 'Your comms frequency is quiet.'}
+        <Card style={{ padding: '2.5rem', textAlign: 'center' }}>
+          <Bell size={34} color="var(--color-text-dim)" style={{ marginBottom: '0.6rem' }} />
+          <h3 style={{ fontSize: '0.98rem', color: 'var(--color-text-secondary)', margin: '0 0 0.25rem 0' }}>No Notifications</h3>
+          <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', margin: 0 }}>
+            {filter === 'unread' ? 'All notifications have been read.' : 'No social activity yet.'}
           </p>
-        </div>
+        </Card>
       ) : (
-        <div className="space-y-3">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           {filteredNotifications.map((item) => {
             const isRead = !!item.read_at;
             const action = getActionLink(item.type);
 
             return (
-              <div 
+              <Card
                 key={item.id}
-                className={`relative group p-4 rounded-xl border transition-all ${
-                  isRead 
-                    ? 'bg-slate-900/30 border-slate-800/60 text-slate-400' 
-                    : 'bg-gradient-to-r from-slate-900/90 to-cyan-950/20 border-cyan-500/40 shadow-lg shadow-cyan-950/20 text-slate-200'
-                }`}
+                style={{
+                  borderColor: isRead ? 'var(--border-subtle)' : 'var(--border-cyan)',
+                  background: isRead ? 'rgba(16, 22, 42, 0.55)' : 'rgba(12, 24, 48, 0.85)'
+                }}
               >
-                {!isRead && (
-                  <div className="absolute top-4 right-4 w-2 h-2 rounded-full bg-cyan-400 ring-4 ring-cyan-500/20" />
-                )}
-
-                <div className="flex items-start gap-4">
-                  <div className={`p-2.5 rounded-xl border ${
-                    isRead ? 'bg-slate-950/50 border-slate-800' : 'bg-cyan-500/10 border-cyan-500/30'
-                  }`}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.9rem' }}>
+                  <div style={{ padding: '0.6rem', borderRadius: 'var(--radius-sm)', background: isRead ? 'rgba(8, 11, 24, 0.6)' : 'rgba(0, 217, 255, 0.1)', border: `1px solid ${isRead ? 'var(--border-subtle)' : 'var(--border-cyan)'}` }}>
                     {getNotificationIcon(item.type)}
                   </div>
 
-                  <div className="flex-1 min-w-0 pr-6">
-                    <div className="flex items-center gap-2 mb-1">
-                      <h4 className={`text-sm font-bold ${isRead ? 'text-slate-300' : 'text-white'}`}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '0.25rem' }}>
+                      <h4 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 700, color: isRead ? 'var(--color-text-secondary)' : '#FFFFFF' }}>
                         {item.title}
                       </h4>
-                      <span className="text-[10px] text-slate-500 flex items-center gap-1">
-                        <Clock className="w-3 h-3" />
-                        {new Date(item.created_at).toLocaleString()}
+                      <span style={{ fontSize: '0.72rem', color: 'var(--color-text-dim)', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                        <Clock size={12} />
+                        {item.created_at ? new Date(item.created_at).toLocaleString() : '—'}
                       </span>
                     </div>
 
-                    <p className="text-xs text-slate-400 leading-relaxed mb-3">
+                    <p style={{ margin: '0 0 0.7rem 0', fontSize: '0.82rem', color: 'var(--color-text-muted)', lineHeight: 1.5 }}>
                       {item.message}
                     </p>
 
-                    <div className="flex items-center gap-3">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
                       {action && (
                         <Link
                           to={action.path}
-                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 text-xs font-semibold transition"
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.35rem',
+                            padding: '0.35rem 0.7rem',
+                            borderRadius: 'var(--radius-sm)',
+                            background: 'rgba(0, 217, 255, 0.12)',
+                            border: '1px solid var(--border-cyan)',
+                            color: '#00D9FF',
+                            fontSize: '0.76rem',
+                            fontWeight: 600,
+                            textDecoration: 'none'
+                          }}
                         >
                           <span>{action.label}</span>
-                          <ExternalLink className="w-3 h-3" />
+                          <ExternalLink size={12} />
                         </Link>
                       )}
 
                       {!isRead && (
-                        <button
-                          onClick={() => handleMarkAsRead(item.id)}
-                          className="text-xs text-slate-400 hover:text-cyan-400 transition flex items-center gap-1"
-                        >
-                          <CheckCheck className="w-3.5 h-3.5" />
-                          <span>Mark Read</span>
-                        </button>
+                        <Button variant="ghost" size="xs" icon={CheckCheck} onClick={() => handleMarkAsRead(item.id)}>
+                          Mark Read
+                        </Button>
                       )}
                     </div>
                   </div>
                 </div>
-              </div>
+              </Card>
             );
           })}
         </div>
